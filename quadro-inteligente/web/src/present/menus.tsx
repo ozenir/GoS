@@ -27,11 +27,11 @@ export function AssistMenu({ disabled, reason, onPick }: { disabled: boolean; re
       trigger={(open, toggle) => (
         <button
           onClick={toggle}
-          title={disabled ? reason : "Recursos pedagógicos da IA"}
+          title={disabled ? reason : "Recursos didáticos para a etapa atual"}
           className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium tracking-tight transition-all duration-150 ease-fluid ${open ? "border-accent/50 bg-accent/10 text-fg" : "border-edge-strong text-muted hover:border-white/20 hover:text-fg"}`}
         >
           <Sparkles className="size-3.5 text-accent" />
-          <span className="hidden sm:inline">Recursos da IA</span>
+          <span className="hidden sm:inline">Recursos didáticos</span>
         </button>
       )}
     >

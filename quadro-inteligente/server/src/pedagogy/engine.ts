@@ -25,7 +25,7 @@ import {
   type Step,
 } from "@qi/shared";
 import { AIError, getAI, type ContentPart, type StructuredRequest } from "../ai/index.ts";
-import { estimateCost, modelLabel } from "../ai/pricing.ts";
+import { estimateCost } from "../ai/pricing.ts";
 import { cacheGet, cacheSet, hashOf } from "../cache.ts";
 import { config, PRESETS } from "../config.ts";
 import { imagePath, lessons } from "../store.ts";
@@ -156,13 +156,13 @@ export async function analyze(id: string, corrections: string, emit: Emit, signa
     const parsed = Analysis.safeParse(cached);
     if (parsed.success) {
       lessons.addUsage(id, { cacheHits: 1 });
-      emit({ type: "cache", message: "Análise carregada do cache local — nenhum crédito de API foi usado." });
+      emit({ type: "cache", message: "Análise reaproveitada da biblioteca local — sem custo." });
       return finish(parsed.data);
     }
   }
 
   lessons.update(id, { status: "analyzing", error: "" });
-  emit({ type: "status", phase: "reading", message: `Lendo a questão com ${modelLabel(model)}...` });
+  emit({ type: "status", phase: "reading", message: "Lendo e transcrevendo a questão..." });
   const thinking = thinkingForwarder(emit);
   let phase: "reading" | "solving" | "writing" = "reading";
   try {
@@ -207,7 +207,7 @@ export async function analyze(id: string, corrections: string, emit: Emit, signa
     thinking.flush();
     cacheSet("analise", key, data);
     const blocking = data.uncertainties.filter((u) => u.blocking).length;
-    if (blocking) emit({ type: "warning", message: `A IA precisa de confirmação em ${blocking} ponto(s) antes de gerar a aula.` });
+    if (blocking) emit({ type: "warning", message: `Confirme ${blocking} ponto(s) antes de gerar a aula.` });
     return finish(data);
   } catch (err) {
     thinking.flush();
@@ -245,13 +245,13 @@ export async function generate(id: string, emit: Emit, signal?: AbortSignal, opt
     const parsed = LessonContent.safeParse(cached);
     if (parsed.success) {
       lessons.addUsage(id, { cacheHits: 1 });
-      emit({ type: "cache", message: "Aula carregada do cache local — nenhum crédito de API foi usado." });
+      emit({ type: "cache", message: "Aula reaproveitada da biblioteca local — sem custo." });
       return finish(parsed.data);
     }
   }
 
   lessons.update(id, { status: "generating", error: "" });
-  emit({ type: "status", phase: "planning", message: `Planejando os blocos da aula com ${modelLabel(model)}...` });
+  emit({ type: "status", phase: "planning", message: "Planejando os blocos da aula..." });
   const thinking = thinkingForwarder(emit);
   const counter = progressCounter(emit);
   let writing = false;
@@ -306,7 +306,7 @@ export async function assist(id: string, stepId: string, action: AssistAction, e
   const idPrefix = `x${Date.now().toString(36)}-`;
   const model = PRESETS[lesson.quality].assist;
   const thinking = thinkingForwarder(emit);
-  emit({ type: "status", phase: "planning", message: `Preparando a etapa complementar com ${modelLabel(model)}...` });
+  emit({ type: "status", phase: "planning", message: "Preparando a etapa complementar..." });
   try {
     const img = imagePart(id);
     const { data } = await generateValidated(

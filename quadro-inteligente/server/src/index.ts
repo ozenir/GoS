@@ -42,9 +42,9 @@ if (fs.existsSync(path.join(config.staticDir, "index.html"))) {
 seedSamples();
 
 app.listen(config.port, config.host, () => {
-  console.log(`Quadro Inteligente — API em http://${config.host}:${config.port}`);
+  console.log(`Elementar · Quadro de Aulas — servidor em http://${config.host}:${config.port}`);
   const p = PRESETS[config.ai.defaultQuality];
-  console.log(`IA: ${getAI().name} — ${getAI().isConfigured() ? "configurada" : "NÃO configurada (defina ANTHROPIC_API_KEY em server/.env)"}`);
+  console.log(`Preparo de aulas: ${getAI().isConfigured() ? "ativo" : "NÃO configurado (defina ANTHROPIC_API_KEY em server/.env)"}`);
   console.log(`Perfil padrão "${config.ai.defaultQuality}": análise ${p.analysis}, aula ${p.lesson} · cache local ${config.ai.cache ? "ativo" : "desligado"}`);
   console.log(`Aulas salvas em ${config.dataDir}`);
 });

@@ -34,18 +34,18 @@ function mapError(err: unknown): AIError {
   if (err instanceof AIError) return err;
   if (err instanceof Anthropic.APIUserAbortError) return new AIError("Operação cancelada.", "aborted", false);
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError)
-    return new AIError("A chave da API de IA é inválida ou não tem permissão. Verifique ANTHROPIC_API_KEY no servidor.", "auth", false);
+    return new AIError("A chave de acesso do preparo de aulas é inválida ou não tem permissão. Verifique ANTHROPIC_API_KEY em server/.env.", "auth", false);
   if (err instanceof Anthropic.RateLimitError)
-    return new AIError("Limite de uso da IA atingido. Aguarde alguns instantes e tente novamente.", "rate_limit", true);
+    return new AIError("Limite de uso do preparo de aulas atingido. Aguarde alguns instantes e tente novamente.", "rate_limit", true);
   if (err instanceof Anthropic.BadRequestError)
-    return new AIError("A solicitação foi recusada pela API de IA.", "bad_request", false, err.message);
+    return new AIError("A solicitação de preparo foi recusada pelo serviço.", "bad_request", false, err.message);
   if (err instanceof Anthropic.APIConnectionError)
-    return new AIError("Falha de conexão com o serviço de IA. Verifique a internet do servidor e tente novamente.", "network", true);
+    return new AIError("Falha de conexão com o serviço de preparo. Verifique a internet e tente novamente.", "network", true);
   if (err instanceof Anthropic.InternalServerError || (err instanceof Anthropic.APIError && (err.status ?? 0) >= 500))
-    return new AIError("O serviço de IA está temporariamente sobrecarregado. Tente novamente em instantes.", "overloaded", true);
+    return new AIError("O serviço de preparo está sobrecarregado no momento. Tente novamente em instantes.", "overloaded", true);
   if (err instanceof Anthropic.APIError)
-    return new AIError(`Erro da API de IA (${err.status}).`, "unknown", true, err.message);
-  return new AIError("Erro inesperado ao consultar a IA.", "unknown", true, (err as Error)?.message);
+    return new AIError(`Erro no serviço de preparo (${err.status}).`, "unknown", true, err.message);
+  return new AIError("Erro inesperado no preparo da aula.", "unknown", true, (err as Error)?.message);
 }
 
 function looksLikeSchemaRejection(err: unknown): boolean {
@@ -63,7 +63,7 @@ export class AnthropicProvider implements AIProvider {
   private getClient() {
     if (!this.isConfigured())
       throw new AIError(
-        "A IA não está configurada. Defina ANTHROPIC_API_KEY no arquivo server/.env e reinicie o servidor.",
+        "O preparo de aulas não está configurado. Defina ANTHROPIC_API_KEY no arquivo server/.env e reinicie o sistema.",
         "not_configured",
         false,
       );
@@ -105,10 +105,10 @@ export class AnthropicProvider implements AIProvider {
     if (req.onText) stream.on("text", (d, snap) => req.onText!(d, snap));
     const msg = await stream.finalMessage();
     if (msg.stop_reason === "refusal") {
-      throw new AIError("A IA se recusou a processar esta questão. Revise o conteúdo da imagem e tente novamente.", "refusal", false);
+      throw new AIError("Não foi possível preparar esta questão. Revise o conteúdo da imagem e tente novamente.", "refusal", false);
     }
     if (msg.stop_reason === "max_tokens") {
-      throw new AIError("A resposta da IA ficou longa demais e foi interrompida.", "truncated", true);
+      throw new AIError("O conteúdo preparado ficou longo demais e foi interrompido.", "truncated", true);
     }
     const text = msg.content
       .filter((b): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === "text")
@@ -168,6 +168,6 @@ export class AnthropicProvider implements AIProvider {
         },
       ];
     }
-    throw new AIError("A IA retornou dados em formato inválido após várias tentativas. Tente novamente.", "invalid_output", true);
+    throw new AIError("O preparo retornou dados inválidos após várias tentativas. Tente novamente.", "invalid_output", true);
   }
 }

@@ -1,4 +1,4 @@
-# Quadro Inteligente — plataforma de ensino com IA
+# Elementar · Quadro de Aulas
 
 Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA lê, resolve, **verifica** e transforma a resolução em uma **aula em etapas**: à esquerda, o quadro é escrito à mão na tela; à direita, o roteiro do que o professor deve falar, sincronizado trecho a trecho.
 
@@ -24,7 +24,9 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - **Problema irmão** ao final de cada aula, com atalho para preparar a aula dele; **material didático** (lista de exercícios + gabarito comentado) pronto para PDF.
 - Cores pedagógicas consistentes e personalizáveis: dados (azul), intermediários (verde), variáveis (laranja), resultados (vermelho).
 - Química: estruturas moleculares 2D e equações com `\ce{...}`.
-- Biblioteca (renomear, excluir, custo), exportação em PDF e **aulas de exemplo** (pêndulo simples e combustão do metano) que funcionam sem IA.
+- Biblioteca (renomear, excluir, custo) e exportação em PDF.
+- **Aulas modelo por disciplina**, prontas para apresentar sem custo: Matemática (função quadrática), Física (pêndulo simples), Química (combustão do metano), Biologia (fotossíntese), Geografia (escala cartográfica), História (Revolução Industrial), Língua Portuguesa (crase) e Inglês (Present Perfect × Simple Past).
+- Identidade visual do Instituto Elementar: azul-marinho e dourado, Bricolage Grotesque e Figtree.
 
 ## Requisitos
 

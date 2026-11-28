@@ -12,10 +12,16 @@ const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 const MAX_MB = 15;
 
 /** Estimativa por aula (análise + aula), a preços de tabela. */
-const QUALITY_INFO: Record<Quality, { label: string; cost: string }> = {
-  minimum: { label: "Mínimo", cost: "≈ US$ 0,02" },
-  balanced: { label: "Equilibrado", cost: "≈ US$ 0,12" },
-  maximum: { label: "Máxima qualidade", cost: "≈ US$ 0,50" },
+const QUALITY_INFO: Record<Quality, { label: string; hint: string; cost: string }> = {
+  minimum: { label: "Econômico", hint: "preparo rápido, menor custo", cost: "≈ US$ 0,02" },
+  balanced: { label: "Equilibrado", hint: "resolução rigorosa, aula ágil", cost: "≈ US$ 0,12" },
+  maximum: { label: "Completo", hint: "máximo cuidado em todas as fases", cost: "≈ US$ 0,50" },
+};
+
+const SUBJECT_ORDER = ["Matemática", "Física", "Química", "Biologia", "Geografia", "História", "Língua Portuguesa", "Inglês"];
+const SUBJECT_COLOR: Record<string, string> = {
+  "Matemática": "#2457C5", "Física": "#0E8A7A", "Química": "#C2582B", "Biologia": "#2E8B57",
+  "Geografia": "#7B4FC9", "História": "#A86300", "Língua Portuguesa": "#BE3434", "Inglês": "#284A92",
 };
 
 /** Reduz fotos grandes no próprio navegador antes do envio (respeita a orientação EXIF). */
@@ -103,21 +109,24 @@ export function HomePage() {
   };
 
   const canSubmit = mode === "photo" ? Boolean(file) : text.trim().length >= 10;
-  const samples = recent.filter((l) => l.sample);
+  const samples = recent
+    .filter((l) => l.sample)
+    .sort((a, b) => SUBJECT_ORDER.indexOf(a.subject) - SUBJECT_ORDER.indexOf(b.subject));
+  const [filter, setFilter] = useState("Todas");
+  const shownSamples = samples.filter((l) => filter === "Todas" || l.subject === filter);
   const mine = recent.filter((l) => !l.sample).slice(0, 5);
-  const presets = health?.ai.presets;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
       <div className="animate-rise mb-10 max-w-2xl">
-        <p className="eyebrow mb-3">Preparação de aula · IA</p>
-        <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[44px]">
-          Uma questão entra.
+        <p className="eyebrow mb-3">Elementar · Instituto de Ensino</p>
+        <h1 className="text-[36px] font-extrabold leading-[1.04] tracking-[-0.035em] text-white sm:text-[48px]">
+          Da questão à aula
           <br />
-          <span className="text-faint">Uma aula no quadro sai.</span>
+          <span className="text-accent">no quadro</span>.
         </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">
-          A IA lê, resolve e verifica a questão; depois escreve a explicação à mão no quadro, etapa por etapa, com o roteiro do que falar sincronizado.
+        <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-muted">
+          Envie uma questão. O Elementar lê, resolve e confere cada passo — e escreve a explicação à mão no quadro, etapa por etapa, com o roteiro do que falar ao lado.
         </p>
       </div>
 
@@ -226,7 +235,7 @@ export function HomePage() {
               </Field>
 
               <div>
-                <span className="mb-1.5 block text-[12.5px] font-medium text-muted">Modelo de IA · custo</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-muted">Modo de preparo</span>
                 <div className="space-y-1">
                   {(Object.keys(QUALITY_INFO) as Quality[]).map((q) => (
                     <button
@@ -240,9 +249,7 @@ export function HomePage() {
                           {QUALITY_INFO[q].label}
                           {q === "balanced" && <span className="ml-1.5 font-mono text-[10px] uppercase tracking-wider text-accent">recomendado</span>}
                         </span>
-                        <span className="block truncate font-mono text-[10.5px] text-faint">
-                          {presets ? (presets[q].analysis === presets[q].lesson ? presets[q].analysis : `${presets[q].analysis} resolve · ${presets[q].lesson} monta`) : "—"}
-                        </span>
+                        <span className="block truncate text-[11px] text-faint">{QUALITY_INFO[q].hint}</span>
                       </span>
                       <span className="font-mono text-[11px] text-faint">{QUALITY_INFO[q].cost}</span>
                     </button>
@@ -250,7 +257,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              <Field label="Observações para a IA" hint="Ex.: “o aluno confunde seno e cosseno”.">
+              <Field label="Observações para o preparo" hint="Ex.: “o aluno confunde seno e cosseno”.">
                 <textarea className={`${inputCls} min-h-16 resize-y`} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Opcional" />
               </Field>
 
@@ -267,26 +274,16 @@ export function HomePage() {
           <div className="rounded-2xl border border-edge bg-panel p-4">
             <p className="eyebrow mb-2">Status</p>
             <div className="flex items-center gap-2 text-[13px]">
-              <span className={`size-1.5 rounded-full ${health?.ai.configured ? "bg-ok shadow-[0_0_8px] shadow-ok/60" : "bg-warn"}`} />
-              <span className="text-fg">{health?.ai.configured ? "IA conectada" : health ? "IA não configurada" : "Servidor indisponível"}</span>
+              <span className={`size-2 rounded-full ${health?.ai.configured ? "bg-ok shadow-[0_0_0_3px_rgb(76_201_148/0.18)]" : "bg-accent shadow-[0_0_0_3px_rgb(245_179_1/0.18)]"}`} />
+              <span className="text-fg">{health?.ai.configured ? "Preparo de aulas ativo" : health ? "Preparo de aulas não configurado" : "Sistema indisponível"}</span>
             </div>
             {!health?.ai.configured && (
               <p className="mt-2 text-[12px] leading-relaxed text-faint">
-                Defina <code className="font-mono text-muted">ANTHROPIC_API_KEY</code> em <code className="font-mono text-muted">server/.env</code>. As aulas de exemplo funcionam sem IA.
+                Defina <code className="text-muted">ANTHROPIC_API_KEY</code> em <code className="text-muted">server/.env</code>. As aulas modelo funcionam normalmente.
               </p>
             )}
-            {health?.ai.cache && <p className="mt-2 text-[12px] text-faint">Cache local ativo: questões repetidas não gastam créditos.</p>}
+            {health?.ai.cache && <p className="mt-2 text-[12px] text-faint">Biblioteca local ativa: questões repetidas são reaproveitadas sem custo.</p>}
           </div>
-
-          {samples.map((s) => (
-            <Link key={s.id} to={`/aulas/${s.id}`} className="group block rounded-2xl border border-edge bg-[#f7f3e8] p-4 transition-all duration-300 ease-fluid hover:-translate-y-0.5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a07a3a]">Exemplo · {s.subject}</p>
-              <p className="mt-1 font-hand text-[22px] leading-tight text-[#1f1d1a]">{s.title}</p>
-              <span className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#1f1d1a]/70 group-hover:text-[#1f1d1a]">
-                Assistir <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </span>
-            </Link>
-          ))}
 
           {mine.length > 0 && (
             <div className="rounded-2xl border border-edge bg-panel">
@@ -308,6 +305,49 @@ export function HomePage() {
           )}
         </aside>
       </div>
+
+      {samples.length > 0 && (
+        <section className="animate-rise mt-14" style={{ animationDelay: "160ms" }}>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow mb-2">Aulas modelo</p>
+              <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-white">
+                Escolha uma disciplina e veja o <span className="text-accent">quadro em ação</span>
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["Todas", ...SUBJECT_ORDER.filter((sub) => samples.some((l) => l.subject === sub))].map((sub) => (
+                <button
+                  key={sub}
+                  onClick={() => setFilter(sub)}
+                  className={`h-8 rounded-full border px-3 text-[12px] font-semibold transition-all duration-200 ease-fluid ${filter === sub ? "border-transparent bg-accent text-navy" : "border-edge-strong text-muted hover:text-fg"}`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {shownSamples.map((l) => (
+              <li key={l.id}>
+                <Link to={`/aulas/${l.id}`} className="group relative flex h-full flex-col overflow-hidden rounded-[18px] bg-[#f7f3e8] p-4 pt-5 transition-all duration-300 ease-fluid hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgb(0_0_0/0.7)]">
+                  <span className="absolute inset-x-0 top-0 h-[5px]" style={{ background: SUBJECT_COLOR[l.subject] ?? "#F5B301" }} />
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: SUBJECT_COLOR[l.subject] ?? "#6B4A00" }}>
+                    {l.subject}
+                  </span>
+                  <span className="mt-1.5 font-hand text-[21px] leading-[1.15] text-[#1f1d1a]">{l.title}</span>
+                  <span className="mt-auto flex items-center justify-between pt-4 text-[12px] font-semibold text-[#1f1d1a]/60">
+                    {l.stepCount} etapas
+                    <span className="inline-flex items-center gap-1 text-[#0A1838] group-hover:text-[#0A1838]">
+                      Assistir <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Modal open={Boolean(dup)} onClose={() => setDup(null)} label="Questão já preparada">
         {dup && (

@@ -58,7 +58,7 @@ export function SiblingModal({ open, onClose, problem, subject, depth, quality, 
         </div>
         {error && <p className="mt-3 text-[13px] text-bad">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-          {!aiReady && <span className="mr-auto text-[12px] text-faint">Configure a IA para gerar a aula deste problema.</span>}
+          {!aiReady && <span className="mr-auto text-[12px] text-faint">Configure o preparo de aulas para gerar a aula deste problema.</span>}
           <Button variant="ghost" onClick={onClose}>Fechar</Button>
           <Button variant="primary" icon={<Wand2 className="size-4" />} loading={busy} disabled={!aiReady} onClick={prepare}>
             Preparar aula deste problema

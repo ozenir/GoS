@@ -52,7 +52,7 @@ export function PhaseList({ phases, current, done }: { phases: { id: string; lab
   );
 }
 
-/** Resumo do raciocínio da IA, transmitido em tempo real. */
+/** Anotações do preparo, transmitidas em tempo real. */
 export function ThinkingFeed({ text, className = "" }: { text: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -62,10 +62,10 @@ export function ThinkingFeed({ text, className = "" }: { text: string; className
     <div className={`rounded-xl border border-edge bg-black/30 ${className}`}>
       <div className="flex items-center gap-2 border-b border-edge px-4 py-2.5">
         <Brain className="size-3.5 text-accent" />
-        <span className="eyebrow">Raciocínio da IA · tempo real</span>
+        <span className="eyebrow">Bastidores do preparo · ao vivo</span>
       </div>
       <div ref={ref} className="h-52 overflow-y-auto whitespace-pre-wrap px-4 py-3 font-mono text-[12px] leading-relaxed text-muted">
-        {text || <span className="text-faint">Aguardando o início do raciocínio…</span>}
+        {text || <span className="text-faint">Aguardando as primeiras anotações…</span>}
       </div>
     </div>
   );

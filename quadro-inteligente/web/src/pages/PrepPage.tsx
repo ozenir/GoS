@@ -40,7 +40,7 @@ export function PrepPage() {
     async (kind: "analyze" | "generate", corrections = "", force = false) => {
       setJob(kind);
       dispatch({ type: "reset" });
-      dispatch({ type: "status", phase: kind === "analyze" ? "reading" : "planning", message: "Conectando à IA..." });
+      dispatch({ type: "status", phase: kind === "analyze" ? "reading" : "planning", message: "Iniciando o preparo..." });
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       try {
@@ -229,7 +229,7 @@ function Review({ lesson, image, cacheNote, onLesson, onReanalyze, onGenerate }:
                 </div>
               </div>
               <div>
-                <span className="mb-1.5 block text-[12.5px] font-medium text-muted">Modelo de IA</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-muted">Modo de preparo</span>
                 <Segmented size="sm" value={lesson.quality} onChange={(v) => save({ quality: v })} options={(Object.keys(QUALITY_LABEL) as Quality[]).map((q) => ({ value: q, label: QUALITY_LABEL[q] }))} />
               </div>
             </div>
@@ -238,7 +238,7 @@ function Review({ lesson, image, cacheNote, onLesson, onReanalyze, onGenerate }:
 
         <div className="space-y-5">
           {a.uncertainties.length > 0 && (
-            <Card title="A IA precisa da sua confirmação" icon={<HelpCircle className="size-3.5 text-warn" />} className="border-warn/30">
+            <Card title="Confirme estes pontos" icon={<HelpCircle className="size-3.5 text-warn" />} className="border-warn/30">
               <ul className="space-y-3">
                 {a.uncertainties.map((q) => (
                   <li key={q.id} className="rounded-lg border border-edge bg-white/[0.02] p-3.5">
@@ -247,8 +247,8 @@ function Review({ lesson, image, cacheNote, onLesson, onReanalyze, onGenerate }:
                       <p className="text-[13.5px] font-medium text-fg"><ScriptText text={q.question || q.issue} /></p>
                     </div>
                     <p className="mt-1 text-[12.5px] text-muted"><ScriptText text={q.issue} /></p>
-                    <p className="mt-1 text-[12px] text-faint">Suposição da IA: <ScriptText text={q.assumption} /></p>
-                    <input className={`${inputCls} mt-2`} placeholder="Sua resposta (em branco = aceitar a suposição)" value={answers[q.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
+                    <p className="mt-1 text-[12px] text-faint">Leitura sugerida: <ScriptText text={q.assumption} /></p>
+                    <input className={`${inputCls} mt-2`} placeholder="Sua resposta (em branco = aceitar a leitura sugerida)" value={answers[q.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
                   </li>
                 ))}
               </ul>
@@ -329,7 +329,7 @@ function Review({ lesson, image, cacheNote, onLesson, onReanalyze, onGenerate }:
 
           <Card>
             <button className="flex w-full items-center gap-2 text-[13px] font-medium text-fg" onClick={() => setShowSolution((v) => !v)}>
-              <CheckCircle2 className="size-3.5 text-faint" /> Resolução verificada pela IA
+              <CheckCircle2 className="size-3.5 text-faint" /> Resolução verificada
               <ChevronDown className={`ml-auto size-4 text-faint transition-transform duration-200 ease-fluid ${showSolution ? "rotate-180" : ""}`} />
             </button>
             {showSolution && (
@@ -351,13 +351,13 @@ function Review({ lesson, image, cacheNote, onLesson, onReanalyze, onGenerate }:
           </Card>
 
           <Card title="Correções adicionais" icon={<Wand2 className="size-3.5" />}>
-            <textarea className={`${inputCls} min-h-20`} placeholder="Algo que a IA leu ou interpretou errado? Descreva aqui." value={extra} onChange={(e) => setExtra(e.target.value)} />
+            <textarea className={`${inputCls} min-h-20`} placeholder="Algo foi lido ou interpretado errado? Descreva aqui." value={extra} onChange={(e) => setExtra(e.target.value)} />
           </Card>
 
           <div className="glass sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-edge-strong p-3.5">
             {corrections ? (
               <>
-                <p className="flex-1 text-[13px] text-muted">Você fez correções. A IA vai refazer a análise considerando-as.</p>
+                <p className="flex-1 text-[13px] text-muted">Você fez correções. A análise será refeita considerando-as.</p>
                 <Button variant="primary" icon={<RefreshCw className="size-4" />} onClick={() => onReanalyze(corrections)}>Reanalisar com correções</Button>
               </>
             ) : (
@@ -365,14 +365,14 @@ function Review({ lesson, image, cacheNote, onLesson, onReanalyze, onGenerate }:
                 {pendingBlocking.length > 0 ? (
                   <label className="flex flex-1 items-center gap-2 text-[13px] text-muted">
                     <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={useAssumptions} onChange={(e) => setUseAssumptions(e.target.checked)} />
-                    Usar as suposições da IA nos pontos não confirmados
+                    Usar as leituras sugeridas nos pontos não confirmados
                   </label>
                 ) : (
-                  <p className="flex-1 text-[13px] text-muted">{a.legibility === "poor" ? "A imagem não pôde ser lida. Envie outra foto ou digite o enunciado." : "Tudo certo? A IA transforma a resolução em uma aula em etapas."}</p>
+                  <p className="flex-1 text-[13px] text-muted">{a.legibility === "poor" ? "A imagem não pôde ser lida. Envie outra foto ou digite o enunciado." : "Tudo certo? A resolução vira uma aula em etapas, pronta para o quadro."}</p>
                 )}
-                <Button variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => onReanalyze("")} title="Nova análise (usa créditos)">Reanalisar</Button>
+                <Button variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => onReanalyze("")} title="Refaz a análise (tem custo)">Reanalisar</Button>
                 {lesson.content && (
-                  <Button variant="ghost" disabled={!canGenerate} onClick={() => onGenerate(true)} title="Ignora o cache e gera outra versão (usa créditos)">Nova versão</Button>
+                  <Button variant="ghost" disabled={!canGenerate} onClick={() => onGenerate(true)} title="Gera outra versão da aula (tem custo)">Nova versão</Button>
                 )}
                 <Button variant="primary" size="lg" disabled={!canGenerate} icon={<Wand2 className="size-4" />} onClick={() => onGenerate(false)}>
                   {lesson.content ? "Gerar aula" : "Gerar aula"}

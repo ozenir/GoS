@@ -11,15 +11,32 @@ import { PresentPage } from "./pages/PresentPage";
 import { PrintPage } from "./pages/PrintPage";
 import { SettingsDrawer } from "./present/SettingsDrawer";
 
+/** Marca Elementar (mesmo símbolo do Instituto). */
+export function ElementarMark({ className = "h-8 w-[28px]" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 92 104" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="elA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#63C0FF" /><stop offset="1" stopColor="#2D86EE" /></linearGradient>
+        <linearGradient id="elB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2557C9" /><stop offset="1" stopColor="#3DA2F4" /></linearGradient>
+      </defs>
+      <polygon points="8.0,30.0 26.2,19.5 26.2,69.5 8.0,80.0" fill="url(#elB)" />
+      <polygon points="8.0,56.0 14.1,52.5 14.1,63.5 8.0,67.0" fill="#D4E9FF" />
+      <polygon points="8.0,30.0 49.6,54.0 67.8,43.5 26.2,19.5" fill="url(#elA)" />
+      <polygon points="26.2,63.5 47.8,76.0 64.3,66.5 42.6,54.0" fill="#45AFFF" />
+      <polygon points="8.0,80.0 32.2,94.0 50.4,83.5 26.2,69.5" fill="url(#elA)" />
+      <polygon points="32.2,94.0 47.8,103.0 66.0,92.5 50.4,83.5" fill="#F5B301" />
+    </svg>
+  );
+}
+
 export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
-      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-        <rect x="1.5" y="3" width="21" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M5.5 13c2-4.4 3.6-4.4 5 0s3 4.4 5 0" fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M8.5 21.5h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-      <span className="text-[14px] font-semibold tracking-[-0.02em] text-fg">Quadro Inteligente</span>
+      <ElementarMark />
+      <span className="leading-none">
+        <span className="block font-display text-[17px] font-extrabold tracking-[0.06em] text-white">ELEMENTAR</span>
+        <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-[0.16em] text-faint">Quadro de aulas</span>
+      </span>
     </span>
   );
 }
@@ -28,10 +45,10 @@ function Shell({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(false);
   const [prefs, setPrefs] = usePresentPrefs();
   const link = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium tracking-tight transition-all duration-150 ease-fluid ${isActive ? "bg-white/[0.07] text-fg" : "text-faint hover:text-fg"}`;
+    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium tracking-tight transition-all duration-150 ease-fluid ${isActive ? "bg-accent/[0.12] text-accent" : "text-muted hover:text-fg"}`;
   return (
     <div className="min-h-full">
-      <header className="glass sticky top-0 z-30 border-b border-edge">
+      <header className="glass grid-paper sticky top-0 z-30 border-b border-edge">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
           <NavLink to="/" aria-label="Início" className="text-fg">
             <Logo />

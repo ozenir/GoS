@@ -164,7 +164,7 @@ async function streamJob(req: Request, res: Response, id: string, job: (emit: Re
     return;
   }
   if (!getAI().isConfigured()) {
-    res.status(503).json({ error: "A IA não está configurada no servidor. Defina ANTHROPIC_API_KEY em server/.env e reinicie." });
+    res.status(503).json({ error: "O preparo de aulas não está configurado. Defina ANTHROPIC_API_KEY em server/.env e reinicie o sistema." });
     return;
   }
   running.add(id);

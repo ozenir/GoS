@@ -43,7 +43,7 @@ export function ControlBar(p: Props) {
           {Array.from({ length: p.total }, (_, i) => (
             <button key={i} onClick={() => p.onJump(i)} title={`Ir para a etapa ${i + 1}`} className="relative h-full flex-1 overflow-hidden rounded-full bg-white/[0.08] transition-colors hover:bg-white/[0.16]">
               <span
-                className="absolute inset-y-0 left-0 rounded-full bg-fg transition-[width] duration-300 ease-fluid"
+                className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-300 ease-fluid"
                 style={{ width: i < p.index ? "100%" : i === p.index ? `${(p.ended ? 1 : p.progress) * 100}%` : "0%" }}
               />
             </button>
@@ -67,7 +67,7 @@ export function ControlBar(p: Props) {
         <button
           onClick={p.onNext}
           className={`ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-lg pl-4 pr-3 text-[13px] font-medium tracking-tight transition-all duration-150 ease-fluid active:scale-[0.97] disabled:opacity-30 ${
-            manual && p.waiting ? "bg-accent text-base ring-4 ring-accent/20" : "bg-fg text-base hover:bg-white"
+            manual && p.waiting ? "bg-accent text-navy ring-4 ring-accent/25" : "bg-accent text-navy hover:bg-accent-hover"
           }`}
           disabled={p.index >= p.total - 1 && p.ended}
           title="Avançar (→)"

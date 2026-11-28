@@ -4,11 +4,11 @@ import { Loader2, X } from "lucide-react";
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-fg text-base hover:bg-white disabled:bg-white/20 disabled:text-white/40",
+  primary: "bg-accent text-navy font-semibold hover:bg-accent-hover shadow-[0_8px_24px_-12px_rgb(245_179_1/0.7)] disabled:bg-white/15 disabled:text-white/40 disabled:shadow-none",
   secondary: "bg-raised text-fg border border-edge-strong hover:bg-hover hover:border-white/20 disabled:text-faint",
   ghost: "text-muted hover:text-fg hover:bg-white/[0.05] disabled:text-faint",
   danger: "bg-bad/10 text-bad border border-bad/25 hover:bg-bad/15",
-  accent: "bg-accent text-base hover:brightness-110 disabled:opacity-40",
+  accent: "bg-accent text-navy hover:bg-accent-hover disabled:opacity-40",
 };
 
 export function Button({
@@ -23,7 +23,7 @@ export function Button({
   const sizes = { sm: "h-8 px-2.5 text-[13px] gap-1.5", md: "h-9 px-3.5 text-[13.5px] gap-2", lg: "h-11 px-5 text-sm gap-2" };
   return (
     <button
-      className={`inline-flex shrink-0 select-none items-center justify-center rounded-lg font-medium tracking-tight transition-all duration-150 ease-fluid active:scale-[0.98] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex shrink-0 select-none items-center justify-center rounded-[10px] font-medium tracking-tight transition-all duration-150 ease-fluid active:scale-[0.98] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${sizes[size]} ${className}`}
       disabled={loading || rest.disabled}
       {...rest}
     >
@@ -58,16 +58,16 @@ const TONES: Record<Tone, string> = {
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex h-5 items-center gap-1 rounded-md border px-1.5 font-mono text-[10.5px] font-medium uppercase tracking-wider ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex h-[22px] items-center gap-1 rounded-full border px-2 text-[11px] font-bold tracking-wide ${TONES[tone]}`}>{children}</span>;
 }
 
 export function Card({ title, icon, actions, children, className = "", pad = true }: { title?: ReactNode; icon?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={`rounded-xl border border-edge bg-panel ${className}`}>
+    <section className={`rounded-[18px] border border-edge bg-panel ${className}`}>
       {title && (
         <header className="flex items-center gap-2 border-b border-edge px-4 py-3">
           {icon && <span className="text-faint">{icon}</span>}
-          <h2 className="text-[13px] font-medium tracking-tight text-fg">{title}</h2>
+          <h2 className="font-display text-[14px] font-bold tracking-tight text-fg">{title}</h2>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
       )}
@@ -166,7 +166,7 @@ export function Segmented<T extends string>({ value, options, onChange, size = "
           title={o.title}
           onClick={() => onChange(o.value)}
           className={`inline-flex items-center gap-1.5 rounded-md font-medium tracking-tight transition-all duration-200 ease-fluid ${size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]"} ${
-            value === o.value ? "bg-white/[0.09] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" : "text-faint hover:text-muted"
+            value === o.value ? "bg-raised text-fg shadow-[inset_0_0_0_1px_rgb(245_179_1/0.35)]" : "text-faint hover:text-muted"
           }`}
         >
           {o.label}

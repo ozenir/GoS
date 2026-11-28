@@ -18,7 +18,7 @@ export function PrintPage() {
   }, [id]);
   useEffect(() => {
     if (!lesson) return;
-    document.title = `${lesson.content?.plan.title ?? "Aula"} — Quadro Inteligente`;
+    document.title = `${lesson.content?.plan.title ?? "Aula"} — Elementar`;
     const t = setTimeout(() => document.fonts.ready.then(() => window.print()), 900);
     return () => clearTimeout(t);
   }, [lesson]);

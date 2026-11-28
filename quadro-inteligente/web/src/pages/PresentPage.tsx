@@ -236,7 +236,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
   const runAssist = async (action: AssistAction) => {
     setJobAction(action);
     dispatch({ type: "reset" });
-    dispatch({ type: "status", phase: "start", message: "Conectando à IA..." });
+    dispatch({ type: "status", phase: "start", message: "Iniciando o preparo..." });
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
@@ -319,7 +319,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
           )}
           <p className="truncate font-mono text-[11px] text-faint">
             {[content.plan.subject, content.plan.topic].filter(Boolean).join(" · ")}
-            {lesson.sample && <span className="ml-2 rounded border border-edge-strong px-1 py-px text-[9.5px] uppercase tracking-wider text-muted">Exemplo</span>}
+            {lesson.sample && <span className="ml-2 rounded border border-edge-strong px-1 py-px text-[9.5px] uppercase tracking-wider text-muted">Modelo</span>}
           </p>
         </div>
         <Segmented
@@ -330,7 +330,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
             { value: "reels", label: <><Smartphone className="size-3.5" /> <span className="hidden md:inline">Reels 9:16</span></>, title: "Quadro vertical no tamanho do Instagram Reels (1080×1920)" },
           ]}
         />
-        <AssistMenu disabled={!aiReady} reason="Configure a chave da API de IA no servidor para usar estes recursos." onPick={runAssist} />
+        <AssistMenu disabled={!aiReady} reason="Configure o preparo de aulas (server/.env) para usar estes recursos." onPick={runAssist} />
         {hasSibling && (
           <IconButton label="Problema irmão" onClick={() => setSiblingOpen(true)}>
             <Shuffle className="size-[18px]" />
@@ -424,7 +424,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
         onFullscreen={toggleFullscreen}
       />
 
-      <Modal open={Boolean(jobAction)} onClose={() => { abortRef.current?.abort(); setJobAction(null); }} label="Recurso da IA">
+      <Modal open={Boolean(jobAction)} onClose={() => { abortRef.current?.abort(); setJobAction(null); }} label="Recurso didático">
         {jobAction && (
           <div className="p-6">
             <div className="flex items-center gap-3 pr-8">

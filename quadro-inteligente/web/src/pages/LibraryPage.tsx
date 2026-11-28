@@ -68,7 +68,7 @@ function Row({ l, onChanged }: { l: LessonSummary; onChanged: () => void }) {
         <Badge tone={st.tone}>{st.label}</Badge>
       </span>
       <span className="hidden w-24 text-right font-mono text-[11px] text-faint md:block" title={`${l.usage.calls} chamada(s) · ${l.usage.cacheHits} do cache`}>
-        {l.sample ? "exemplo" : formatCost(l.usage.costUsd)}
+        {l.sample ? "modelo" : formatCost(l.usage.costUsd)}
       </span>
       <div className="flex items-center gap-0.5">
         {!l.sample && (
@@ -105,7 +105,7 @@ export function LibraryPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-2">Biblioteca</p>
-          <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-fg">Aulas salvas</h1>
+          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-white">Aulas <span className="text-accent">salvas</span></h1>
           <p className="mt-1 font-mono text-[11.5px] text-faint">
             {storage ? `Arquivos locais em ${storage}` : "Arquivos locais no servidor"} · gasto total {formatCost(total)}
           </p>
