@@ -20,7 +20,7 @@
 │                                      → correção automática → saneamento → SQLite       │
 │    assist()          → etapa complementar inserida após a atual                        │
 │  ai/  AIProvider (interface) ← AnthropicProvider (Claude, streaming, saída estruturada)│
-│  db.ts  SQLite (node:sqlite) + imagens em disco                                        │
+│  store.ts  um .json por aula em server/aulas-salvas/ · cache.ts respostas da IA        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
                      ▲
         shared/ (usado pelos dois lados): esquema Zod da aula, validação semântica,
@@ -43,7 +43,7 @@ quadro-inteligente/
 │  ├─ ai/              provider.ts (interface), anthropic.ts, json.ts, index.ts (fábrica)
 │  ├─ pedagogy/        engine.ts (fases), prompts.ts, latex.ts
 │  ├─ samples/         Aula de exemplo (pêndulo simples)
-│  ├─ db.ts, images.ts, sse.ts, config.ts
+│  ├─ store.ts (aulas em JSON), cache.ts, images.ts, sse.ts, config.ts (perfis de modelo)
 └─ web/src/
    ├─ board/           Board, Stage, Math (KaTeX), Rich (texto manuscrito), rough.ts
    │  ├─ anim/         units.ts (coleta), timeline.ts (relógio único), order.ts (ordem da fala)
@@ -68,6 +68,8 @@ quadro-inteligente/
 
 **Formatos de tela.** O `Stage` calcula a área do quadro e o tamanho da fonte base; todos os elementos usam `em`, então o mesmo conteúdo se adapta a 16:9 ou 9:16. No Reels, as margens seguem as zonas seguras do Instagram e as linhas com colunas são empilhadas.
 
+**Custo.** Cada aula usa um perfil (mínimo, equilibrado, máximo) que define o modelo de cada fase; o consumo e o custo estimado ficam no arquivo da aula. Respostas idênticas (mesma imagem/enunciado, nível, modelo e versão dos prompts) saem do cache local em `aulas-salvas/.cache`.
+
 **Extensibilidade.** Novos recursos pedagógicos são novas ações de `assist()` que reutilizam o esquema `Step`. Novos provedores de IA implementam `AIProvider`. O repositório `lessons` isola o banco (SQLite hoje; Postgres amanhã).
 
 ## API
@@ -79,10 +81,12 @@ quadro-inteligente/
 | POST | `/api/lessons` | Upload (multipart: `image`, `subject`, `level`, `depth`, `teacherNotes`, `rotate`) |
 | GET | `/api/lessons/:id` | Aula completa |
 | GET | `/api/lessons/:id/image` | Imagem normalizada da questão |
-| PATCH | `/api/lessons/:id` | Atualiza título, nível, profundidade |
+| POST | `/api/lessons/text` | Cria aula a partir de enunciado digitado |
+| PATCH | `/api/lessons/:id` | Renomeia; altera nível ou perfil de modelo |
+| PUT | `/api/lessons/:id/annotations` | Anotação privada do professor `{ key, text }` |
 | DELETE | `/api/lessons/:id` | Exclui |
-| POST | `/api/lessons/:id/analyze` | Fase A (SSE); corpo `{ corrections }` |
-| POST | `/api/lessons/:id/generate` | Fase B (SSE) |
+| POST | `/api/lessons/:id/analyze` | Fase A (SSE); corpo `{ corrections, force }` |
+| POST | `/api/lessons/:id/generate` | Fase B (SSE); `{ force }` ignora o cache |
 | POST | `/api/lessons/:id/assist` | Etapa complementar (SSE); corpo `{ stepId, action }` |
 
-Eventos SSE: `status`, `thinking` (resumo do raciocínio), `progress` (etapas escritas), `warning`, `done` (aula atualizada), `error`.
+Eventos SSE: `status`, `thinking` (resumo do raciocínio), `progress` (etapas escritas), `cache` (resposta local, sem custo), `warning`, `done` (aula atualizada), `error`.

@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
 import katex from "katex";
+import "katex/contrib/mhchem";
 import { KATEX_OPTIONS } from "@qi/shared";
 
 const cache = new Map<string, { html: string; error: string | null }>();

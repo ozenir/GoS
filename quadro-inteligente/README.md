@@ -19,11 +19,16 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - Navegação por etapa ou **por fala**, repetir, pausar, revelar tudo, velocidade, tela cheia, atalhos de teclado e passadores de slides.
 - Temas papel / quadro branco / lousa; fórmulas manuscritas ou tipográficas.
 - **Recursos da IA** sob demanda: explicar de outra forma, origem da fórmula, analogia, outra solução, exemplo adicional, exercícios semelhantes.
-- Biblioteca de aulas, exportação em PDF e uma **aula de exemplo** (pêndulo simples) que funciona sem IA.
+- **Modo manual:** nada é escrito até o clique em “Próxima fala”.
+- **Apoio pedagógico:** alerta de erro frequente, **papel de rascunho** (folha pautada flutuante que escreve deduções auxiliares), dúvidas prováveis e anotações privadas salvas automaticamente.
+- **Problema irmão** ao final de cada aula, com atalho para preparar a aula dele; **material didático** (lista de exercícios + gabarito comentado) pronto para PDF.
+- Cores pedagógicas consistentes e personalizáveis: dados (azul), intermediários (verde), variáveis (laranja), resultados (vermelho).
+- Química: estruturas moleculares 2D e equações com `\ce{...}`.
+- Biblioteca (renomear, excluir, custo), exportação em PDF e **aulas de exemplo** (pêndulo simples e combustão do metano) que funcionam sem IA.
 
 ## Requisitos
 
-- Node.js **22.13+** (usa o módulo nativo `node:sqlite`).
+- Node.js **22.13+**.
 - Uma chave da API da Anthropic (Claude) para as funções de IA.
 
 ## Como executar
@@ -42,15 +47,27 @@ npm run build
 npm start                        # http://127.0.0.1:8787
 ```
 
-Variáveis em `server/.env` (veja `.env.example`): `ANTHROPIC_API_KEY`, `AI_MODEL` (padrão `claude-opus-5-5`), `AI_EFFORT_ANALYSIS`, `AI_EFFORT_LESSON`, `AI_EFFORT_ASSIST`, `AI_STRUCTURED_OUTPUTS`, `AI_SERVER_FALLBACK`, `PORT`, `HOST`, `DATA_DIR`.
+Variáveis em `server/.env` (veja `.env.example`): `ANTHROPIC_API_KEY`, `AI_QUALITY`, `AI_MODEL_STRONG`, `AI_MODEL_FAST`, `AI_EFFORT_*`, `AI_CACHE`, `PORT`, `HOST`, `DATA_DIR`.
 
-Os dados (SQLite e imagens) ficam em `server/data/`.
+## Custo e modelos
+
+| Perfil | Resolve (Fase A) | Monta a aula (Fase B) | Estimativa por aula |
+|---|---|---|---|
+| Mínimo | Claude Haiku 5.5 | Claude Haiku 5.5 | ≈ US$ 0,02 |
+| **Equilibrado (padrão)** | Claude Sonnet 5.5 | Claude Haiku 5.5 | ≈ US$ 0,12 |
+| Máxima qualidade | Claude Sonnet 5.5 | Claude Sonnet 5.5 | ≈ US$ 0,50 |
+
+O perfil é escolhido em cada aula. O custo estimado de cada aula aparece na revisão e na biblioteca. Economias automáticas: cache local de respostas, imagem limitada a 1568 px, foto reenviada à Fase B só quando há figura, cache de prompt e esforço de raciocínio médio/baixo.
+
+## Armazenamento local
+
+Cada aula é um arquivo `server/aulas-salvas/<id>.json` (análise, aula, **anotações privadas do professor** e consumo da API); as fotos ficam em `server/aulas-salvas/imagens/` e o cache em `server/aulas-salvas/.cache/`. A pasta está no `.gitignore`: nada vai para o GitHub e cada computador tem suas próprias aulas. Aulas do banco SQLite da versão anterior são migradas automaticamente na primeira execução.
 
 ## Atalhos na apresentação
 
 | Tecla | Ação |
 |---|---|
-| → / PageDown / Enter | Próxima etapa (ou próxima fala no modo “Por fala”) |
+| → / PageDown / Enter | Próxima etapa (ou próxima fala no modo Manual) |
 | ← / PageUp | Etapa anterior |
 | Espaço | Pausar / continuar |
 | R | Repetir a etapa |

@@ -1,17 +1,21 @@
 /**
  * Motor pedagógico: orquestra as fases da IA.
- *   FASE A — analyze():  leitura da imagem, resolução e verificação.
+ *   FASE A — analyze():  leitura da questão, resolução e verificação.
  *   FASE B — generate(): transformação da resolução em aula (quadro + roteiro).
  *   assist():            etapas complementares sob demanda.
- * Toda saída passa por validação de formato (Zod) e validação semântica
- * (ids, referências, LaTeX, expressões). Problemas semânticos geram uma
- * rodada de correção pela própria IA; o que restar é saneado sem perda.
+ *
+ * - Modelo por fase conforme o perfil de custo da aula (PRESETS).
+ * - Cache local: questões/configurações idênticas não gastam créditos.
+ * - Validação de formato (Zod) e semântica (ids, referências, LaTeX,
+ *   expressões); problemas geram uma rodada de correção, o resto é saneado.
+ * - Consumo de tokens e custo estimado acumulados no arquivo da aula.
  */
 import fs from "node:fs";
 import {
   Analysis,
   LessonContent,
   SupplementContent,
+  sanitizeLesson,
   sanitizeSteps,
   validateLesson,
   validateSteps,
@@ -21,13 +25,16 @@ import {
   type Step,
 } from "@qi/shared";
 import { AIError, getAI, type ContentPart, type StructuredRequest } from "../ai/index.ts";
-import { config } from "../config.ts";
-import { imagePath, lessons } from "../db.ts";
+import { estimateCost, modelLabel } from "../ai/pricing.ts";
+import { cacheGet, cacheSet, hashOf } from "../cache.ts";
+import { config, PRESETS } from "../config.ts";
+import { imagePath, lessons } from "../store.ts";
 import { checkLatex } from "./latex.ts";
 import {
   ANALYSIS_SYSTEM,
   ASSIST_SYSTEM,
   LESSON_SYSTEM,
+  PROMPT_VERSION,
   analysisUserText,
   assistUserText,
   lessonUserText,
@@ -73,12 +80,22 @@ function progressCounter(emit: Emit) {
   };
 }
 
+/** Chama a IA, registra consumo e, se houver problemas semânticos, pede uma correção. */
 async function generateValidated<T>(
+  lessonId: string,
   req: StructuredRequest<T>,
   emit: Emit,
   semanticCheck: (data: T) => string[],
 ): Promise<{ data: T; problems: string[] }> {
+  const record = (r: { usage: Parameters<typeof estimateCost>[1]; model: string }) =>
+    lessons.addUsage(lessonId, {
+      calls: 1,
+      inputTokens: r.usage.inputTokens + r.usage.cacheReadTokens + r.usage.cacheWriteTokens,
+      outputTokens: r.usage.outputTokens,
+      costUsd: estimateCost(r.model, r.usage),
+    });
   const first = await getAI().generateStructured(req);
+  record(first);
   let data = first.data;
   let problems = semanticCheck(data);
   if (problems.length > 0) {
@@ -96,6 +113,7 @@ async function generateValidated<T>(
         ],
         onText: undefined,
       });
+      record(repaired);
       const repairedProblems = semanticCheck(repaired.data);
       if (repairedProblems.length <= problems.length) {
         data = repaired.data;
@@ -108,21 +126,55 @@ async function generateValidated<T>(
   return { data, problems };
 }
 
-export async function analyze(id: string, corrections: string, emit: Emit, signal?: AbortSignal): Promise<LessonRecord> {
+function sourceKey(lesson: LessonRecord) {
+  return lesson.imageHash || hashOf(lesson.sourceText.trim());
+}
+
+export interface JobOptions { force?: boolean }
+
+export async function analyze(id: string, corrections: string, emit: Emit, signal?: AbortSignal, opts: JobOptions = {}): Promise<LessonRecord> {
   const lesson = lessons.get(id);
   if (!lesson) throw new AIError("Aula não encontrada.", "bad_request", false);
   const img = imagePart(id);
-  if (!img) throw new AIError("A imagem da questão não foi encontrada.", "bad_request", false);
+  if (!img && !lesson.sourceText.trim()) throw new AIError("A questão (imagem ou enunciado) não foi encontrada.", "bad_request", false);
+  const model = PRESETS[lesson.quality].analysis;
+  const key = hashOf(PROMPT_VERSION, "analysis", model, sourceKey(lesson), lesson.subject, lesson.depth, lesson.level, lesson.teacherNotes, corrections);
+
+  const finish = (data: Analysis) =>
+    lessons.update(id, {
+      status: "analyzed",
+      analysis: data,
+      error: "",
+      subject: lesson.subject || data.subject,
+      topic: data.topic,
+      title: lesson.title || data.topic,
+      level: lesson.level || data.suggestedLevel,
+    });
+
+  const cached = opts.force ? null : cacheGet<Analysis>("analise", key);
+  if (cached) {
+    const parsed = Analysis.safeParse(cached);
+    if (parsed.success) {
+      lessons.addUsage(id, { cacheHits: 1 });
+      emit({ type: "cache", message: "Análise carregada do cache local — nenhum crédito de API foi usado." });
+      return finish(parsed.data);
+    }
+  }
 
   lessons.update(id, { status: "analyzing", error: "" });
-  emit({ type: "status", phase: "reading", message: "Lendo a imagem e interpretando a questão..." });
+  emit({ type: "status", phase: "reading", message: `Lendo a questão com ${modelLabel(model)}...` });
   const thinking = thinkingForwarder(emit);
   let phase: "reading" | "solving" | "writing" = "reading";
   try {
     const { data } = await generateValidated(
+      id,
       {
+        model,
         system: ANALYSIS_SYSTEM,
-        content: [img, { type: "text", text: analysisUserText({ ...lesson, corrections }) }],
+        content: [
+          ...(img ? [img] : []),
+          { type: "text", text: analysisUserText({ ...lesson, corrections }) },
+        ],
         schema: Analysis,
         schemaName: "analysis",
         maxTokens: 32000,
@@ -153,16 +205,10 @@ export async function analyze(id: string, corrections: string, emit: Emit, signa
       },
     );
     thinking.flush();
+    cacheSet("analise", key, data);
     const blocking = data.uncertainties.filter((u) => u.blocking).length;
     if (blocking) emit({ type: "warning", message: `A IA precisa de confirmação em ${blocking} ponto(s) antes de gerar a aula.` });
-    return lessons.update(id, {
-      status: "analyzed",
-      analysis: data,
-      subject: lesson.subject || data.subject,
-      topic: data.topic,
-      title: data.topic,
-      level: lesson.level || data.suggestedLevel,
-    });
+    return finish(data);
   } catch (err) {
     thinking.flush();
     const e = err instanceof AIError ? err : new AIError("Falha inesperada na análise.", "unknown", true, String(err));
@@ -171,18 +217,49 @@ export async function analyze(id: string, corrections: string, emit: Emit, signa
   }
 }
 
-export async function generate(id: string, emit: Emit, signal?: AbortSignal): Promise<LessonRecord> {
+export async function generate(id: string, emit: Emit, signal?: AbortSignal, opts: JobOptions = {}): Promise<LessonRecord> {
   const lesson = lessons.get(id);
   if (!lesson?.analysis) throw new AIError("Analise a questão antes de gerar a aula.", "bad_request", false);
-  const img = imagePart(id);
+  // Economia de tokens: a foto só é reenviada quando há figura a redesenhar.
+  const img = lesson.analysis.transcription.figureDescription.trim() ? imagePart(id) : null;
+  const model = PRESETS[lesson.quality].lesson;
+  const key = hashOf(PROMPT_VERSION, "lesson", model, lesson.analysis, lesson.level, lesson.depth, lesson.teacherNotes, Boolean(img));
+
+  const finish = (data: LessonContent) => {
+    const content = sanitizeLesson({
+      ...data,
+      plan: { ...data.plan, statement: data.plan.statement || lesson.analysis!.transcription.statement },
+    });
+    return lessons.update(id, {
+      status: "ready",
+      content,
+      error: "",
+      title: lesson.title && lesson.title !== lesson.analysis!.topic ? lesson.title : content.plan.title,
+      topic: content.plan.topic,
+      subject: content.plan.subject || lesson.subject,
+    });
+  };
+
+  const cached = opts.force ? null : cacheGet<LessonContent>("aula", key);
+  if (cached) {
+    const parsed = LessonContent.safeParse(cached);
+    if (parsed.success) {
+      lessons.addUsage(id, { cacheHits: 1 });
+      emit({ type: "cache", message: "Aula carregada do cache local — nenhum crédito de API foi usado." });
+      return finish(parsed.data);
+    }
+  }
+
   lessons.update(id, { status: "generating", error: "" });
-  emit({ type: "status", phase: "planning", message: "Planejando os blocos da aula..." });
+  emit({ type: "status", phase: "planning", message: `Planejando os blocos da aula com ${modelLabel(model)}...` });
   const thinking = thinkingForwarder(emit);
   const counter = progressCounter(emit);
   let writing = false;
   try {
     const { data, problems } = await generateValidated(
+      id,
       {
+        model,
         system: LESSON_SYSTEM,
         content: [
           ...(img ? [img] : []),
@@ -210,8 +287,8 @@ export async function generate(id: string, emit: Emit, signal?: AbortSignal): Pr
       console.warn("[engine] Problemas remanescentes saneados:", problems.slice(0, 10));
       emit({ type: "warning", message: "Alguns detalhes visuais foram ajustados automaticamente." });
     }
-    const content: LessonContent = { ...data, steps: sanitizeSteps(data.steps) };
-    return lessons.update(id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject || lesson.subject });
+    cacheSet("aula", key, data);
+    return finish(data);
   } catch (err) {
     thinking.flush();
     const e = err instanceof AIError ? err : new AIError("Falha inesperada ao gerar a aula.", "unknown", true, String(err));
@@ -227,12 +304,15 @@ export async function assist(id: string, stepId: string, action: AssistAction, e
   if (index < 0) throw new AIError("Etapa não encontrada.", "bad_request", false);
   const current = lesson.content.steps[index];
   const idPrefix = `x${Date.now().toString(36)}-`;
+  const model = PRESETS[lesson.quality].assist;
   const thinking = thinkingForwarder(emit);
-  emit({ type: "status", phase: "planning", message: "Preparando a etapa complementar..." });
+  emit({ type: "status", phase: "planning", message: `Preparando a etapa complementar com ${modelLabel(model)}...` });
   try {
     const img = imagePart(id);
     const { data } = await generateValidated(
+      id,
       {
+        model,
         system: ASSIST_SYSTEM,
         content: [
           ...(img && (action === "alternative_solution" || action === "formula_origin") ? [img] : []),
@@ -250,7 +330,8 @@ export async function assist(id: string, stepId: string, action: AssistAction, e
       (s) => {
         // Valida a etapa nova no contexto da aula (ids não podem colidir com os existentes).
         const all = [...lesson.content!.steps, s.step];
-        return validateSteps(all, checkLatex).filter((p) => (p.startsWith(`etapa ${all.length} `) || p.startsWith(`etapa ${all.length}:`)) || p.includes("duplicado"));
+        const n = all.length;
+        return validateSteps(all, checkLatex).filter((p) => p.startsWith(`etapa ${n} `) || p.startsWith(`etapa ${n}:`) || p.includes("duplicado"));
       },
     );
     thinking.flush();
@@ -259,7 +340,8 @@ export async function assist(id: string, stepId: string, action: AssistAction, e
     if (taken.has(step.id)) step = { ...step, id: `${idPrefix}step` };
     const steps = [...lesson.content.steps];
     steps.splice(index + 1, 0, step);
-    return lessons.update(id, { content: { ...lesson.content, steps: sanitizeSteps(steps) } });
+    const fresh = lessons.get(id)!;
+    return lessons.update(id, { content: { ...fresh.content!, steps: sanitizeSteps(steps) } });
   } catch (err) {
     thinking.flush();
     throw err instanceof AIError ? err : new AIError("Falha ao gerar a etapa complementar.", "unknown", true, String(err));

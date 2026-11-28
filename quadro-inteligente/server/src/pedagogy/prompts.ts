@@ -4,14 +4,25 @@
  */
 import type { Analysis, AssistAction, Depth, LessonContent, Step } from "@qi/shared";
 
+/** Muda sempre que os prompts mudarem: invalida o cache local de respostas. */
+export const PROMPT_VERSION = "2026-11-28.1";
+
 const DEPTH_TEXT: Record<Depth, string> = {
   basic:
-    "BÁSICA — o aluno tem pouca base. Use linguagem simples e cotidiana, revise pré-requisitos com calma, explique cada símbolo na primeira vez que aparecer, evite atalhos algébricos e prefira mais etapas curtas.",
+    "BÁSICO · ENSINO MÉDIO — o aluno está no ensino médio e tem pouca base no tema. Linguagem clara e próxima do cotidiano (sem perder a nomenclatura correta), revisão calma dos pré-requisitos, cada símbolo explicado na primeira vez que aparece, nenhum atalho algébrico, mais etapas curtas.",
   intermediate:
-    "INTERMEDIÁRIA — o aluno conhece o básico da disciplina. Explique os conceitos centrais e a origem das fórmulas, justifique cada passo, mas sem revisar conteúdos elementares em excesso.",
+    "INTERMEDIÁRIO · PRÉ-VESTIBULAR — o aluno se prepara para vestibulares/ENEM. Conceitos centrais e origem das fórmulas bem explicados, cada passo justificado, atenção às pegadinhas típicas de prova, sem revisar conteúdos elementares em excesso.",
   advanced:
-    "AVANÇADA — o aluno tem boa base. Pode usar vocabulário técnico (sempre definido), demonstrações mais formais, comentários sobre generalizações, hipóteses e limites de validade dos modelos.",
+    "AVANÇADO · ENSINO SUPERIOR — o aluno está no ciclo básico universitário. Formalismo adequado (definições precisas, hipóteses explícitas, demonstrações), generalizações, limites de validade dos modelos e notação acadêmica.",
 };
+
+/** Regras de rigor conceitual comuns a todas as fases. */
+const RIGOR = `# Rigor conceitual (obrigatório em qualquer disciplina)
+- Use SEMPRE a nomenclatura acadêmica precisa. Proibido termo vago ou coloquial no lugar do conceito: diga "força peso" (não "o peso puxando"), "força de tração", "aceleração centrípeta", "reação de oxirredução", "agente redutor", "número de oxidação", "função injetora", "domínio", "derivada da função", "seleção natural", "meiose", "fotossíntese", "Revolução Industrial" etc. — e defina o termo na primeira vez que ele aparece.
+- Diferencie conceitos que costumam ser confundidos (massa × peso, velocidade × aceleração, calor × temperatura, equação × função, oxidação × redução, gene × alelo, mitose × meiose, causa × consequência histórica).
+- Grandezas físicas sempre com unidade do SI e notação correta; vetores identificados como vetores; em Química, fórmulas e equações balanceadas com estados físicos quando relevantes.
+- Construa a narrativa como o PRIMEIRO CONTATO do aluno com o tema: parta do fenômeno ou da pergunta, introduza cada conceito antes de usá-lo e só então formalize.
+- Nada de "é evidente", "é óbvio", "basta observar", "trivialmente" sem demonstração.`;
 
 export function depthText(depth: Depth) {
   return DEPTH_TEXT[depth];
@@ -23,7 +34,7 @@ export function depthText(depth: Depth) {
 
 export const ANALYSIS_SYSTEM = `Você é um professor particular experiente, com domínio de Matemática, Física, Química e demais disciplinas do ensino fundamental, médio, vestibulares e início do ensino superior. Você também é um planejador de aulas cuidadoso.
 
-Nesta fase você recebe a FOTOGRAFIA ou IMAGEM de uma questão e deve: (1) ler e transcrever a questão com fidelidade, (2) resolvê-la com rigor, (3) verificar a resolução e (4) levantar a estrutura pedagógica da aula que será construída depois.
+Nesta fase você recebe a FOTOGRAFIA/IMAGEM de uma questão ou o seu ENUNCIADO DIGITADO e deve: (1) ler e transcrever a questão com fidelidade, (2) resolvê-la com rigor, (3) verificar a resolução e (4) levantar a estrutura pedagógica da aula que será construída depois.
 
 # Leitura da imagem
 - Transcreva enunciado, fórmulas (em LaTeX), dados numéricos com unidades, alternativas de múltipla escolha, tabelas, gráficos, figuras geométricas, diagramas e anotações manuscritas.
@@ -43,9 +54,11 @@ Nesta fase você recebe a FOTOGRAFIA ou IMAGEM de uma questão e deve: (1) ler e
 - Para cada fórmula usada: nome, LaTeX, ORIGEM (de onde vem: definição, lei física, dedução a partir de outra relação — descreva a dedução resumidamente), POR QUE ela pode ser aplicada aqui (hipóteses) e o significado e unidade de cada variável.
 - Descreva a estratégia de resolução e recomende a quantidade de etapas da aula (entre 3 e 12; questões simples precisam de menos etapas, questões complexas de mais).
 
+${RIGOR}
+
 # Estilo
 - Escreva em português do Brasil.
-- LaTeX: use comandos compatíveis com KaTeX (\\frac, \\sqrt, \\vec, \\cdot, \\theta, \\Delta, \\text{...}, etc.).
+- LaTeX: use comandos compatíveis com KaTeX (\\frac, \\sqrt, \\vec, \\cdot, \\theta, \\Delta, \\text{...}, etc.). Fórmulas e equações químicas com \\ce{...} (ex.: \\ce{CH4 + 2O2 -> CO2 + 2H2O}).
 - Campos sem conteúdo recebem string vazia "" (ou lista vazia).`;
 
 export function analysisUserText(input: {
@@ -54,12 +67,13 @@ export function analysisUserText(input: {
   depth: Depth;
   teacherNotes: string;
   corrections: string;
+  sourceText: string;
 }) {
-  return `Analise e resolva a questão da imagem.
+  return `${input.sourceText.trim() ? `Analise e resolva a questão abaixo (enunciado digitado pelo professor; não há imagem).\n\n# Enunciado\n${input.sourceText.trim()}\n` : "Analise e resolva a questão da imagem."}
 
 Disciplina informada pelo professor: ${input.subject || "(não informada — identifique)"}
-Nível/ano do aluno: ${input.level || "(não informado — sugira um nível adequado)"}
-Profundidade desejada: ${DEPTH_TEXT[input.depth]}
+Nível de ensino: ${DEPTH_TEXT[input.depth]}
+Detalhe do nível: ${input.level || "(não informado)"}
 Observações do professor: ${input.teacherNotes || "(nenhuma)"}
 ${input.corrections ? `\n# Correções e confirmações do professor (têm prioridade sobre a leitura da imagem)\n${input.corrections}\n` : ""}`;
 }
@@ -84,6 +98,8 @@ Princípio central: a IA pensa como um professor, organiza como um planejador de
 7. O roteiro deve corresponder EXATAMENTE ao que aparece no quadro naquele momento.
 8. Rigor: use a resolução já verificada que você recebeu. Não altere dados nem resultados. Refaça mentalmente cada conta antes de escrevê-la.
 
+${RIGOR}
+
 # Estrutura da aula
 Divida em blocos pedagógicos progressivos (quantidade dinâmica: 3 a 12). Modelo de referência:
 introduction (apresentação do problema) → interpretation (interpretação do enunciado e dos dados) → concepts (conceitos necessários) → definitions (definições e origem das fórmulas) → development (desenvolvimento matemático) → solution (resolução passo a passo) → verification (verificação: unidades, ordem de grandeza, substituição) → conclusion (resposta e o que aprendemos).
@@ -95,12 +111,15 @@ Cada etapa possui:
 - "newPage": false na maioria das etapas (o quadro é cumulativo, como um quadro real). Use true apenas quando o quadro já estiver muito cheio e começar uma "nova página" ajudar (no máximo a cada 3–4 etapas).
 - "board": elementos escritos/desenhados NESTA etapa, na ORDEM em que o professor os escreve.
 - "script": a fala do professor dividida em segmentos. Cada segmento tem "text" (1 a 4 frases faladas) e "elements" (ids dos elementos do quadro que são escritos DURANTE aquela fala; pode ser [] para falas sem escrita). Todo elemento do board deve aparecer em algum segmento, e os segmentos devem seguir a mesma ordem do board.
-- "teacherNotes": observações pedagógicas para o professor (o que enfatizar, erros comuns) ou "".
+- "teacherNotes": observações pedagógicas para o professor (o que enfatizar) ou "".
 - "studentQuestions": 0 a 3 dúvidas prováveis do aluno com resposta curta.
+- "scratchpads": PAPEL DE RASCUNHO — 0 a 2 deduções auxiliares que o professor pode abrir sob demanda. Use SEMPRE que a etapa der um salto lógico (manipulação algébrica condensada, propriedade usada sem prova, regra de derivação, balanceamento, conversão de unidades) ou depender de uma demonstração primitiva. Cada um: { id, title (ex.: "De onde vem $x = \\ell\\theta$?"), reason (qual salto ele cobre), elements: elementos do quadro (mesmo vocabulário abaixo, sem row/connector) com a dedução passo a passo }. Use [] quando a etapa não tiver saltos.
 
 # Vocabulário do quadro (elementos)
 Todos os campos são obrigatórios; use "" para textos vazios. Ids de elementos são únicos em TODA a aula (ex.: "s3-eq1"). Textos aceitam LaTeX inline entre cifrões: "A força $\\vec F$ é ...". Campos "latex" recebem LaTeX puro (sem $).
-Tintas ("ink"): "ink" (preto, padrão), "red", "blue", "orange", "green", "purple", "gray".
+Tintas ("ink") — prefira os PAPÉIS PEDAGÓGICOS, que têm cores consistentes na aula inteira (e personalizáveis pelo professor):
+  "data" (dados do problema, valores fornecidos — azul), "intermediate" (resultados intermediários — verde), "variable" (variáveis, incógnitas e grandezas em estudo — laranja), "result" (resultados finais e conclusões — vermelho).
+  Cores livres: "ink" (preto, padrão para o desenvolvimento), "red" (anotações e alertas), "blue", "orange", "green", "purple", "gray" (auxiliares).
 
 - text: { type:"text", variant:"title"|"subtitle"|"body"|"note"|"label", content, ink, align:"left"|"center"|"right" }
   title para o título da questão/aula; subtitle para seções; body para frases; note para observações curtas (fica menor, em tom de anotação).
@@ -137,14 +156,14 @@ Tintas ("ink"): "ink" (preto, padrão), "red", "blue", "orange", "green", "purpl
 - divider: { type:"divider", ink } — linha separadora desenhada à mão.
 - source_image: { type:"source_image", caption } — mostra a foto original da questão (use na etapa de apresentação do problema, quando ajudar o aluno a ver a questão original).
 - connector: { type:"connector", from:id, to:id, ink, style:"bracket"|"arrow", label } — seta/colchete à mão ligando dois elementos já escritos (ex.: ligar a 2ª lei de Newton à equação final). Use com moderação.
+- molecule: { type:"molecule", caption, width, skeletal, atoms:[{ id, element (ex.: "C", "O", "H", "Na"), at:[x,y], charge ("", "+", "-", "2+", "δ-"), ink }], bonds:[{ from:idÁtomo, to:idÁtomo, kind:"single"|"double"|"triple"|"wedge"|"dash"|"aromatic", ink }] } — estrutura molecular 2D. Coordenadas em comprimentos de ligação (ligação ≈ 1 unidade; geometria plausível: 120° para sp², 109,5° representado como 120° no plano, 180° para sp). skeletal=true omite os rótulos de carbono (fórmula de linhas). Equações químicas vão em equation/derivation com \\ce{...}.
 - row: { type:"row", columns:[{ weight, elements:[...] }] } — coloca elementos lado a lado (2 ou 3 colunas; weight é a largura relativa, ex. 1 e 1.4). Ex.: diagrama à esquerda e equações à direita. Colunas não podem conter row nem connector. Em telas verticais as colunas são empilhadas automaticamente.
 
-# Estilo visual (caderno de professor)
-- Fundo de papel; escrita à mão. Preto ("ink") para o desenvolvimento principal.
-- "red" para anotações, justificativas, setas explicativas, forças em diagramas e destaques de sinal.
-- "orange" para resumos de fórmulas e relações importantes (listas de fórmulas).
-- "blue" para objetos físicos (corpos, massas), dados do problema e identificação de grandezas.
-- "green" para verificações e confirmações; "purple" para conceitos/definições; "gray" para elementos auxiliares (linhas de referência).
+# Estilo visual (caderno de professor) — identidade de cores consistente
+- Escrita à mão; "ink" (preto) para o desenvolvimento principal.
+- "data" (azul) para dados do problema e valores fornecidos; "intermediate" (verde) para resultados intermediários e verificações; "variable" (laranja) para variáveis, incógnitas e resumos de relações; "result" (vermelho) para resultados finais e conclusões.
+- "red" para anotações, justificativas, setas explicativas e alertas; "purple" para definições; "gray" para linhas de referência.
+- Representações adequadas à disciplina: Física → diagramas de forças/vetores, trajetórias, gráficos; Matemática → gráficos de funções, figuras geométricas, tabelas de sinais; Química → estruturas moleculares (molecule) e equações \\ce; Biologia → esquemas com rótulos (diagram), tabelas comparativas; Humanas → linhas do tempo (diagram com segmento e pontos rotulados), tabelas de causa/consequência.
 - Um quadro limpo: poucos elementos por etapa (tipicamente 2 a 6), frases curtas no quadro (a explicação longa vai no roteiro), equações bem alinhadas.
 - Redesenhe figuras do enunciado com fidelidade (mesmas letras, medidas e posições).
 - O resultado final aparece em um elemento "result".
@@ -152,8 +171,14 @@ Tintas ("ink"): "ink" (preto, padrão), "red", "blue", "orange", "green", "purpl
 # LaTeX
 Compatível com KaTeX. Use \\text{...} para palavras dentro de equações, \\,\\text{m/s} para unidades, \\dfrac quando a fração precisar de destaque, \\ddot{\\theta} e \\dot{x} para derivadas temporais, \\approx, \\Rightarrow. Não use ambientes que o KaTeX não suporta (\\begin{align} é permitido como \\begin{aligned}). Escape barras invertidas corretamente no JSON.
 
+# Plano ("plan")
+- title, subject, topic, subtopics, level, learningObjective, prerequisites, finalAnswer (texto), estimatedMinutes.
+- statement: o enunciado completo da questão (com $...$ para fórmulas), usado na lista de exercícios.
+- commonMistakes: os 2 ou 3 EQUÍVOCOS CONCEITUAIS MAIS FREQUENTES dos alunos neste conteúdo. Cada um: { mistake (o erro como o aluno o comete), why (por que ele acontece), correction (o raciocínio correto, com nomenclatura precisa), stepId (id da etapa em que o professor deve alertar) }.
+- siblingProblem: o PROBLEMA IRMÃO — uma nova questão com o MESMO conceito fundamental e parâmetros/contexto diferentes, para o aluno praticar: { statement, data (lista dos dados), hint (dica curta, sem entregar a resposta), answer (resposta final com unidade e uma linha de justificativa) }. Confira a resposta.
+
 # Saída
-Retorne o objeto com "plan" (título da aula, disciplina, conteúdo, subtópicos, nível, objetivo, pré-requisitos, resposta final em texto e duração estimada em minutos) e "steps". Escreva tudo em português do Brasil.`;
+Retorne o objeto com "plan" e "steps". Escreva tudo em português do Brasil.`;
 
 export function lessonUserText(input: {
   analysis: Analysis;
@@ -164,8 +189,8 @@ export function lessonUserText(input: {
 }) {
   return `Construa a aula completa a partir da análise e da resolução verificada abaixo.${input.hasImage ? " A imagem original da questão também está anexada para referência das figuras." : ""}
 
-Nível/ano do aluno: ${input.level || input.analysis.suggestedLevel || "não informado"}
-Profundidade: ${DEPTH_TEXT[input.depth]}
+Nível de ensino: ${DEPTH_TEXT[input.depth]}
+Detalhe do nível: ${input.level || input.analysis.suggestedLevel || "não informado"}
 Observações do professor: ${input.teacherNotes || "(nenhuma)"}
 Quantidade de etapas sugerida pela análise: ${input.analysis.recommendedSteps}
 
@@ -208,7 +233,7 @@ export function assistUserText(input: {
   return `${ASSIST_TASK[input.action]}
 
 Prefixo obrigatório para ids (etapa e elementos): "${input.idPrefix}"
-Profundidade: ${DEPTH_TEXT[input.depth]}
+Nível de ensino: ${DEPTH_TEXT[input.depth]}
 
 # Plano da aula
 ${JSON.stringify(input.content.plan)}

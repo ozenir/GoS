@@ -2,11 +2,13 @@
  * Aula de exemplo (escrita à mão, sem IA): pêndulo simples.
  * Serve como demonstração do motor visual e como referência de estilo.
  */
-import type { LessonContent } from "@qi/shared";
+import type { LessonContentInput } from "@qi/shared";
 
-export const PENDULUM_LESSON: LessonContent = {
+export const PENDULUM_LESSON: LessonContentInput = {
   plan: {
     title: "Pêndulo simples e o movimento harmônico",
+    statement:
+      "Uma pequena esfera de massa $m$, presa a um fio ideal de comprimento $\\ell$, oscila sob a ação da gravidade $g$. Mostre que, para pequenas amplitudes, o movimento é um movimento harmônico simples e determine o período $T_0$.",
     subject: "Física",
     topic: "Pêndulo simples — dedução da equação do MHS e do período",
     subtopics: ["Decomposição de forças", "Segunda lei de Newton", "Relação arco–ângulo", "Aproximação de pequenos ângulos", "Movimento harmônico simples"],
@@ -15,6 +17,32 @@ export const PENDULUM_LESSON: LessonContent = {
     prerequisites: ["Decomposição de vetores", "Segunda lei de Newton", "Ângulos em radianos", "Noção de derivada como taxa de variação"],
     finalAnswer: "Para pequenas oscilações, θ'' + (g/ℓ)θ = 0, um MHS com ω = √(g/ℓ) e período T₀ = 2π√(ℓ/g).",
     estimatedMinutes: 20,
+    commonMistakes: [
+      {
+        mistake: "Afirmar que a força de tração equilibra a força peso e, portanto, a força resultante é nula.",
+        why: "O aluno vê duas forças e supõe equilíbrio, esquecendo que a esfera descreve uma trajetória curva e acelera.",
+        correction: "Na direção radial a resultante é a força centrípeta, $T - mg\\cos\\theta = mv^2/\\ell$; na direção tangencial, a componente $mg\\sin\\theta$ é a força restauradora que produz a oscilação.",
+        stepId: "s2",
+      },
+      {
+        mistake: "Usar o ângulo em graus na aproximação $\\sin\\theta \\approx \\theta$.",
+        why: "A calculadora costuma estar em graus e o aluno não percebe que a relação $x = \\ell\\theta$ define o radiano.",
+        correction: "A aproximação de pequenos ângulos e a relação arco–ângulo só valem com $\\theta$ em radianos.",
+        stepId: "s5",
+      },
+      {
+        mistake: "Concluir que um corpo de maior massa oscila mais rápido (ou mais devagar).",
+        why: "Intuição de que \"o mais pesado cai mais rápido\".",
+        correction: "A massa se cancela na segunda lei de Newton; o período $T_0 = 2\\pi\\sqrt{\\ell/g}$ depende apenas do comprimento do fio e da aceleração da gravidade.",
+        stepId: "s6",
+      },
+    ],
+    siblingProblem: {
+      statement: "Um pêndulo simples de comprimento $\\ell = 2{,}45\\,\\text{m}$ é levado à Lua, onde $g_L = 1{,}6\\,\\text{m/s}^2$. Considerando pequenas oscilações, qual é o seu período? Quantas vezes ele é maior que o período do mesmo pêndulo na Terra ($g = 9{,}8\\,\\text{m/s}^2$)?",
+      data: ["$\\ell = 2{,}45\\,\\text{m}$", "$g_L = 1{,}6\\,\\text{m/s}^2$", "$g_T = 9{,}8\\,\\text{m/s}^2$"],
+      hint: "O período depende de $g$ por meio de $\\sqrt{\\ell/g}$; compare as duas situações pela razão entre os períodos.",
+      answer: "$T_L = 2\\pi\\sqrt{2{,}45/1{,}6} \\approx 7{,}8\\,\\text{s}$. Como $T_L/T_T = \\sqrt{g_T/g_L} = \\sqrt{9{,}8/1{,}6} \\approx 2{,}5$, o período na Lua é cerca de 2,5 vezes maior ($T_T \\approx 3{,}1\\,\\text{s}$).",
+    },
   },
   steps: [
     {
@@ -273,6 +301,27 @@ export const PENDULUM_LESSON: LessonContent = {
       studentQuestions: [
         { question: "Por que precisa ser em radianos?", answer: "Porque a fórmula do arco, x = ℓθ, só vale com θ em radianos — é justamente assim que o radiano é definido." },
       ],
+      scratchpads: [
+        {
+          id: "s4-r1",
+          title: "Por que derivar duas vezes dá $a = \\ell\\,\\ddot\\theta$?",
+          reason: "A etapa usa a regra da derivada de uma constante vezes uma função sem demonstrá-la.",
+          elements: [
+            { id: "s4-r1-t", type: "text", variant: "body", content: "Se $\\ell$ não muda com o tempo:", ink: "ink", align: "left" },
+            {
+              id: "s4-r1-d",
+              type: "derivation",
+              layout: "vertical",
+              size: "md",
+              lines: [
+                { latex: "v = \\lim_{\\Delta t\\to 0}\\frac{\\Delta x}{\\Delta t} = \\lim_{\\Delta t\\to 0}\\frac{\\ell\\,\\Delta\\theta}{\\Delta t}", ink: "ink", connector: "none", annotation: "definição de velocidade" },
+                { latex: "v = \\ell\\lim_{\\Delta t\\to 0}\\frac{\\Delta\\theta}{\\Delta t} = \\ell\\,\\dot\\theta", ink: "intermediate", connector: "equals", annotation: "a constante sai do limite" },
+                { latex: "a = \\frac{dv}{dt} = \\ell\\,\\ddot\\theta", ink: "result", connector: "implies", annotation: "mesmo argumento, aplicado a $v$" },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: "s5",
@@ -347,6 +396,33 @@ export const PENDULUM_LESSON: LessonContent = {
       ],
       teacherNotes: "Quem já viu séries de Taylor pode ver sin θ = θ − θ³/6 + ..., o que mostra que o erro relativo é cerca de θ²/6.",
       studentQuestions: [{ question: "E se o ângulo for grande?", answer: "Aí o movimento ainda é periódico, mas não é mais um MHS, e o período aumenta um pouco com a amplitude." }],
+      scratchpads: [
+        {
+          id: "s5-r1",
+          title: "De onde vem $\\sin\\theta \\approx \\theta$?",
+          reason: "A aproximação é usada a partir de números e do gráfico, sem a justificativa geométrica.",
+          elements: [
+            {
+              id: "s5-r1-f",
+              type: "diagram",
+              caption: "círculo de raio 1",
+              xRange: [-0.3, 1.5],
+              yRange: [-0.3, 1.1],
+              width: "md",
+              shapes: [
+                { kind: "arc", center: [0, 0], radius: 1, startDeg: 0, endDeg: 50, ink: "gray", dashed: false, arrow: "none", label: "" },
+                { kind: "segment", from: [0, 0], to: [0.643, 0.766], ink: "ink", dashed: false, arrow: "none", label: "", weight: "normal" },
+                { kind: "segment", from: [0, 0], to: [1.2, 0], ink: "ink", dashed: false, arrow: "none", label: "", weight: "normal" },
+                { kind: "segment", from: [0.643, 0], to: [0.643, 0.766], ink: "data", dashed: false, arrow: "none", label: "$\\sin\\theta$", weight: "bold" },
+                { kind: "arc", center: [0, 0], radius: 1, startDeg: 0, endDeg: 50, ink: "variable", dashed: false, arrow: "none", label: "$\\theta$" },
+                { kind: "angle", vertex: [0, 0], from: [1, 0], to: [0.643, 0.766], radius: 0.22, label: "", ink: "ink", arrow: false, right: false },
+              ],
+            },
+            { id: "s5-r1-t", type: "text", variant: "body", content: "O arco mede $\\theta$ e a altura mede $\\sin\\theta$. Quando $\\theta \\to 0$, o arco quase não se curva e as duas medidas se igualam:", ink: "ink", align: "left" },
+            { id: "s5-r1-e", type: "equation", latex: "\\lim_{\\theta\\to 0}\\frac{\\sin\\theta}{\\theta} = 1", ink: "result", size: "md", align: "left", label: "", marks: [] },
+          ],
+        },
+      ],
     },
     {
       id: "s6",
@@ -365,7 +441,7 @@ export const PENDULUM_LESSON: LessonContent = {
             { latex: "\\dfrac{d^2\\theta}{dt^2} + \\dfrac{g}{\\ell}\\,\\theta = 0", ink: "ink", connector: "implies", annotation: "" },
           ],
         },
-        { id: "s6-res", type: "result", label: "Equação do MHS", latex: "\\ddot{\\theta} + \\omega^2\\,\\theta = 0", text: "", ink: "ink" },
+        { id: "s6-res", type: "result", label: "Equação do MHS", latex: "\\ddot{\\theta} + \\omega^2\\,\\theta = 0", text: "", ink: "result" },
         { id: "s6-con", type: "connector", from: "s3-eq", to: "s6-der", ink: "red", style: "bracket", label: "" },
       ],
       script: [
@@ -397,7 +473,7 @@ export const PENDULUM_LESSON: LessonContent = {
           id: "s7-list",
           type: "list",
           style: "bullet",
-          ink: "orange",
+          ink: "variable",
           items: ["$\\omega^2 = \\dfrac{g}{\\ell}$", "$T_0 = \\dfrac{2\\pi}{\\omega} = 2\\pi\\sqrt{\\dfrac{\\ell}{g}}$", "$\\ell = \\dfrac{g}{\\pi^2}\\cdot\\dfrac{T_0^2}{4}$"],
         },
         { id: "s7-note", type: "note", tone: "remember", title: "Repare", content: "O período não depende da massa $m$ nem da amplitude $\\theta_0$ (desde que $\\theta_0$ seja pequeno)." },
@@ -432,8 +508,8 @@ export const PENDULUM_LESSON: LessonContent = {
           layout: "vertical",
           size: "md",
           lines: [
-            { latex: "\\left[\\sqrt{\\dfrac{\\ell}{g}}\\right] = \\sqrt{\\dfrac{\\text{m}}{\\text{m/s}^2}}", ink: "green", connector: "none", annotation: "" },
-            { latex: "= \\sqrt{\\text{s}^2} = \\text{s}", ink: "green", connector: "equals", annotation: "unidade de tempo ✓" },
+            { latex: "\\left[\\sqrt{\\dfrac{\\ell}{g}}\\right] = \\sqrt{\\dfrac{\\text{m}}{\\text{m/s}^2}}", ink: "intermediate", connector: "none", annotation: "" },
+            { latex: "= \\sqrt{\\text{s}^2} = \\text{s}", ink: "intermediate", connector: "equals", annotation: "unidade de tempo ✓" },
           ],
         },
         {
@@ -442,11 +518,11 @@ export const PENDULUM_LESSON: LessonContent = {
           layout: "vertical",
           size: "md",
           lines: [
-            { latex: "\\ell = 1{,}00\\,\\text{m},\\quad g = 9{,}8\\,\\text{m/s}^2", ink: "blue", connector: "none", annotation: "exemplo" },
+            { latex: "\\ell = 1{,}00\\,\\text{m},\\quad g = 9{,}8\\,\\text{m/s}^2", ink: "data", connector: "none", annotation: "exemplo" },
             { latex: "T_0 = 2\\pi\\sqrt{\\dfrac{1{,}00}{9{,}8}} \\approx 2\\pi\\cdot 0{,}319", ink: "ink", connector: "none", annotation: "" },
           ],
         },
-        { id: "s8-res", type: "result", label: "Resultado", latex: "T_0 \\approx 2{,}0\\,\\text{s}", text: "", ink: "ink" },
+        { id: "s8-res", type: "result", label: "Resultado", latex: "T_0 \\approx 2{,}0\\,\\text{s}", text: "", ink: "result" },
       ],
       script: [
         {

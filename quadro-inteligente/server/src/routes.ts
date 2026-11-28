@@ -2,10 +2,12 @@ import fs from "node:fs";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { ASSIST_ACTIONS, DEPTHS, LessonContent } from "@qi/shared";
+import { createHash } from "node:crypto";
+import { ASSIST_ACTIONS, DEPTHS, DEPTH_LABELS, LessonContent, QUALITIES, type LessonRecord } from "@qi/shared";
 import { AIError, getAI } from "./ai/index.ts";
-import { config } from "./config.ts";
-import { imagePath, lessons } from "./db.ts";
+import { config, PRESETS } from "./config.ts";
+import { modelLabel } from "./ai/pricing.ts";
+import { imagePath, lessons } from "./store.ts";
 import { ImageError, normalizeImage } from "./images.ts";
 import { analyze, assist, generate } from "./pedagogy/engine.ts";
 import { openSse } from "./sse.ts";
@@ -18,10 +20,8 @@ const upload = multer({
   fileFilter: (_req, file, cb) => cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)),
 });
 
-const ID = /^[A-Za-z0-9-]{8,64}$/;
 function lessonOr404(req: Request, res: Response) {
-  const id = String(req.params.id);
-  const lesson = ID.test(id) ? lessons.get(id) : null;
+  const lesson = lessons.get(String(req.params.id));
   if (!lesson) res.status(404).json({ error: "Aula não encontrada." });
   return lesson;
 }
@@ -30,8 +30,20 @@ function lessonOr404(req: Request, res: Response) {
 const running = new Set<string>();
 
 api.get("/health", (_req, res) => {
-  res.json({ ok: true, ai: { provider: getAI().name, model: getAI().model, configured: getAI().isConfigured() } });
+  const presets = Object.fromEntries(
+    QUALITIES.map((q) => [q, { analysis: modelLabel(PRESETS[q].analysis), lesson: modelLabel(PRESETS[q].lesson) }]),
+  );
+  res.json({
+    ok: true,
+    storage: config.dataDir,
+    ai: { provider: getAI().name, configured: getAI().isConfigured(), defaultQuality: config.ai.defaultQuality, presets, cache: config.ai.cache },
+  });
 });
+
+/** Aulas já salvas com a mesma questão (para reabrir sem gastar créditos). */
+function duplicatesOf(lesson: LessonRecord) {
+  return lessons.findByImageHash(lesson.imageHash, lesson.id).map((l) => ({ id: l.id, title: l.title, status: l.status, updatedAt: l.updatedAt }));
+}
 
 api.get("/lessons", (_req, res) => {
   res.json(lessons.list());
@@ -41,9 +53,11 @@ const CreateBody = z.object({
   subject: z.string().max(80).default(""),
   level: z.string().max(120).default(""),
   depth: z.enum(DEPTHS).default("intermediate"),
+  quality: z.enum(QUALITIES).default(config.ai.defaultQuality),
   teacherNotes: z.string().max(2000).default(""),
   rotate: z.coerce.number().default(0),
 });
+const levelOf = (depth: keyof typeof DEPTH_LABELS, level: string) => level || DEPTH_LABELS[depth].level;
 
 api.post("/lessons", upload.single("image"), async (req, res) => {
   if (!req.file) {
@@ -62,9 +76,25 @@ api.post("/lessons", upload.single("image"), async (req, res) => {
     res.status(400).json({ error: e instanceof ImageError ? e.message : "Não foi possível processar a imagem." });
     return;
   }
-  const lesson = lessons.create({ ...body.data, hasImage: true });
+  const imageHash = createHash("sha256").update(image).digest("hex");
+  const lesson = lessons.create({ ...body.data, level: levelOf(body.data.depth, body.data.level), hasImage: true, imageHash });
   fs.writeFileSync(imagePath(lesson.id), image);
-  res.status(201).json(lesson);
+  res.status(201).json({ lesson, duplicates: duplicatesOf(lesson) });
+});
+
+const TextBody = CreateBody.omit({ rotate: true }).extend({ text: z.string().trim().min(10).max(8000) });
+
+/** Cria uma aula a partir de um enunciado digitado (ex.: o "problema irmão"). */
+api.post("/lessons/text", (req, res) => {
+  const body = TextBody.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({ error: "Digite o enunciado da questão (mínimo de 10 caracteres)." });
+    return;
+  }
+  const { text, ...rest } = body.data;
+  const imageHash = `txt-${createHash("sha256").update(text.replace(/\s+/g, " ").toLowerCase()).digest("hex")}`;
+  const lesson = lessons.create({ ...rest, level: levelOf(rest.depth, rest.level), hasImage: false, sourceText: text, imageHash });
+  res.status(201).json({ lesson, duplicates: duplicatesOf(lesson) });
 });
 
 api.get("/lessons/:id", (req, res) => {
@@ -86,8 +116,9 @@ api.get("/lessons/:id/image", (req, res) => {
 });
 
 const PatchBody = z.object({
-  title: z.string().max(200).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
   depth: z.enum(DEPTHS).optional(),
+  quality: z.enum(QUALITIES).optional(),
   level: z.string().max(120).optional(),
   teacherNotes: z.string().max(2000).optional(),
   content: LessonContent.optional(),
@@ -102,6 +133,21 @@ api.patch("/lessons/:id", (req, res) => {
     return;
   }
   res.json(lessons.update(lesson.id, body.data));
+});
+
+const AnnotationBody = z.object({ key: z.string().min(1).max(100), text: z.string().max(20000) });
+
+/** Anotações privadas do professor: gravadas somente no arquivo JSON da aula. */
+api.put("/lessons/:id/annotations", (req, res) => {
+  const lesson = lessonOr404(req, res);
+  if (!lesson) return;
+  const body = AnnotationBody.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({ error: "Anotação inválida." });
+    return;
+  }
+  const saved = lessons.setAnnotation(lesson.id, body.data.key, body.data.text);
+  res.json({ annotations: saved.annotations, updatedAt: saved.updatedAt });
 });
 
 api.delete("/lessons/:id", (req, res) => {
@@ -140,20 +186,23 @@ async function streamJob(req: Request, res: Response, id: string, job: (emit: Re
   }
 }
 
-const AnalyzeBody = z.object({ corrections: z.string().max(6000).default("") });
+const AnalyzeBody = z.object({ corrections: z.string().max(6000).default(""), force: z.boolean().default(false) });
+const GenerateBody = z.object({ force: z.boolean().default(false) });
 
 api.post("/lessons/:id/analyze", async (req, res) => {
   const lesson = lessonOr404(req, res);
   if (!lesson) return;
   const body = AnalyzeBody.safeParse(req.body ?? {});
-  const corrections = body.success ? body.data.corrections : "";
-  await streamJob(req, res, lesson.id, (emit, signal) => analyze(lesson.id, corrections, emit, signal));
+  const { corrections, force } = body.success ? body.data : { corrections: "", force: false };
+  await streamJob(req, res, lesson.id, (emit, signal) => analyze(lesson.id, corrections, emit, signal, { force }));
 });
 
 api.post("/lessons/:id/generate", async (req, res) => {
   const lesson = lessonOr404(req, res);
   if (!lesson) return;
-  await streamJob(req, res, lesson.id, (emit, signal) => generate(lesson.id, emit, signal));
+  const body = GenerateBody.safeParse(req.body ?? {});
+  const force = body.success ? body.data.force : false;
+  await streamJob(req, res, lesson.id, (emit, signal) => generate(lesson.id, emit, signal, { force }));
 });
 
 const AssistBody = z.object({ stepId: z.string().min(1).max(100), action: z.enum(ASSIST_ACTIONS) });

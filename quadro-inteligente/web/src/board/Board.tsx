@@ -5,7 +5,7 @@ import { BoardElement } from "./elements/layout";
 import { Timeline, type ElementSlot } from "./anim/timeline";
 import { writingOrder } from "./anim/order";
 
-export type BoardTheme = "paper" | "whiteboard" | "chalkboard";
+export type BoardTheme = "paper" | "whiteboard" | "chalkboard" | "graphite";
 export type MathStyle = "hand" | "classic";
 export type HandFont = "patrick" | "kalam";
 
@@ -39,6 +39,8 @@ interface Props {
   padding?: string;
   /** Conteúdo fixo sobre o quadro (ex.: cabeçalho do Reels), herda o tema. */
   overlayTop?: React.ReactNode;
+  /** Variáveis CSS de cores personalizadas. */
+  colorStyle?: React.CSSProperties;
 }
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -50,7 +52,7 @@ export function pageStart(steps: Step[], i: number) {
 }
 
 export const Board = forwardRef<BoardHandle, Props>(function Board(props, ref) {
-  const { steps, current, entry, buildKey, format, settings, imageUrl, fontSize, rate, onTimeline, padding, overlayTop } = props;
+  const { steps, current, entry, buildKey, format, settings, imageUrl, fontSize, rate, onTimeline, padding, overlayTop, colorStyle } = props;
   const onTimelineRef = useRef(onTimeline);
   onTimelineRef.current = onTimeline;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -143,9 +145,9 @@ export const Board = forwardRef<BoardHandle, Props>(function Board(props, ref) {
         data-theme={settings.theme}
         data-math={settings.math}
         data-font={settings.font}
-        style={{ fontSize }}
+        style={{ fontSize, ...colorStyle }}
       >
-        <div ref={scrollRef} className={`h-full w-full overflow-y-auto overflow-x-hidden ${settings.theme === "whiteboard" ? "qi-paper-grid" : ""}`} style={{ scrollbarWidth: "thin" }}>
+        <div ref={scrollRef} className={`h-full w-full overflow-y-auto overflow-x-hidden ${settings.theme === "whiteboard" || settings.theme === "graphite" ? "qi-paper-grid" : ""}`}>
           <div ref={contentRef} className="relative min-h-full" style={{ padding: padding ?? "1.1em 1.6em 3em 2.2em" }}>
             {visible.map((s, i) => {
               const index = start + i;

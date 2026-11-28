@@ -9,6 +9,7 @@ import { DerivationBlock, EquationBlock, MatrixBlock } from "./math";
 import { TableBlock } from "./table";
 import { GraphBlock } from "./graph";
 import { DiagramBlock } from "./diagram";
+import { MoleculeBlock } from "./molecule";
 
 function Leaf({ el }: { el: LeafEl | ConnectorEl }) {
   switch (el.type) {
@@ -24,6 +25,7 @@ function Leaf({ el }: { el: LeafEl | ConnectorEl }) {
     case "note": return <NoteBlock el={el} />;
     case "divider": return <DividerBlock el={el} />;
     case "source_image": return <SourceImageBlock el={el} />;
+    case "molecule": return <MoleculeBlock el={el} />;
     case "connector": return <ConnectorBlock el={el} />;
     default: return null;
   }
@@ -53,6 +55,11 @@ function RowBlock({ el }: { el: RowEl }) {
       ))}
     </div>
   );
+}
+
+/** Renderiza um elemento isolado (usado no papel de rascunho e no material impresso). */
+export function LeafElement({ el }: { el: LeafEl }) {
+  return <ElementFrame el={el} />;
 }
 
 export function BoardElement({ el }: { el: BoardEl }) {

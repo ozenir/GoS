@@ -1,50 +1,56 @@
-import { Library, PlusCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import { Library, Plus, Settings2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
+import { IconButton } from "./components/ui";
+import { usePresentPrefs } from "./lib/prefs";
 import { HomePage } from "./pages/HomePage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { MaterialPage } from "./pages/MaterialPage";
 import { PrepPage } from "./pages/PrepPage";
 import { PresentPage } from "./pages/PresentPage";
 import { PrintPage } from "./pages/PrintPage";
+import { SettingsDrawer } from "./present/SettingsDrawer";
 
 export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect x="2" y="4" width="28" height="20" rx="4" fill="#F7F3E8" stroke="#0f172a" strokeWidth="2" />
-        <path d="M7 17c3-6 5-6 7 0s4 6 7 0" fill="none" stroke="#2F6FE0" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M11 28h10" stroke="#0f172a" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="25" cy="9" r="2" fill="#c8372d" />
+      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+        <rect x="1.5" y="3" width="21" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M5.5 13c2-4.4 3.6-4.4 5 0s3 4.4 5 0" fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M8.5 21.5h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      <span className="leading-none">
-        <span className="block text-[15px] font-semibold tracking-tight text-slate-900">Quadro Inteligente</span>
-        <span className="block text-[11px] text-slate-500">Aulas com IA</span>
-      </span>
+      <span className="text-[14px] font-semibold tracking-[-0.02em] text-fg">Quadro Inteligente</span>
     </span>
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState(false);
+  const [prefs, setPrefs] = usePresentPrefs();
   const link = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${isActive ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`;
+    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium tracking-tight transition-all duration-150 ease-fluid ${isActive ? "bg-white/[0.07] text-fg" : "text-faint hover:text-fg"}`;
   return (
     <div className="min-h-full">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-          <NavLink to="/" aria-label="Início">
+      <header className="glass sticky top-0 z-30 border-b border-edge">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+          <NavLink to="/" aria-label="Início" className="text-fg">
             <Logo />
           </NavLink>
           <nav className="ml-auto flex items-center gap-1">
             <NavLink to="/" end className={link}>
-              <PlusCircle className="size-4" /> <span className="hidden sm:inline">Nova aula</span>
+              <Plus className="size-3.5" /> <span className="hidden sm:inline">Nova aula</span>
             </NavLink>
-            <NavLink to="/aulas" className={link}>
-              <Library className="size-4" /> <span className="hidden sm:inline">Biblioteca</span>
+            <NavLink to="/aulas" end className={link}>
+              <Library className="size-3.5" /> <span className="hidden sm:inline">Biblioteca</span>
             </NavLink>
+            <IconButton label="Configurações do quadro" onClick={() => setSettings(true)} className="size-8">
+              <Settings2 className="size-4" />
+            </IconButton>
           </nav>
         </div>
       </header>
       <main>{children}</main>
+      <SettingsDrawer open={settings} onClose={() => setSettings(false)} prefs={prefs} onChange={setPrefs} />
     </div>
   );
 }
@@ -57,7 +63,8 @@ export function App() {
       <Route path="/aulas/:id/preparar" element={<Shell><PrepPage /></Shell>} />
       <Route path="/aulas/:id" element={<PresentPage />} />
       <Route path="/aulas/:id/imprimir" element={<PrintPage />} />
-      <Route path="*" element={<Shell><div className="p-10 text-center text-slate-500">Página não encontrada.</div></Shell>} />
+      <Route path="/aulas/:id/material" element={<MaterialPage />} />
+      <Route path="*" element={<Shell><div className="p-10 text-center text-faint">Página não encontrada.</div></Shell>} />
     </Routes>
   );
 }

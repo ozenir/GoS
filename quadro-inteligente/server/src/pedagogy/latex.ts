@@ -1,4 +1,5 @@
 import katex from "katex";
+import "katex/contrib/mhchem";
 import { KATEX_OPTIONS } from "@qi/shared";
 
 /** Verifica se um LaTeX é renderizável pelo KaTeX (mesmas opções do frontend). */

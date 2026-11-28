@@ -45,7 +45,7 @@ test("JSON Schema compatível com saída estruturada", () => {
 });
 
 const baseStep = (over: Partial<Step>): Step => ({
-  id: "s1", kind: "introduction", title: "T", goal: "", newPage: false, board: [], script: [], teacherNotes: "", studentQuestions: [], ...over,
+  id: "s1", kind: "introduction", title: "T", goal: "", newPage: false, board: [], script: [], teacherNotes: "", studentQuestions: [], scratchpads: [], ...over,
 });
 
 test("validação semântica encontra problemas e o saneamento remove referências quebradas", () => {

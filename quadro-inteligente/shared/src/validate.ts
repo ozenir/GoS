@@ -47,6 +47,7 @@ function latexOf(el: LeafEl | BoardEl): { latex: string[]; inline: string[] } {
     case "result": if (el.latex) latex.push(el.latex); inline.push(el.text, el.label); break;
     case "note": inline.push(el.title, el.content); break;
     case "connector": inline.push(el.label); break;
+    case "molecule": inline.push(el.caption); break;
   }
   return { latex, inline };
 }
@@ -65,6 +66,13 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
       if (ids.has(el.id)) problems.push(`${where}: id de elemento duplicado "${el.id}".`);
       ids.add(el.id);
     });
+    for (const sp of step.scratchpads ?? []) {
+      for (const el of sp.elements) {
+        if (ids.has(el.id)) problems.push(`${where}: id de elemento duplicado "${el.id}" (rascunho).`);
+        ids.add(el.id);
+      }
+      if (sp.elements.length === 0) problems.push(`${where}: rascunho "${sp.title}" sem conteúdo.`);
+    }
   });
   const allIds = ids;
   steps.forEach((step, si) => {
@@ -76,7 +84,7 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
         if (!local.has(ref)) problems.push(`${where}: o roteiro referencia "${ref}", que não existe nesta etapa.`);
       }
     }
-    forEachLeaf(step.board, (el) => {
+    const checkEl = (el: LeafEl | BoardEl) => {
       if (el.type === "connector") {
         if (!allIds.has(el.from)) problems.push(`${where}: conector "${el.id}" aponta de "${el.from}", inexistente.`);
         if (!allIds.has(el.to)) problems.push(`${where}: conector "${el.id}" aponta para "${el.to}", inexistente.`);
@@ -92,6 +100,13 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
         if (el.xRange[0] >= el.xRange[1] || el.yRange[0] >= el.yRange[1]) problems.push(`${where}: diagrama "${el.id}" com intervalo inválido.`);
         if (el.shapes.length === 0) problems.push(`${where}: diagrama "${el.id}" sem formas.`);
       }
+      if (el.type === "molecule") {
+        const atomIds = new Set(el.atoms.map((a) => a.id));
+        if (el.atoms.length === 0) problems.push(`${where}: molécula "${el.id}" sem átomos.`);
+        el.bonds.forEach((b) => {
+          if (!atomIds.has(b.from) || !atomIds.has(b.to)) problems.push(`${where}: molécula "${el.id}" tem ligação com átomo inexistente (${b.from}–${b.to}).`);
+        });
+      }
       if (el.type === "row" && el.columns.length < 2) problems.push(`${where}: linha "${el.id}" precisa de pelo menos 2 colunas.`);
       if (checkLatex) {
         const { latex, inline } = latexOf(el);
@@ -106,7 +121,9 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
           }
         }
       }
-    });
+    };
+    forEachLeaf(step.board, checkEl);
+    (step.scratchpads ?? []).forEach((sp) => sp.elements.forEach(checkEl));
     if (checkLatex) {
       for (const seg of step.script) for (const l of inlineMathParts(seg.text)) {
         const err = checkLatex(l, false);
@@ -120,6 +137,20 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
 export function validateLesson(content: LessonContent, checkLatex?: LatexChecker): string[] {
   const problems = validateSteps(content.steps, checkLatex);
   if (content.steps.length === 0) problems.unshift("A aula não possui etapas.");
+  const stepIds = new Set(content.steps.map((s) => s.id));
+  const mistakes = content.plan.commonMistakes ?? [];
+  if (mistakes.length < 2) problems.push("plan.commonMistakes deve ter 2 ou 3 equívocos frequentes.");
+  mistakes.forEach((m) => {
+    if (m.stepId && !stepIds.has(m.stepId)) problems.push(`Erro frequente "${m.mistake}" aponta para a etapa "${m.stepId}", inexistente.`);
+  });
+  if (!content.plan.siblingProblem?.statement) problems.push("plan.siblingProblem.statement (problema irmão) está vazio.");
+  if (checkLatex) {
+    const texts = [content.plan.statement, content.plan.siblingProblem?.statement ?? "", content.plan.siblingProblem?.answer ?? "", ...mistakes.flatMap((m) => [m.mistake, m.why, m.correction])];
+    for (const t of texts) for (const l of inlineMathParts(t)) {
+      const err = checkLatex(l, false);
+      if (err) problems.push(`LaTeX inline inválido no plano: ${l} → ${err}`);
+    }
+  }
   return problems;
 }
 
@@ -128,6 +159,16 @@ export function validateLesson(content: LessonContent, checkLatex?: LatexChecker
  * do roteiro e conectores quebrados. Usado como última linha de defesa
  * quando a IA não consegue corrigir os problemas.
  */
+export function sanitizeLesson(content: LessonContent): LessonContent {
+  const steps = sanitizeSteps(content.steps);
+  const ids = new Set(steps.map((s) => s.id));
+  return {
+    ...content,
+    plan: { ...content.plan, commonMistakes: (content.plan.commonMistakes ?? []).map((m) => (ids.has(m.stepId) ? m : { ...m, stepId: "" })) },
+    steps,
+  };
+}
+
 export function sanitizeSteps(steps: Step[]): Step[] {
   const all = new Set<string>();
   steps.forEach((s) => forEachLeaf(s.board, (el) => all.add(el.id)));
@@ -138,6 +179,7 @@ export function sanitizeSteps(steps: Step[]): Step[] {
       ...step,
       board: step.board.filter((el) => el.type !== "connector" || (all.has(el.from) && all.has(el.to))),
       script: step.script.map((seg) => ({ ...seg, elements: seg.elements.filter((r) => local.has(r)) })),
+      scratchpads: (step.scratchpads ?? []).filter((sp) => sp.elements.length > 0),
     };
   });
 }

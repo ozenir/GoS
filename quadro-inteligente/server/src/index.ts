@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
-import { config } from "./config.ts";
+import { config, PRESETS } from "./config.ts";
 import { api } from "./routes.ts";
 import { seedSamples } from "./samples/seed.ts";
 import { getAI } from "./ai/index.ts";
@@ -43,5 +43,8 @@ seedSamples();
 
 app.listen(config.port, config.host, () => {
   console.log(`Quadro Inteligente — API em http://${config.host}:${config.port}`);
-  console.log(`IA: ${getAI().name} / ${getAI().model} — ${getAI().isConfigured() ? "configurada" : "NÃO configurada (defina ANTHROPIC_API_KEY em server/.env)"}`);
+  const p = PRESETS[config.ai.defaultQuality];
+  console.log(`IA: ${getAI().name} — ${getAI().isConfigured() ? "configurada" : "NÃO configurada (defina ANTHROPIC_API_KEY em server/.env)"}`);
+  console.log(`Perfil padrão "${config.ai.defaultQuality}": análise ${p.analysis}, aula ${p.lesson} · cache local ${config.ai.cache ? "ativo" : "desligado"}`);
+  console.log(`Aulas salvas em ${config.dataDir}`);
 });

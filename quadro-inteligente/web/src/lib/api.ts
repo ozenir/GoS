@@ -1,4 +1,4 @@
-import type { AssistAction, Depth, LessonRecord, LessonSummary, ProgressEvent } from "@qi/shared";
+import type { AssistAction, Depth, LessonRecord, LessonSummary, ProgressEvent, Quality } from "@qi/shared";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -14,30 +14,44 @@ async function json<T>(res: Response): Promise<T> {
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
-export interface Health { ok: boolean; ai: { provider: string; model: string; configured: boolean } }
+export interface Health {
+  ok: boolean;
+  storage: string;
+  ai: { provider: string; configured: boolean; defaultQuality: Quality; cache: boolean; presets: Record<Quality, { analysis: string; lesson: string }> };
+}
+
+export interface Duplicate { id: string; title: string; status: LessonRecord["status"]; updatedAt: string }
+export interface Created { lesson: LessonRecord; duplicates: Duplicate[] }
 
 export const api = {
   health: () => fetch("/api/health").then((r) => json<Health>(r)),
   list: () => fetch("/api/lessons").then((r) => json<LessonSummary[]>(r)),
   get: (id: string) => fetch(`/api/lessons/${encodeURIComponent(id)}`).then((r) => json<LessonRecord>(r)),
   remove: (id: string) => fetch(`/api/lessons/${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => json<void>(r)),
-  patch: (id: string, body: Partial<Pick<LessonRecord, "title" | "depth" | "level" | "teacherNotes">>) =>
+  patch: (id: string, body: Partial<Pick<LessonRecord, "title" | "depth" | "level" | "teacherNotes" | "quality">>) =>
     fetch(`/api/lessons/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<LessonRecord>(r)),
-  create: (input: { image: Blob; subject: string; level: string; depth: Depth; teacherNotes: string; rotate: number }) => {
+  create: (input: { image: Blob; subject: string; level: string; depth: Depth; quality: Quality; teacherNotes: string; rotate: number }) => {
     const fd = new FormData();
     fd.append("subject", input.subject);
     fd.append("level", input.level);
     fd.append("depth", input.depth);
+    fd.append("quality", input.quality);
     fd.append("teacherNotes", input.teacherNotes);
     fd.append("rotate", String(input.rotate));
     fd.append("image", input.image, "questao");
-    return fetch("/api/lessons", { method: "POST", body: fd }).then((r) => json<LessonRecord>(r));
+    return fetch("/api/lessons", { method: "POST", body: fd }).then((r) => json<Created>(r));
   },
+  createText: (input: { text: string; subject: string; depth: Depth; quality: Quality; teacherNotes: string }) =>
+    fetch("/api/lessons/text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level: "", ...input }) }).then((r) => json<Created>(r)),
+  saveAnnotation: (id: string, key: string, text: string) =>
+    fetch(`/api/lessons/${encodeURIComponent(id)}/annotations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, text }) }).then((r) =>
+      json<{ annotations: Record<string, string>; updatedAt: string }>(r),
+    ),
   imageUrl: (id: string) => `/api/lessons/${encodeURIComponent(id)}/image`,
-  analyze: (id: string, corrections: string, onEvent: (e: ProgressEvent) => void, signal?: AbortSignal) =>
-    streamPost(`/api/lessons/${encodeURIComponent(id)}/analyze`, { corrections }, onEvent, signal),
-  generate: (id: string, onEvent: (e: ProgressEvent) => void, signal?: AbortSignal) =>
-    streamPost(`/api/lessons/${encodeURIComponent(id)}/generate`, {}, onEvent, signal),
+  analyze: (id: string, corrections: string, onEvent: (e: ProgressEvent) => void, signal?: AbortSignal, force = false) =>
+    streamPost(`/api/lessons/${encodeURIComponent(id)}/analyze`, { corrections, force }, onEvent, signal),
+  generate: (id: string, onEvent: (e: ProgressEvent) => void, signal?: AbortSignal, force = false) =>
+    streamPost(`/api/lessons/${encodeURIComponent(id)}/generate`, { force }, onEvent, signal),
   assist: (id: string, stepId: string, action: AssistAction, onEvent: (e: ProgressEvent) => void, signal?: AbortSignal) =>
     streamPost(`/api/lessons/${encodeURIComponent(id)}/assist`, { stepId, action }, onEvent, signal),
 };

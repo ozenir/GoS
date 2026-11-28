@@ -4,6 +4,10 @@
  * desenhado à mão (círculo, sublinhado, caixa). Apenas \htmlClass com
  * classes "qimark" é confiável; qualquer outro comando HTML é bloqueado.
  */
+/**
+ * Fórmulas químicas usam \ce{...} (extensão mhchem). Quem renderiza deve
+ * importar "katex/contrib/mhchem" uma vez antes de usar o KaTeX.
+ */
 export const KATEX_MACROS: Record<string, string> = {
   "\\qimark": "\\htmlClass{qimark qimark-#1}{#2}",
 };

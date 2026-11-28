@@ -14,7 +14,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qi-test-"));
 process.env.DATA_DIR = dir;
 
 const { setAIProvider } = await import("../src/ai/index.ts");
-const { lessons, imagePath } = await import("../src/db.ts");
+const { lessons, imagePath } = await import("../src/store.ts");
 const { analyze, generate, assist } = await import("../src/pedagogy/engine.ts");
 const { PENDULUM_LESSON } = await import("../src/samples/pendulum.ts");
 const { default: sharp } = await import("sharp");
@@ -35,11 +35,11 @@ const analysis = {
 };
 
 const calls: string[] = [];
+const models: string[] = [];
 let lessonCalls = 0;
 
 setAIProvider({
   name: "mock",
-  model: "mock",
   isConfigured: () => true,
   async generateStructured<T>(req: Req<T>): Promise<Res<T>> {
     calls.push(req.schemaName);
@@ -60,17 +60,19 @@ setAIProvider({
     } else if (req.schemaName === "supplement") {
       data = { step: { ...structuredClone(PENDULUM_LESSON.steps[2]), id: "extra", board: [{ id: "extra-eq", type: "equation", latex: "a = -\\omega^2 x", ink: "ink", size: "md", align: "left", label: "", marks: [] }], script: [{ text: "Outra forma.", elements: ["extra-eq"] }] } };
     }
-    return { data: req.schema.parse(data), usage: { inputTokens: 1, outputTokens: 1 }, model: "mock" };
+    models.push(req.model);
+    return { data: req.schema.parse(data), usage: { inputTokens: 1000, outputTokens: 1000, cacheReadTokens: 0, cacheWriteTokens: 0 }, model: req.model };
   },
 });
 
 let id = "";
 before(async () => {
-  const rec = lessons.create({ subject: "", level: "", depth: "intermediate", teacherNotes: "", hasImage: true });
+  const rec = lessons.create({ subject: "", level: "", depth: "intermediate", teacherNotes: "", hasImage: true, quality: "balanced", imageHash: "abc" });
   id = rec.id;
   const img = await sharp({ create: { width: 400, height: 300, channels: 3, background: "#ffffff" } }).jpeg().toBuffer();
   fs.writeFileSync(imagePath(id), img);
 });
+
 
 test("fase A: análise salva e status atualizado", async () => {
   const events: string[] = [];
@@ -95,4 +97,36 @@ test("recurso pedagógico insere etapa complementar após a atual", async () => 
   assert.equal(ids[3], "extra");
   assert.equal(rec.content!.steps[3].kind, "supplement");
   assert.deepEqual(calls.filter((c) => c === "supplement").length, 1);
+});
+
+test("modelos por fase seguem o perfil e o custo é registrado", () => {
+  assert.equal(models[0], "claude-sonnet-5-5");
+  assert.ok(models.slice(1).every((m) => m === "claude-haiku-5-5"));
+  const rec = lessons.get(id)!;
+  assert.ok(rec.usage.calls >= 4);
+  assert.ok(rec.usage.costUsd > 0);
+});
+
+test("cache local: questão idêntica não chama a IA de novo", async () => {
+  const before = calls.length;
+  const twin = lessons.create({ subject: "", level: "", depth: "intermediate", teacherNotes: "", hasImage: false, quality: "balanced", imageHash: "abc" });
+  fs.copyFileSync(imagePath(id), imagePath(twin.id));
+  const events: string[] = [];
+  await analyze(twin.id, "", (e) => events.push(e.type));
+  await generate(twin.id, (e) => events.push(e.type));
+  assert.equal(calls.length, before, "nenhuma chamada nova à IA");
+  assert.equal(events.filter((e) => e === "cache").length, 2);
+  const rec = lessons.get(twin.id)!;
+  assert.equal(rec.status, "ready");
+  assert.equal(rec.usage.cacheHits, 2);
+  assert.equal(rec.usage.costUsd, 0);
+  assert.equal(lessons.findByImageHash("abc", twin.id).length, 1);
+});
+
+test("anotações privadas ficam somente no arquivo JSON da aula", () => {
+  lessons.setAnnotation(id, "s1", "Lembrar de trazer um pêndulo de verdade.");
+  const file = JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), "utf8"));
+  assert.equal(file.annotations.s1, "Lembrar de trazer um pêndulo de verdade.");
+  lessons.setAnnotation(id, "s1", "");
+  assert.equal(lessons.get(id)!.annotations.s1, undefined);
 });

@@ -3,3 +3,6 @@ dist/
 data/
 .env
 *.log
+# Aulas salvas localmente (dados de cada computador, nunca vão para o Git)
+aulas-salvas/
+server/aulas-salvas/

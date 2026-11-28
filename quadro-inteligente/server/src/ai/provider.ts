@@ -4,6 +4,7 @@
  * reescrever o restante da aplicação.
  */
 import type { z } from "zod";
+import type { RawUsage } from "./pricing.ts";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -12,6 +13,8 @@ export type ContentPart =
   | { type: "image"; mediaType: "image/jpeg" | "image/png" | "image/webp"; base64: string };
 
 export interface StructuredRequest<T> {
+  /** Modelo a usar nesta chamada. */
+  model: string;
   /** Instruções estáveis (cacheáveis) do sistema. */
   system: string;
   /** Conteúdo da mensagem do usuário (texto e imagens). */
@@ -27,13 +30,13 @@ export interface StructuredRequest<T> {
 
 export interface StructuredResult<T> {
   data: T;
-  usage: { inputTokens: number; outputTokens: number };
+  usage: RawUsage;
+  /** Modelo que efetivamente respondeu (pode diferir em caso de fallback). */
   model: string;
 }
 
 export interface AIProvider {
   readonly name: string;
-  readonly model: string;
   isConfigured(): boolean;
   generateStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>>;
 }

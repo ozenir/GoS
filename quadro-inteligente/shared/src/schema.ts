@@ -20,7 +20,13 @@ import { z } from "zod";
 // Primitivas
 // ---------------------------------------------------------------------------
 
-export const INKS = ["ink", "red", "blue", "orange", "green", "purple", "gray"] as const;
+/**
+ * Tintas. As quatro primeiras são PAPÉIS PEDAGÓGICOS (cores personalizáveis
+ * pelo professor): dados do problema, resultados intermediários, variáveis
+ * e resultados. As demais são cores livres.
+ */
+export const ROLE_INKS = ["data", "intermediate", "variable", "result"] as const;
+export const INKS = [...ROLE_INKS, "ink", "red", "blue", "orange", "green", "purple", "gray"] as const;
 export const Ink = z.enum(INKS);
 export type Ink = z.infer<typeof Ink>;
 
@@ -352,6 +358,32 @@ export const SourceImageEl = z.object({
   caption: z.string(),
 });
 
+export const MoleculeAtom = z.object({
+  id: Id,
+  element: z.string(),
+  at: Pt,
+  charge: z.string(),
+  ink: Ink,
+});
+
+export const MoleculeBond = z.object({
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum(["single", "double", "triple", "wedge", "dash", "aromatic"]),
+  ink: Ink,
+});
+
+/** Estrutura molecular 2D (coordenadas em comprimentos de ligação). */
+export const MoleculeEl = z.object({
+  id: Id,
+  type: z.literal("molecule"),
+  caption: z.string(),
+  width: Width,
+  skeletal: z.boolean(),
+  atoms: z.array(MoleculeAtom),
+  bonds: z.array(MoleculeBond),
+});
+
 export const ConnectorEl = z.object({
   id: Id,
   type: z.literal("connector"),
@@ -376,6 +408,7 @@ export const LeafEl = z.discriminatedUnion("type", [
   NoteEl,
   DividerEl,
   SourceImageEl,
+  MoleculeEl,
 ]);
 export type LeafEl = z.infer<typeof LeafEl>;
 
@@ -403,6 +436,7 @@ export const BoardEl = z.discriminatedUnion("type", [
   NoteEl,
   DividerEl,
   SourceImageEl,
+  MoleculeEl,
   ConnectorEl,
   RowEl,
 ]);
@@ -421,6 +455,7 @@ export type NoteEl = z.infer<typeof NoteEl>;
 export type DividerEl = z.infer<typeof DividerEl>;
 export type SourceImageEl = z.infer<typeof SourceImageEl>;
 export type ConnectorEl = z.infer<typeof ConnectorEl>;
+export type MoleculeEl = z.infer<typeof MoleculeEl>;
 export type RowEl = z.infer<typeof RowEl>;
 
 // ---------------------------------------------------------------------------
@@ -452,6 +487,15 @@ export const StudentQuestion = z.object({
   answer: z.string(),
 });
 
+/** "Papel de rascunho": dedução auxiliar aberta sob demanda sobre o quadro. */
+export const Scratchpad = z.object({
+  id: Id,
+  title: z.string(),
+  reason: z.string(),
+  elements: z.array(LeafEl),
+});
+export type Scratchpad = z.infer<typeof Scratchpad>;
+
 export const Step = z.object({
   id: Id,
   kind: z.enum(STEP_KINDS),
@@ -462,11 +506,29 @@ export const Step = z.object({
   script: z.array(ScriptSegment),
   teacherNotes: z.string(),
   studentQuestions: z.array(StudentQuestion),
+  scratchpads: z.array(Scratchpad).default([]),
 });
 export type Step = z.infer<typeof Step>;
 
+export const CommonMistake = z.object({
+  mistake: z.string(),
+  why: z.string(),
+  correction: z.string(),
+  stepId: z.string(),
+});
+export type CommonMistake = z.infer<typeof CommonMistake>;
+
+export const SiblingProblem = z.object({
+  statement: z.string(),
+  data: z.array(z.string()),
+  hint: z.string(),
+  answer: z.string(),
+});
+export type SiblingProblem = z.infer<typeof SiblingProblem>;
+
 export const LessonPlan = z.object({
   title: z.string(),
+  statement: z.string().default(""),
   subject: z.string(),
   topic: z.string(),
   subtopics: z.array(z.string()),
@@ -475,6 +537,8 @@ export const LessonPlan = z.object({
   prerequisites: z.array(z.string()),
   finalAnswer: z.string(),
   estimatedMinutes: z.number(),
+  commonMistakes: z.array(CommonMistake).default([]),
+  siblingProblem: SiblingProblem.default({ statement: "", data: [], hint: "", answer: "" }),
 });
 export type LessonPlan = z.infer<typeof LessonPlan>;
 
@@ -559,6 +623,25 @@ export type Analysis = z.infer<typeof Analysis>;
 export const DEPTHS = ["basic", "intermediate", "advanced"] as const;
 export type Depth = (typeof DEPTHS)[number];
 
+/** Seletor de nível de ensino (calibra a profundidade teórica da IA). */
+export const DEPTH_LABELS: Record<Depth, { short: string; level: string }> = {
+  basic: { short: "Básico", level: "Ensino Médio" },
+  intermediate: { short: "Intermediário", level: "Pré-vestibular" },
+  advanced: { short: "Avançado", level: "Ensino Superior" },
+};
+
+/** Perfis de custo/qualidade: qual modelo resolve (Fase A) e qual monta a aula (Fase B). */
+export const QUALITIES = ["minimum", "balanced", "maximum"] as const;
+export type Quality = (typeof QUALITIES)[number];
+
+export interface UsageInfo {
+  calls: number;
+  cacheHits: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+}
+
 export const LESSON_STATUSES = ["uploaded", "analyzing", "analyzed", "generating", "ready", "error"] as const;
 export type LessonStatus = (typeof LESSON_STATUSES)[number];
 
@@ -579,9 +662,19 @@ export interface LessonRecord {
   error: string;
   /** Aulas de exemplo empacotadas com o sistema (não geradas por IA). */
   sample: boolean;
+  /** Perfil de modelos usado nesta aula. */
+  quality: Quality;
+  /** Enunciado digitado (aulas criadas sem foto). */
+  sourceText: string;
+  /** Hash da imagem normalizada (detecção de questões repetidas). */
+  imageHash: string;
+  /** Anotações privadas do professor: id da etapa (ou "_geral") → texto. */
+  annotations: Record<string, string>;
+  /** Consumo acumulado da API nesta aula. */
+  usage: UsageInfo;
 }
 
-export type LessonSummary = Omit<LessonRecord, "analysis" | "content"> & {
+export type LessonSummary = Omit<LessonRecord, "analysis" | "content" | "annotations"> & {
   stepCount: number;
 };
 
@@ -610,5 +703,9 @@ export type ProgressEvent =
   | { type: "thinking"; text: string }
   | { type: "progress"; chars: number; steps: number }
   | { type: "warning"; message: string }
+  | { type: "cache"; message: string }
   | { type: "done"; lesson: LessonRecord }
   | { type: "error"; message: string; retryable: boolean };
+
+/** Forma de entrada (campos com padrão podem ser omitidos), usada por aulas escritas à mão. */
+export type LessonContentInput = z.input<typeof LessonContent>;

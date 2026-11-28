@@ -54,7 +54,6 @@ function looksLikeSchemaRejection(err: unknown): boolean {
 
 export class AnthropicProvider implements AIProvider {
   readonly name = "anthropic";
-  readonly model = config.ai.model;
   private client: Anthropic | null = null;
 
   isConfigured() {
@@ -86,8 +85,10 @@ export class AnthropicProvider implements AIProvider {
     const system = useSchema
       ? req.system
       : `${req.system}\n\n# Formato de saída\nResponda APENAS com um objeto JSON válido (sem texto antes ou depois, sem cercas de código) que siga exatamente este JSON Schema:\n${JSON.stringify(this.jsonSchema(req.schemaName, req.schema))}`;
+    // O Haiku não tem fallback de recusa no servidor; Sonnet/Opus usam o modo "default".
+    const fallback = config.ai.serverFallback && !req.model.includes("haiku");
     const params: Params = {
-      model: this.model,
+      model: req.model,
       max_tokens: req.maxTokens,
       stream: true,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
@@ -97,7 +98,7 @@ export class AnthropicProvider implements AIProvider {
         ...(useSchema ? { format: { type: "json_schema", schema: this.jsonSchema(req.schemaName, req.schema) } } : {}),
       },
       messages,
-      ...(config.ai.serverFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     };
     const stream = client.beta.messages.stream(params, { signal: req.signal });
     if (req.onThinking) stream.on("thinking", (d) => req.onThinking!(d));
@@ -120,7 +121,7 @@ export class AnthropicProvider implements AIProvider {
     const userTurn: Anthropic.Beta.Messages.BetaMessageParam = { role: "user", content: toBlocks(req.content) };
     let messages: Anthropic.Beta.Messages.BetaMessageParam[] = [userTurn];
     let maxTokens = req.maxTokens;
-    const usage = { inputTokens: 0, outputTokens: 0 };
+    const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
     for (let attempt = 0; attempt < 3; attempt++) {
       let result: { text: string; msg: Anthropic.Beta.Messages.BetaMessage };
@@ -142,6 +143,8 @@ export class AnthropicProvider implements AIProvider {
       }
       usage.inputTokens += result.msg.usage.input_tokens;
       usage.outputTokens += result.msg.usage.output_tokens;
+      usage.cacheReadTokens += result.msg.usage.cache_read_input_tokens ?? 0;
+      usage.cacheWriteTokens += result.msg.usage.cache_creation_input_tokens ?? 0;
 
       let parsed: unknown;
       try {

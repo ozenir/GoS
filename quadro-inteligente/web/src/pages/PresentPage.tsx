@@ -1,5 +1,5 @@
-import { ASSIST_LABELS, type AssistAction, type LessonRecord } from "@qi/shared";
-import { ArrowLeft, FileDown, MonitorPlay, PanelRightClose, PanelRightOpen, Smartphone } from "lucide-react";
+import { ASSIST_LABELS, type AssistAction, type LessonRecord, type Scratchpad } from "@qi/shared";
+import { ArrowLeft, FileDown, ListChecks, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Settings2, Shuffle, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Board, type EntryMode } from "../board/Board";
@@ -7,23 +7,16 @@ import type { BoardFormat } from "../board/context";
 import { REELS, Stage } from "../board/Stage";
 import type { Timeline } from "../board/anim/timeline";
 import { ErrorBox, initialJob, reduceJob, ThinkingFeed } from "../components/JobProgress";
-import { Button, IconButton, Segmented, Spinner } from "../components/ui";
+import { Button, IconButton, Modal, Segmented, Spinner } from "../components/ui";
 import { api, type Health } from "../lib/api";
 import { usePref } from "../lib/storage";
 import { ControlBar, type AdvanceMode } from "../present/ControlBar";
-import { AssistMenu, SettingsMenu, type PresentPrefs } from "../present/menus";
-import { ScriptPanel } from "../present/ScriptPanel";
-
-const DEFAULT_PREFS: PresentPrefs = {
-  theme: "paper",
-  math: "hand",
-  font: "patrick",
-  showStepNumbers: false,
-  showScript: true,
-  guides: false,
-  signature: "",
-  reelsHeader: true,
-};
+import { AssistMenu } from "../present/menus";
+import { ScriptPanel, type SaveState } from "../present/ScriptPanel";
+import { ScratchPaper } from "../present/ScratchPaper";
+import { SettingsDrawer } from "../present/SettingsDrawer";
+import { SiblingModal } from "../present/SiblingModal";
+import { colorVars, usePresentPrefs } from "../lib/prefs";
 
 export function PresentPage() {
   const { id = "" } = useParams();
@@ -48,7 +41,7 @@ export function PresentPage() {
   }
   if (!lesson) {
     return (
-      <div className="flex h-full items-center justify-center bg-slate-950 text-slate-400">
+      <div className="flex h-full items-center justify-center bg-base text-faint">
         <Spinner />
       </div>
     );
@@ -60,7 +53,7 @@ export function PresentPage() {
 function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesson: (l: LessonRecord) => void; health: Health | null }) {
   const content = lesson.content!;
   const steps = content.steps;
-  const [prefs, setPrefs] = usePref<PresentPrefs>("present", DEFAULT_PREFS);
+  const [prefs, setPrefs] = usePresentPrefs();
   const [format, setFormat] = usePref<BoardFormat>("format", "wide");
   const [advance, setAdvance] = usePref<AdvanceMode>("advance", "step");
   const [rate, setRate] = usePref<number>("rate", 1);
@@ -70,6 +63,13 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
   const [entry, setEntry] = useState<EntryMode>("play");
   const [buildKey, setBuildKey] = useState(0);
   const [ui, setUi] = useState({ playing: false, ended: false, segment: 0, progress: 0 });
+  // Modo manual: nada é escrito até o primeiro clique do professor na etapa.
+  const startedRef = useRef(true);
+  const [started, setStarted] = useState(true);
+  const markStarted = useCallback((v: boolean) => {
+    startedRef.current = v;
+    setStarted(v);
+  }, []);
   const tlRef = useRef<Timeline | null>(null);
   const entryRef = useRef(entry);
   entryRef.current = entry;
@@ -103,10 +103,16 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
         }
       };
       tl.onStateChange = () => syncUi(tl);
-      if (entryRef.current === "play") playFrom(tl, 0);
+      if (entryRef.current === "play") {
+        if (advanceRef.current === "segment") markStarted(false);
+        else {
+          markStarted(true);
+          playFrom(tl, 0);
+        }
+      } else markStarted(true);
       syncUi(tl);
     },
-    [playFrom, syncUi],
+    [playFrom, syncUi, markStarted],
   );
 
   const goTo = useCallback(
@@ -121,6 +127,11 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
 
   const next = useCallback(() => {
     const tl = tlRef.current;
+    if (tl && !startedRef.current) {
+      markStarted(true);
+      playFrom(tl, 0);
+      return;
+    }
     if (advanceRef.current === "segment" && tl && !tl.ended) {
       const cur = tl.segmentAt();
       const seg = tl.segments[cur];
@@ -138,7 +149,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
     }
     if (index < steps.length - 1) goTo(index + 1, "play");
     else if (tl && !tl.ended) tl.finish();
-  }, [goTo, index, playFrom, steps.length, syncUi]);
+  }, [goTo, index, playFrom, steps.length, syncUi, markStarted]);
 
   const prev = useCallback(() => {
     if (index > 0) goTo(index - 1, "revealed");
@@ -149,32 +160,40 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
     if (!tl) return;
     tl.pause();
     tl.seek(0);
+    markStarted(true);
     playFrom(tl, 0);
-  }, [playFrom]);
+  }, [playFrom, markStarted]);
 
   const toggle = useCallback(() => {
     const tl = tlRef.current;
     if (!tl) return;
-    if (tl.isPlaying) tl.pause();
+    if (!startedRef.current) {
+      markStarted(true);
+      playFrom(tl, 0);
+    } else if (tl.isPlaying) tl.pause();
     else if (tl.ended) replay();
     else {
       const cur = tl.segmentAt();
       const seg = tl.segments[cur];
       playFrom(tl, seg && tl.time >= seg.end - 1 ? cur + 1 : cur);
     }
-  }, [playFrom, replay]);
+  }, [playFrom, replay, markStarted]);
 
-  const reveal = useCallback(() => tlRef.current?.finish(), []);
+  const reveal = useCallback(() => {
+    markStarted(true);
+    tlRef.current?.finish();
+  }, [markStarted]);
 
   const onSegmentClick = useCallback(
     (i: number) => {
       const tl = tlRef.current;
       if (!tl || !tl.segments[i]) return;
+      markStarted(true);
       tl.pause();
       tl.seek(tl.segments[i].start);
       playFrom(tl, i);
     },
-    [playFrom],
+    [playFrom, markStarted],
   );
 
   const toggleFullscreen = useCallback(() => {
@@ -191,7 +210,8 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (t.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      if (overlayOpenRef.current) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
       if (k === "ArrowRight" || k === "PageDown" || k === "Enter") next();
@@ -212,6 +232,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
   const [job, dispatch] = useReducer(reduceJob, initialJob);
   const [jobAction, setJobAction] = useState<AssistAction | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const overlayOpenRef = useRef(false);
   const runAssist = async (action: AssistAction) => {
     setJobAction(action);
     dispatch({ type: "reset" });
@@ -230,44 +251,107 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
     }
   };
 
+  // Rascunho, problema irmão, configurações
+  const [scratch, setScratch] = useState<Scratchpad | null>(null);
+  const [siblingOpen, setSiblingOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  overlayOpenRef.current = Boolean(scratch || siblingOpen || settingsOpen || jobAction);
+  useEffect(() => setScratch(null), [index]);
+
+  // Anotações privadas (salvas somente no arquivo JSON da aula)
+  const [annotations, setAnnotations] = useState<Record<string, string>>(lesson.annotations ?? {});
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onAnnotation = (text: string) => {
+    const key = step.id;
+    setAnnotations((a) => ({ ...a, [key]: text }));
+    setSaveState("saving");
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      api.saveAnnotation(lesson.id, key, text).then(() => setSaveState("saved")).catch(() => setSaveState("error"));
+    }, 600);
+  };
+  useEffect(() => setSaveState("idle"), [step.id]);
+
+  // Renomear
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(lesson.title || content.plan.title);
+  const saveTitle = async () => {
+    setEditingTitle(false);
+    const t = titleDraft.trim();
+    if (!t || t === lesson.title) return setTitleDraft(lesson.title || content.plan.title);
+    onLesson(await api.patch(lesson.id, { title: t }));
+  };
+
+  const mistakes = (content.plan.commonMistakes ?? []).filter((m) => m.stepId === step.id || (!m.stepId && index === steps.length - 1));
+  const sibling = content.plan.siblingProblem;
+  const hasSibling = Boolean(sibling?.statement);
+  const colorStyle = useMemo(() => colorVars(prefs), [prefs]);
   const imageUrl = lesson.hasImage ? api.imageUrl(lesson.id) : null;
   const settings = useMemo(() => ({ theme: prefs.theme, math: prefs.math, font: prefs.font, showStepNumbers: prefs.showStepNumbers }), [prefs.theme, prefs.math, prefs.font, prefs.showStepNumbers]);
   const aiReady = Boolean(health?.ai.configured);
 
   return (
-    <div ref={rootRef} className="flex h-full flex-col bg-slate-950">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 bg-slate-900 px-3 py-2 text-white">
-        <Link to="/aulas" className="inline-flex size-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white" title="Voltar à biblioteca">
-          <ArrowLeft className="size-5" />
+    <div ref={rootRef} className="flex h-full flex-col bg-base">
+      <header className="glass relative z-20 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-edge px-3 py-2">
+        <Link to="/aulas" className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/[0.05] hover:text-fg" title="Voltar à biblioteca">
+          <ArrowLeft className="size-[18px]" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[15px] font-semibold">{content.plan.title || lesson.title}</h1>
-          <p className="truncate text-xs text-slate-400">
+          {editingTitle ? (
+            <input
+              autoFocus
+              value={titleDraft}
+              maxLength={200}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                if (e.key === "Escape") { setTitleDraft(lesson.title || content.plan.title); setEditingTitle(false); }
+              }}
+              className="h-7 w-full max-w-xl rounded-md border border-accent/50 bg-white/[0.04] px-2 text-[14px] font-medium tracking-tight text-fg focus:outline-none"
+            />
+          ) : (
+            <button onClick={() => setEditingTitle(true)} className="group flex max-w-full items-center gap-1.5 text-left" title="Renomear aula">
+              <h1 className="truncate text-[14px] font-medium tracking-tight text-fg">{lesson.title || content.plan.title}</h1>
+              <Pencil className="size-3 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100" />
+            </button>
+          )}
+          <p className="truncate font-mono text-[11px] text-faint">
             {[content.plan.subject, content.plan.topic].filter(Boolean).join(" · ")}
-            {lesson.sample && <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-300">Exemplo</span>}
+            {lesson.sample && <span className="ml-2 rounded border border-edge-strong px-1 py-px text-[9.5px] uppercase tracking-wider text-muted">Exemplo</span>}
           </p>
         </div>
         <Segmented
-          dark
           value={format}
           onChange={(v) => setFormat(v)}
           options={[
-            { value: "wide", label: <><MonitorPlay className="size-4" /> Tela completa</>, title: "Quadro ocupando toda a área (16:9)" },
-            { value: "reels", label: <><Smartphone className="size-4" /> Reels 9:16</>, title: "Quadro vertical no tamanho do Instagram Reels (1080×1920)" },
+            { value: "wide", label: <><MonitorPlay className="size-3.5" /> <span className="hidden md:inline">Tela completa</span></>, title: "Quadro ocupando toda a área (16:9)" },
+            { value: "reels", label: <><Smartphone className="size-3.5" /> <span className="hidden md:inline">Reels 9:16</span></>, title: "Quadro vertical no tamanho do Instagram Reels (1080×1920)" },
           ]}
         />
         <AssistMenu disabled={!aiReady} reason="Configure a chave da API de IA no servidor para usar estes recursos." onPick={runAssist} />
-        <SettingsMenu prefs={prefs} onChange={setPrefs} reels={format === "reels"} />
-        <IconButton dark label="Exportar PDF" onClick={() => window.open(`/aulas/${lesson.id}/imprimir`, "_blank")}>
-          <FileDown className="size-5" />
+        {hasSibling && (
+          <IconButton label="Problema irmão" onClick={() => setSiblingOpen(true)}>
+            <Shuffle className="size-[18px]" />
+          </IconButton>
+        )}
+        <IconButton label="Material didático: lista de exercícios com gabarito" onClick={() => window.open(`/aulas/${lesson.id}/material`, "_blank")}>
+          <ListChecks className="size-[18px]" />
         </IconButton>
-        <IconButton dark label={prefs.showScript ? "Ocultar roteiro (S)" : "Mostrar roteiro (S)"} onClick={() => setPrefs({ ...prefs, showScript: !prefs.showScript })}>
-          {prefs.showScript ? <PanelRightClose className="size-5" /> : <PanelRightOpen className="size-5" />}
+        <IconButton label="Exportar aula em PDF" onClick={() => window.open(`/aulas/${lesson.id}/imprimir`, "_blank")}>
+          <FileDown className="size-[18px]" />
+        </IconButton>
+        <IconButton label="Configurações do quadro" active={settingsOpen} onClick={() => setSettingsOpen(true)}>
+          <Settings2 className="size-[18px]" />
+        </IconButton>
+        <IconButton label={prefs.showScript ? "Ocultar roteiro (S)" : "Mostrar roteiro (S)"} onClick={() => setPrefs({ ...prefs, showScript: !prefs.showScript })}>
+          {prefs.showScript ? <PanelRightClose className="size-[18px]" /> : <PanelRightOpen className="size-[18px]" />}
         </IconButton>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <main className={`relative h-[68svh] shrink-0 lg:h-auto lg:flex-1 lg:shrink ${format === "reels" ? "bg-[radial-gradient(ellipse_at_center,#334155_0%,#0f172a_70%)] p-4" : "bg-slate-800 p-3"}`}>
+        <main className={`relative h-[68svh] shrink-0 lg:h-auto lg:flex-1 lg:shrink ${format === "reels" ? "bg-[radial-gradient(ellipse_at_center,#1a1d27_0%,#090a0f_72%)] p-4" : "bg-base p-3"}`}>
           <Stage format={format} guides={prefs.guides}>
             {({ width, height, fontSize }) => (
               <Board
@@ -281,6 +365,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
                 fontSize={fontSize}
                 rate={rate}
                 onTimeline={onTimeline}
+                colorStyle={colorStyle}
                 padding={
                   format === "reels"
                     ? `${height * (REELS.safeTop + (prefs.reelsHeader ? 0.075 : 0.01))}px ${width * 0.075}px ${height * REELS.safeBottom}px ${width * 0.075}px`
@@ -294,10 +379,26 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
               />
             )}
           </Stage>
+          {scratch && <ScratchPaper pad={scratch} onClose={() => setScratch(null)} fontSize={22} font={prefs.font} math={prefs.math} colorStyle={colorStyle} />}
         </main>
         {prefs.showScript && (
-          <div className="w-full shrink-0 border-t border-slate-200 lg:h-auto lg:w-[400px] lg:border-l lg:border-t-0 xl:w-[440px]">
-            <ScriptPanel step={step} index={index} total={steps.length} activeSegment={ui.segment} onSegmentClick={onSegmentClick} fontScale={fontScale} onFontScale={setFontScale} />
+          <div className="w-full shrink-0 border-t border-edge lg:h-auto lg:w-[400px] lg:border-l lg:border-t-0 xl:w-[440px]">
+            <ScriptPanel
+              step={step}
+              index={index}
+              total={steps.length}
+              activeSegment={started ? ui.segment : -1}
+              onSegmentClick={onSegmentClick}
+              fontScale={fontScale}
+              onFontScale={setFontScale}
+              mistakes={mistakes}
+              onScratch={setScratch}
+              sibling={hasSibling}
+              onSibling={() => setSiblingOpen(true)}
+              annotation={annotations[step.id] ?? ""}
+              onAnnotation={onAnnotation}
+              saveState={saveState}
+            />
           </div>
         )}
       </div>
@@ -308,6 +409,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
         progress={ui.progress}
         playing={ui.playing}
         ended={ui.ended}
+        waiting={!started || (!ui.playing && !ui.ended)}
         advance={advance}
         rate={rate}
         fullscreen={fullscreen}
@@ -322,36 +424,27 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
         onFullscreen={toggleFullscreen}
       />
 
-      {jobAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="flex items-center gap-3">
-              {job.error ? null : <Spinner className="size-5 text-indigo-600" />}
+      <Modal open={Boolean(jobAction)} onClose={() => { abortRef.current?.abort(); setJobAction(null); }} label="Recurso da IA">
+        {jobAction && (
+          <div className="p-6">
+            <div className="flex items-center gap-3 pr-8">
+              {!job.error && <Spinner className="size-4 text-accent" />}
               <div>
-                <h3 className="font-semibold text-slate-900">{ASSIST_LABELS[jobAction]}</h3>
-                <p className="text-sm text-slate-500">{job.error ? "Não foi possível concluir." : job.message || "Preparando..."}</p>
+                <h3 className="text-[15px] font-medium tracking-tight">{ASSIST_LABELS[jobAction]}</h3>
+                <p className="text-[13px] text-faint">{job.error ? "Não foi possível concluir." : job.message || "Preparando..."}</p>
               </div>
             </div>
-            {job.error ? (
-              <div className="mt-4">
-                <ErrorBox message={job.error} />
-              </div>
-            ) : (
-              <ThinkingFeed text={job.thinking} className="mt-4" />
-            )}
+            {job.error ? <div className="mt-4"><ErrorBox message={job.error} /></div> : <ThinkingFeed text={job.thinking} className="mt-4" />}
             <div className="mt-5 flex justify-end gap-2">
               {job.error && job.retryable && <Button variant="primary" onClick={() => runAssist(jobAction)}>Tentar novamente</Button>}
-              <Button
-                onClick={() => {
-                  abortRef.current?.abort();
-                  setJobAction(null);
-                }}
-              >
-                {job.error ? "Fechar" : "Cancelar"}
-              </Button>
+              <Button onClick={() => { abortRef.current?.abort(); setJobAction(null); }}>{job.error ? "Fechar" : "Cancelar"}</Button>
             </div>
           </div>
-        </div>
+        )}
+      </Modal>
+      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} prefs={prefs} onChange={setPrefs} />
+      {hasSibling && (
+        <SiblingModal open={siblingOpen} onClose={() => setSiblingOpen(false)} problem={sibling} subject={content.plan.subject} depth={lesson.depth} quality={lesson.quality} aiReady={aiReady} />
       )}
     </div>
   );

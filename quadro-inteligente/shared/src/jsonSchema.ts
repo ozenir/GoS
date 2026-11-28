@@ -8,7 +8,7 @@ import { z } from "zod";
 
 const UNSUPPORTED = new Set([
   "minLength", "maxLength", "minItems", "maxItems", "minimum", "maximum",
-  "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "pattern", "format", "$schema",
+  "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "pattern", "format", "$schema", "default",
 ]);
 
 function clean(node: unknown): unknown {

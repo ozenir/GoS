@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "dark";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "accent";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm disabled:bg-indigo-300",
-  secondary: "bg-white text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 shadow-sm disabled:text-slate-400",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-300",
-  danger: "bg-rose-600 text-white hover:bg-rose-500",
-  dark: "text-slate-200 hover:bg-white/10 hover:text-white disabled:text-slate-500",
+  primary: "bg-fg text-base hover:bg-white disabled:bg-white/20 disabled:text-white/40",
+  secondary: "bg-raised text-fg border border-edge-strong hover:bg-hover hover:border-white/20 disabled:text-faint",
+  ghost: "text-muted hover:text-fg hover:bg-white/[0.05] disabled:text-faint",
+  danger: "bg-bad/10 text-bad border border-bad/25 hover:bg-bad/15",
+  accent: "bg-accent text-base hover:brightness-110 disabled:opacity-40",
 };
 
 export function Button({
@@ -20,10 +20,10 @@ export function Button({
   className = "",
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg"; loading?: boolean; icon?: ReactNode }) {
-  const sizes = { sm: "h-8 px-2.5 text-[13px] gap-1.5", md: "h-10 px-4 text-sm gap-2", lg: "h-12 px-6 text-base gap-2.5" };
+  const sizes = { sm: "h-8 px-2.5 text-[13px] gap-1.5", md: "h-9 px-3.5 text-[13.5px] gap-2", lg: "h-11 px-5 text-sm gap-2" };
   return (
     <button
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed ${VARIANTS[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex shrink-0 select-none items-center justify-center rounded-lg font-medium tracking-tight transition-all duration-150 ease-fluid active:scale-[0.98] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${sizes[size]} ${className}`}
       disabled={loading || rest.disabled}
       {...rest}
     >
@@ -33,13 +33,13 @@ export function Button({
   );
 }
 
-export function IconButton({ label, children, active, dark, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean; dark?: boolean }) {
+export function IconButton({ label, children, active, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }) {
   return (
     <button
       aria-label={label}
       title={label}
-      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-40 ${
-        dark ? (active ? "bg-white/15 text-white" : "text-slate-300 hover:bg-white/10 hover:text-white") : active ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-all duration-150 ease-fluid active:scale-95 focus-visible:outline-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 ${
+        active ? "bg-white/[0.08] text-fg" : "text-muted hover:bg-white/[0.05] hover:text-fg"
       } ${className}`}
       {...rest}
     >
@@ -48,56 +48,60 @@ export function IconButton({ label, children, active, dark, className = "", ...r
   );
 }
 
-export function Badge({ tone = "slate", children }: { tone?: "slate" | "indigo" | "green" | "amber" | "rose"; children: ReactNode }) {
-  const tones = {
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
-    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-    green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    amber: "bg-amber-50 text-amber-800 ring-amber-200",
-    rose: "bg-rose-50 text-rose-700 ring-rose-200",
-  };
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tones[tone]}`}>{children}</span>;
+type Tone = "neutral" | "accent" | "ok" | "warn" | "bad";
+const TONES: Record<Tone, string> = {
+  neutral: "text-muted border-edge-strong bg-white/[0.03]",
+  accent: "text-accent border-accent/30 bg-accent/[0.08]",
+  ok: "text-ok border-ok/25 bg-ok/[0.07]",
+  warn: "text-warn border-warn/25 bg-warn/[0.07]",
+  bad: "text-bad border-bad/25 bg-bad/[0.07]",
+};
+
+export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={`inline-flex h-5 items-center gap-1 rounded-md border px-1.5 font-mono text-[10.5px] font-medium uppercase tracking-wider ${TONES[tone]}`}>{children}</span>;
 }
 
-export function Card({ title, icon, actions, children, className = "" }: { title?: ReactNode; icon?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, icon, actions, children, className = "", pad = true }: { title?: ReactNode; icon?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={`rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 ${className}`}>
+    <section className={`rounded-xl border border-edge bg-panel ${className}`}>
       {title && (
-        <header className="flex items-center gap-2 border-b border-slate-100 px-5 py-3.5">
-          {icon && <span className="text-slate-400">{icon}</span>}
-          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <header className="flex items-center gap-2 border-b border-edge px-4 py-3">
+          {icon && <span className="text-faint">{icon}</span>}
+          <h2 className="text-[13px] font-medium tracking-tight text-fg">{title}</h2>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className={pad ? "p-4" : ""}>{children}</div>
     </section>
   );
 }
 
-/** Menu suspenso simples, fecha ao clicar fora ou com Esc. */
-export function Popover({ trigger, children, align = "right", up = false }: { trigger: (open: boolean, toggle: () => void) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; up?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+function useDismiss(open: boolean, onClose: () => void, ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, onClose, ref]);
+}
+
+/** Menu suspenso: fecha ao clicar fora ou com Esc. */
+export function Popover({ trigger, children, align = "right" }: { trigger: (open: boolean, toggle: () => void) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right" }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, () => setOpen(false), ref);
   return (
     <div ref={ref} className="relative">
       {trigger(open, () => setOpen((o) => !o))}
       {open && (
-        <div
-          className={`absolute z-50 min-w-64 rounded-xl bg-white p-1.5 text-slate-800 shadow-xl ring-1 ring-slate-200 ${align === "right" ? "right-0" : "left-0"} ${up ? "bottom-full mb-2" : "top-full mt-2"}`}
-        >
+        <div className={`glass animate-enter absolute top-full z-50 mt-2 min-w-64 rounded-xl border border-edge-strong p-1 text-fg ${align === "right" ? "right-0" : "left-0"}`}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -105,9 +109,55 @@ export function Popover({ trigger, children, align = "right", up = false }: { tr
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, dark }: { value: T; options: { value: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; dark?: boolean }) {
+/** Janela modal centralizada. */
+export function Modal({ open, onClose, children, width = "max-w-lg", label }: { open: boolean; onClose: () => void; children: ReactNode; width?: string; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
   return (
-    <div className={`inline-flex rounded-lg p-0.5 ${dark ? "bg-white/10" : "bg-slate-100"}`} role="radiogroup">
+    <div className="animate-fade fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-label={label} className={`animate-enter relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-edge-strong bg-raised ${width}`}>
+        <button onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-md p-1.5 text-faint transition-colors hover:bg-white/5 hover:text-fg">
+          <X className="size-4" />
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Painel lateral deslizante. */
+export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="animate-fade fixed inset-0 z-[60] bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <aside role="dialog" aria-label={title} className="animate-sheet absolute inset-y-0 right-0 flex w-full max-w-sm flex-col border-l border-edge-strong bg-[#0d0f15]/[0.97] backdrop-blur-xl">
+        <header className="flex h-14 items-center justify-between border-b border-edge px-5">
+          <h2 className="text-sm font-medium tracking-tight">{title}</h2>
+          <IconButton label="Fechar" onClick={onClose}>
+            <X className="size-4" />
+          </IconButton>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      </aside>
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ value, options, onChange, size = "md" }: { value: T; options: { value: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; size?: "sm" | "md" }) {
+  return (
+    <div className="inline-flex rounded-lg border border-edge bg-white/[0.02] p-0.5" role="radiogroup">
       {options.map((o) => (
         <button
           key={o.value}
@@ -115,14 +165,28 @@ export function Segmented<T extends string>({ value, options, onChange, dark }: 
           aria-checked={value === o.value}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors ${
-            value === o.value ? (dark ? "bg-white text-slate-900 shadow-sm" : "bg-white text-slate-900 shadow-sm") : dark ? "text-slate-300 hover:text-white" : "text-slate-500 hover:text-slate-800"
+          className={`inline-flex items-center gap-1.5 rounded-md font-medium tracking-tight transition-all duration-200 ease-fluid ${size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]"} ${
+            value === o.value ? "bg-white/[0.09] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" : "text-faint hover:text-muted"
           }`}
         >
           {o.label}
         </button>
       ))}
     </div>
+  );
+}
+
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
+      onClick={() => onChange(!value)}
+      className={`relative h-[18px] w-8 shrink-0 rounded-full border transition-colors duration-200 ease-fluid ${value ? "border-accent/50 bg-accent/80" : "border-edge-strong bg-white/[0.06]"}`}
+    >
+      <span className={`absolute left-0 top-[2px] size-3 rounded-full bg-white transition-transform duration-200 ease-fluid ${value ? "translate-x-[15px]" : "translate-x-[2px]"}`} />
+    </button>
   );
 }
 
@@ -133,12 +197,12 @@ export function Spinner({ className = "size-5" }: { className?: string }) {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] font-medium text-muted">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[11.5px] text-faint">{hint}</span>}
     </label>
   );
 }
 
 export const inputCls =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-indigo-500";
+  "block w-full rounded-lg border border-edge-strong bg-white/[0.02] px-3 py-2 text-[13.5px] text-fg placeholder:text-faint transition-colors duration-150 focus:border-accent/60 focus:bg-white/[0.04] focus:outline-none";
