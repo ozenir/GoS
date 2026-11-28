@@ -1,6 +1,6 @@
-import type { CommonMistake, Scratchpad, Step } from "@qi/shared";
-import { AlertTriangle, Check, ChevronDown, Lightbulb, Loader2, Lock, MessageCircleQuestion, Minus, NotebookPen, Plus, Shuffle, Target } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { subpadsOf, type AnyScratchpad, type CommonMistake, type Scratchpad, type ScriptSegment, type Step, type StudentQuestion } from "@qi/shared";
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, Lightbulb, Loader2, Lock, MessageCircleQuestion, Minus, NotebookPen, Plus, Shuffle, Target } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ScriptText } from "../components/ScriptText";
 import { IconButton } from "../components/ui";
 
@@ -18,6 +18,17 @@ const KIND_LABEL: Record<Step["kind"], string> = {
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
 
+/** Estado do rascunho aberto (o roteiro passa a mostrar a fala da folha). */
+export interface ScratchView {
+  stack: AnyScratchpad[];
+  segment: number;
+  onSegmentClick: (i: number) => void;
+  onOpenSub: (pad: AnyScratchpad) => void;
+  /** Volta um nível (fecha a folha do topo). */
+  onBack: () => void;
+  onCloseAll: () => void;
+}
+
 interface Props {
   step: Step;
   index: number;
@@ -29,6 +40,7 @@ interface Props {
   onFontScale: (v: number) => void;
   mistakes: CommonMistake[];
   onScratch: (pad: Scratchpad) => void;
+  scratch: ScratchView | null;
   sibling: boolean;
   onSibling: () => void;
   annotation: string;
@@ -50,6 +62,136 @@ function Block({ icon, title, tone = "neutral", children, defaultOpen = true }: 
   );
 }
 
+/** Botão que abre um rascunho (ou sub-rascunho), mostrado logo abaixo da fala que escreve o elemento justificado. */
+function PadChip({ pad, onOpen, live, sub }: { pad: AnyScratchpad; onOpen: () => void; live?: boolean; sub?: boolean }) {
+  return (
+    <button
+      onClick={onOpen}
+      title={pad.reason}
+      className={`group inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-[12px] transition-all duration-200 ease-fluid hover:-translate-y-px hover:text-fg ${
+        live ? "border-warn/50 bg-warn/[0.08] text-fg" : "border-edge text-muted hover:border-edge-strong"
+      }`}
+    >
+      {sub ? <CornerDownRight className="size-3.5 shrink-0 text-warn" /> : <NotebookPen className="size-3.5 shrink-0 text-warn" />}
+      <span className="min-w-0 truncate">
+        <span className="text-faint">{sub ? "Outro rascunho: " : "Rascunho: "}</span>
+        <ScriptText text={pad.title} />
+      </span>
+      <ChevronRight className="size-3 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
+    </button>
+  );
+}
+
+/** Lista de falas com destaque da fala ativa; rascunhos ancorados aparecem sob a fala que escreve o elemento. */
+function SegmentList({ script, active, onClick, pads, onOpenPad, sub }: {
+  script: ScriptSegment[];
+  active: number;
+  onClick: (i: number) => void;
+  pads: AnyScratchpad[];
+  onOpenPad: (pad: AnyScratchpad) => void;
+  sub?: boolean;
+}) {
+  const anchoredAt = (i: number) => pads.filter((pad) => pad.anchor && script[i].elements.includes(pad.anchor));
+  return (
+    <ol className="space-y-1">
+      {script.map((seg, i) => {
+        const state = i === active ? "active" : i < active ? "past" : "future";
+        const here = anchoredAt(i);
+        return (
+          <li key={i} data-seg={i}>
+            <button
+              onClick={() => onClick(i)}
+              className={`relative w-full rounded-lg px-3.5 py-2.5 text-left leading-relaxed transition-all duration-200 ease-fluid ${
+                state === "active" ? "bg-white/[0.06] text-fg" : state === "past" ? "text-faint hover:bg-white/[0.03]" : "text-muted hover:bg-white/[0.03]"
+              }`}
+              title="Ir para este trecho"
+            >
+              <span className={`absolute inset-y-2 left-0 w-[2px] rounded-full transition-colors duration-200 ${state === "active" ? "bg-accent" : "bg-transparent"}`} />
+              <ScriptText text={seg.text} />
+            </button>
+            {here.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 py-1 pl-3.5">
+                {here.map((pad) => <PadChip key={pad.id} pad={pad} sub={sub} live={i <= active} onOpen={() => onOpenPad(pad)} />)}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Questions({ items, defaultOpen }: { items: StudentQuestion[]; defaultOpen: boolean }) {
+  if (!items.length) return null;
+  return (
+    <Block icon={<MessageCircleQuestion className="size-3.5 text-accent" />} title="Dúvidas prováveis do aluno" defaultOpen={defaultOpen}>
+      {items.map((q, i) => (
+        <div key={i}>
+          <p className="font-medium text-fg"><ScriptText text={q.question} /></p>
+          <p className="text-muted"><ScriptText text={q.answer} /></p>
+        </div>
+      ))}
+    </Block>
+  );
+}
+
+/** Roteiro do rascunho aberto: a fala da folha, as dúvidas e os sub-rascunhos. */
+function ScratchScript({ view, step, index, fontScale, listRef }: { view: ScratchView; step: Step; index: number; fontScale: number; listRef: RefObject<HTMLDivElement | null> }) {
+  const pad = view.stack[view.stack.length - 1];
+  const subs = subpadsOf(pad);
+  const unanchored = subs.filter((s) => !s.anchor || !pad.script.some((g) => g.elements.includes(s.anchor)));
+  return (
+    <>
+      <header className="border-b border-edge px-5 pb-4 pt-4">
+        <div className="flex items-center gap-2">
+          <span className="eyebrow flex items-center gap-1.5 text-warn"><NotebookPen className="size-3.5" /> Roteiro do rascunho</span>
+          <button onClick={view.onBack} className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] text-faint transition-colors hover:bg-white/[0.05] hover:text-fg" title="Esc">
+            <ArrowLeft className="size-3.5" /> {view.stack.length > 1 ? "Rascunho anterior" : "Voltar à aula"}
+          </button>
+        </div>
+        <nav className="mt-2 flex flex-wrap items-center gap-1 font-mono text-[11px] text-faint">
+          <button onClick={view.onCloseAll} className="hover:text-fg">Etapa {String(index + 1).padStart(2, "0")}</button>
+          {view.stack.map((sp, i) => (
+            <span key={sp.id} className="flex min-w-0 items-center gap-1">
+              <ChevronRight className="size-3 shrink-0" />
+              {i < view.stack.length - 1 ? (
+                <button onClick={view.onBack} className="max-w-[12em] truncate hover:text-fg">rascunho {i + 1}</button>
+              ) : (
+                <span className="text-muted">{i ? "sub-rascunho" : "rascunho"}</span>
+              )}
+            </span>
+          ))}
+        </nav>
+        <h2 className="mt-1 text-[17px] font-medium leading-snug tracking-tight text-fg"><ScriptText text={pad.title} /></h2>
+        {pad.reason && (
+          <p className="mt-1.5 flex gap-1.5 text-[12.5px] leading-snug text-faint">
+            <Target className="mt-0.5 size-3.5 shrink-0" />
+            <span><ScriptText text={pad.reason} /></span>
+          </p>
+        )}
+      </header>
+      <div ref={listRef} className="relative min-h-0 flex-1 overflow-y-auto px-3 py-3" style={{ fontSize: `${fontScale}rem` }}>
+        {pad.script.length > 0 ? (
+          <SegmentList script={pad.script} active={view.segment} onClick={view.onSegmentClick} pads={subs} onOpenPad={view.onOpenSub} sub />
+        ) : (
+          <p className="rounded-lg border border-dashed border-edge-strong px-3 py-2 text-[0.84em] text-faint">Esta folha não tem fala própria: explique cada linha à medida que ela é escrita.</p>
+        )}
+        <div className="mt-4 space-y-2.5">
+          {unanchored.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {unanchored.map((s) => <PadChip key={s.id} pad={s} sub onOpen={() => view.onOpenSub(s)} />)}
+            </div>
+          )}
+          <Questions items={pad.studentQuestions} defaultOpen />
+          <p className="px-1 text-[11px] leading-relaxed text-faint">
+            → avança a fala da folha · Espaço pausa · Esc {view.stack.length > 1 ? "volta ao rascunho anterior" : `volta à etapa “${step.title}”`}
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
+
 /** Roteiro do professor: o que falar enquanto o quadro é construído, mais o apoio pedagógico. */
 export function ScriptPanel(p: Props) {
   const { step } = p;
@@ -67,7 +209,26 @@ export function ScriptPanel(p: Props) {
     }
   }, [p.activeSegment, step.id]);
 
+  const scratchListRef = useRef<HTMLDivElement>(null);
+  const scratchSeg = p.scratch?.segment ?? -1;
+  const scratchTop = p.scratch?.stack[p.scratch.stack.length - 1]?.id;
+  useEffect(() => {
+    const list = scratchListRef.current;
+    const el = list?.querySelector<HTMLElement>(`[data-seg="${scratchSeg}"]`);
+    if (!list || !el || list.scrollHeight <= list.clientHeight) return;
+    const top = el.offsetTop;
+    if (top < list.scrollTop || top + el.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTo({ top: Math.max(0, top - list.clientHeight * 0.2), behavior: "smooth" });
+  }, [scratchSeg, scratchTop]);
+
   const pads = step.scratchpads ?? [];
+  const unanchored = pads.filter((pad) => !pad.anchor || !step.script.some((g) => g.elements.includes(pad.anchor)));
+  if (p.scratch) {
+    return (
+      <aside className="flex min-h-0 flex-col bg-panel lg:h-full">
+        <ScratchScript view={p.scratch} step={step} index={p.index} fontScale={p.fontScale} listRef={scratchListRef} />
+      </aside>
+    );
+  }
   return (
     <aside className="flex min-h-0 flex-col bg-panel lg:h-full">
       <header className="border-b border-edge px-5 pb-4 pt-4">
@@ -89,11 +250,11 @@ export function ScriptPanel(p: Props) {
           <span>·</span>
           <span className={step.kind === "supplement" ? "text-warn" : ""}>{KIND_LABEL[step.kind]}</span>
         </div>
-        <h2 className="mt-1 text-[17px] font-medium leading-snug tracking-tight text-fg">{step.title}</h2>
+        <h2 className="mt-1 text-[17px] font-medium leading-snug tracking-tight text-fg"><ScriptText text={step.title} /></h2>
         {step.goal && (
           <p className="mt-1.5 flex gap-1.5 text-[12.5px] leading-snug text-faint">
             <Target className="mt-0.5 size-3.5 shrink-0" />
-            {step.goal}
+            <span><ScriptText text={step.goal} /></span>
           </p>
         )}
       </header>
@@ -102,25 +263,7 @@ export function ScriptPanel(p: Props) {
         {p.activeSegment < 0 && (
           <p className="mb-2 rounded-lg border border-dashed border-edge-strong px-3 py-2 text-[0.8em] text-faint">Modo manual — o quadro está em branco. Clique em “Próxima fala” (→) para escrever o primeiro trecho.</p>
         )}
-        <ol className="space-y-1">
-          {step.script.map((seg, i) => {
-            const state = i === p.activeSegment ? "active" : i < p.activeSegment ? "past" : "future";
-            return (
-              <li key={i} data-seg={i}>
-                <button
-                  onClick={() => p.onSegmentClick(i)}
-                  className={`relative w-full rounded-lg px-3.5 py-2.5 text-left leading-relaxed transition-all duration-200 ease-fluid ${
-                    state === "active" ? "bg-white/[0.06] text-fg" : state === "past" ? "text-faint hover:bg-white/[0.03]" : "text-muted hover:bg-white/[0.03]"
-                  }`}
-                  title="Ir para este trecho"
-                >
-                  <span className={`absolute inset-y-2 left-0 w-[2px] rounded-full transition-colors duration-200 ${state === "active" ? "bg-accent" : "bg-transparent"}`} />
-                  <ScriptText text={seg.text} />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        <SegmentList script={step.script} active={p.activeSegment} onClick={p.onSegmentClick} pads={pads} onOpenPad={(pad) => p.onScratch(pad as Scratchpad)} />
 
         <div className="mt-4 space-y-2.5">
           <p className="eyebrow px-1">Apoio pedagógico</p>
@@ -137,19 +280,9 @@ export function ScriptPanel(p: Props) {
             </Block>
           )}
 
-          {pads.length > 0 && (
+          {unanchored.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {pads.map((pad) => (
-                <button
-                  key={pad.id}
-                  onClick={() => p.onScratch(pad)}
-                  title={pad.reason}
-                  className="group inline-flex max-w-full items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-left text-[12px] text-muted transition-all duration-200 ease-fluid hover:-translate-y-px hover:border-edge-strong hover:text-fg"
-                >
-                  <NotebookPen className="size-3.5 shrink-0 text-warn" />
-                  <span className="truncate">Rascunho: <ScriptText text={pad.title} /></span>
-                </button>
-              ))}
+              {unanchored.map((pad) => <PadChip key={pad.id} pad={pad} onOpen={() => p.onScratch(pad)} />)}
             </div>
           )}
 
@@ -159,16 +292,7 @@ export function ScriptPanel(p: Props) {
             </Block>
           )}
 
-          {step.studentQuestions.length > 0 && (
-            <Block icon={<MessageCircleQuestion className="size-3.5 text-accent" />} title="Dúvidas prováveis do aluno" defaultOpen={false}>
-              {step.studentQuestions.map((q, i) => (
-                <div key={i}>
-                  <p className="font-medium text-fg"><ScriptText text={q.question} /></p>
-                  <p className="text-muted"><ScriptText text={q.answer} /></p>
-                </div>
-              ))}
-            </Block>
-          )}
+          <Questions items={step.studentQuestions} defaultOpen={false} />
 
           {p.sibling && p.index === p.total - 1 && (
             <button onClick={p.onSibling} className="flex w-full items-center gap-3 rounded-xl border border-accent/30 bg-accent/[0.06] px-3.5 py-3 text-left transition-all duration-200 ease-fluid hover:border-accent/50">

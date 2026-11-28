@@ -2,7 +2,8 @@
  * Aulas modelo (escritas à mão, sem uso da API), uma por disciplina.
  * Servem como demonstração e como referência de estilo para cada área.
  */
-import type { BoardEl, Ink, LeafEl, LessonContentInput, Scratchpad, Shape, Step } from "@qi/shared";
+import type { BoardEl, Ink, LeafEl, LessonContentInput, ScratchpadInput, Shape, Step } from "@qi/shared";
+import { pad, rect } from "./kit.ts";
 
 // ---------------------------------------------------------------------------
 // Atalhos de escrita
@@ -34,7 +35,7 @@ function step(
   goal: string,
   board: BoardEl[],
   script: [string, string[]][],
-  extra: { notes?: string; questions?: [string, string][]; scratch?: Scratchpad[]; newPage?: boolean } = {},
+  extra: { notes?: string; questions?: [string, string][]; scratch?: ScratchpadInput[]; newPage?: boolean } = {},
 ) {
   return {
     id, kind, title, goal, newPage: extra.newPage ?? false, board,
@@ -97,20 +98,88 @@ export const MATH_LESSON: LessonContentInput = {
       ["Com o sinal de mais: $6/2 = 3$. Com o de menos: $2/2 = 1$. As raízes são $1$ e $3$.", ["m2-r"]],
     ], {
       questions: [["E se o $\\Delta$ desse negativo?", "Não existiria raiz real: a parábola não tocaria o eixo $x$."]],
-      scratch: [{
-        id: "m2-r1",
-        title: "De onde vem a fórmula resolutiva?",
-        reason: "A fórmula é usada sem demonstração; ela sai de completar quadrados.",
+      scratch: [pad("m2-r1", "De onde vem a fórmula $x = \\dfrac{-b \\pm \\sqrt{\\Delta}}{2a}$?", "A fórmula resolutiva (Bhaskara) é usada sem demonstração; ela sai de completar quadrados.", {
+        anchor: "m2-d",
         elements: [
-          T("m2-r1-t", "Completando o quadrado em $ax^2 + bx + c = 0$:"),
+          T("m2-r1-q", "Queremos mostrar: se $ax^2 + bx + c = 0$ e $a \\neq 0$, então $x = \\dfrac{-b \\pm \\sqrt{\\Delta}}{2a}$."),
+          NOTE("m2-r1-i", "tip", "A ideia", "Uma equação do tipo $(\\text{algo})^2 = k$ resolve-se tirando a raiz. Vamos fazer aparecer um quadrado perfeito do lado esquerdo."),
+          DER("m2-r1-ex", [
+            ["x^2 - 4x + 3 = 0", "none", "a nossa equação"],
+            ["x^2 - 4x = -3", "implies", "passei o $3$ para a direita"],
+            ["x^2 - 4x + 4 = -3 + 4", "implies", "somei $4$ dos dois lados"],
+            ["(x - 2)^2 = 1", "implies", "$x^2 - 4x + 4$ é um quadrado perfeito", "intermediate"],
+            ["x - 2 = \\pm 1 \\;\\Rightarrow\\; x = 3 \\text{ ou } x = 1", "implies", "raiz dos dois lados", "intermediate"],
+          ]),
           DER("m2-r1-d", [
-            ["x^2 + \\frac{b}{a}x = -\\frac{c}{a}", "none", "dividi por $a$"],
-            ["x^2 + \\frac{b}{a}x + \\frac{b^2}{4a^2} = \\frac{b^2 - 4ac}{4a^2}", "implies", "somei $b^2/4a^2$ dos dois lados"],
-            ["\\left(x + \\frac{b}{2a}\\right)^2 = \\frac{\\Delta}{4a^2}", "implies", "trinômio quadrado perfeito", "intermediate"],
-            ["x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}", "implies", "raiz dos dois lados", "result"],
+            ["ax^2 + bx + c = 0", "none", "caso geral, $a \\neq 0$"],
+            ["x^2 + \\dfrac{b}{a}x = -\\dfrac{c}{a}", "implies", "dividi tudo por $a$ e isolei os termos com $x$"],
+            ["x^2 + 2\\cdot\\dfrac{b}{2a}\\,x + \\left(\\dfrac{b}{2a}\\right)^2 = \\left(\\dfrac{b}{2a}\\right)^2 - \\dfrac{c}{a}", "implies", "somei $\\left(\\frac{b}{2a}\\right)^2$ dos dois lados"],
+            ["\\left(x + \\dfrac{b}{2a}\\right)^2 = \\dfrac{b^2 - 4ac}{4a^2} = \\dfrac{\\Delta}{4a^2}", "implies", "produto notável à esquerda; denominador $4a^2$ à direita", "intermediate"],
+            ["x + \\dfrac{b}{2a} = \\pm\\dfrac{\\sqrt{\\Delta}}{2a}", "implies", "raiz dos dois lados (se $\\Delta \\geq 0$)"],
+            ["x = \\dfrac{-b \\pm \\sqrt{\\Delta}}{2a}", "implies", "subtraí $\\frac{b}{2a}$", "result"],
+          ]),
+          DER("m2-r1-c", [
+            ["a = 1,\\; b = -4,\\; c = 3:\\quad x = \\dfrac{4 \\pm \\sqrt{4}}{2} = \\dfrac{4 \\pm 2}{2}", "none", "conferindo", "data"],
+            ["x = 3 \\;\\text{ou}\\; x = 1 \\quad\\checkmark", "implies", "o mesmo que achamos completando o quadrado", "result"],
           ]),
         ],
-      }],
+        say: [
+          ["Muita gente decora essa fórmula sem nunca ver de onde ela vem. Vamos provar que ela é verdadeira — e você vai ver que ela é só um truque de álgebra feito uma vez por todas.", ["m2-r1-q"]],
+          ["A ideia central é esta: se eu tiver um quadrado igual a um número, $(\\text{algo})^2 = k$, eu resolvo tirando a raiz. Então o plano é transformar o lado esquerdo num quadrado perfeito.", ["m2-r1-i"]],
+          ["Antes do caso geral, faço com a nossa própria equação, para você ver o truque funcionando. Passo o $3$ para a direita. Agora somo $4$ dos dois lados — por que $4$? Porque $x^2 - 4x + 4$ é exatamente $(x - 2)^2$. Fica $(x-2)^2 = 1$, então $x - 2$ vale $1$ ou $-1$: $x = 3$ ou $x = 1$. São as mesmas raízes da aula, sem fórmula nenhuma!", ["m2-r1-ex"]],
+          ["Agora o mesmo roteiro com letras. Divido tudo por $a$ — posso, porque $a$ não é zero — e deixo os termos com $x$ à esquerda. O número que completa o quadrado é sempre a metade do coeficiente de $x$, ao quadrado: $\\left(\\frac{b}{2a}\\right)^2$. Somo esse número dos dois lados para não alterar a igualdade. À esquerda aparece o quadrado de $x + \\frac{b}{2a}$; à direita, colocando tudo sobre $4a^2$, aparece justamente $b^2 - 4ac$, o nosso $\\Delta$. Tiro a raiz dos dois lados — com o mais ou menos — e isolo o $x$. Pronto: chegamos à fórmula.", ["m2-r1-d"]],
+          ["E a prova dos nove: com $a = 1$, $b = -4$ e $c = 3$, a fórmula dá $3$ e $1$, exatamente o que achamos completando o quadrado à mão. A fórmula não é mágica — é o completamento de quadrado já resolvido para qualquer $a$, $b$ e $c$.", ["m2-r1-c"]],
+        ],
+        questions: [
+          ["Por que somar $\\left(\\frac{b}{2a}\\right)^2$ e não outro número?", "Porque $x^2 + 2px + p^2 = (x + p)^2$: com $2p = \\frac{b}{a}$, o termo que falta é $p^2 = \\left(\\frac{b}{2a}\\right)^2$. Somamos dos dois lados para manter a igualdade."],
+          ["E se $\\Delta$ for negativo?", "Então $\\left(x + \\frac{b}{2a}\\right)^2$ seria igual a um número negativo, e nenhum número real ao quadrado é negativo: não há raiz real."],
+          ["Por que $\\sqrt{4a^2}$ vira $2a$ se $a$ pode ser negativo?", "Na verdade $\\sqrt{4a^2} = 2|a|$. Mas, como já temos o $\\pm$ na frente, o sinal de $a$ não muda o conjunto das duas respostas."],
+        ],
+        subpads: [
+          pad("m2-r1a", "Por que $x^2 + 2px + p^2 = (x + p)^2$?", "O passo central usa o produto notável (quadrado da soma) sem prová-lo.", {
+            anchor: "m2-r1-d",
+            elements: [
+              DIAG("m2-r1a-f", [-0.7, 5.2], [-0.8, 5.0], [
+                rect([0, 0], [3, 3], "variable", "highlight", "$x^2$"),
+                rect([3, 0], [4.4, 3], "intermediate", "none", "$px$"),
+                rect([0, 3], [3, 4.4], "intermediate", "none", "$px$"),
+                rect([3, 3], [4.4, 4.4], "data", "none", "$p^2$"),
+                { kind: "label", at: [1.5, -0.35], text: "$x$", ink: "ink", size: "md", anchor: "below" },
+                { kind: "label", at: [3.7, -0.35], text: "$p$", ink: "ink", size: "md", anchor: "below" },
+                { kind: "label", at: [4.75, 1.5], text: "$x$", ink: "ink", size: "md", anchor: "right" },
+                { kind: "label", at: [4.75, 3.7], text: "$p$", ink: "ink", size: "md", anchor: "right" },
+              ], "sm", "quadrado de lado $x + p$"),
+              DER("m2-r1a-d", [
+                ["(x + p)^2 = (x + p)(x + p)", "none", "definição de quadrado"],
+                ["= x^2 + xp + px + p^2", "none", "distributiva: cada termo vezes cada termo"],
+                ["= x^2 + 2px + p^2", "none", "$xp = px$", "result"],
+              ]),
+              T("m2-r1a-c", "Conferindo com números: $x = 3$, $p = 2$ dá $(3+2)^2 = 25$ e $9 + 12 + 4 = 25$ ✓", "note", "intermediate"),
+            ],
+            say: [
+              ["Desenhe um quadrado de lado $x + p$. A área dele é $(x+p)^2$. Mas esse quadrado se divide em quatro pedaços: um quadrado $x$ por $x$, dois retângulos $p$ por $x$ e um quadradinho $p$ por $p$. Somando as áreas: $x^2 + 2px + p^2$.", ["m2-r1a-f"]],
+              ["A álgebra diz o mesmo: multiplicando $(x+p)$ por $(x+p)$ pela distributiva, aparecem $xp$ e $px$, que são iguais e somam $2px$.", ["m2-r1a-d"]],
+              ["E com números, para não restar dúvida: $5^2 = 25$ e $9 + 12 + 4$ também dá $25$. Por isso, quando vemos $x^2 + \\frac{b}{a}x$, sabemos que falta só o quadradinho $p^2$ para fechar o quadrado.", ["m2-r1a-c"]],
+            ],
+            questions: [["Por que não é só $x^2 + p^2$?", "Porque faltariam os dois retângulos $px$ da figura: o erro clássico \"$(x+p)^2 = x^2 + p^2$\" esquece a área $2px$. Teste: $(3+2)^2 = 25$, mas $9 + 4 = 13$."]],
+          }),
+          pad("m2-r1b", "Por que aparece o $\\pm$ ao tirar a raiz?", "Ao passar de $u^2 = k$ para $u = \\pm\\sqrt{k}$ a demonstração usa que há duas soluções.", {
+            anchor: "m2-r1-d",
+            elements: [
+              DER("m2-r1b-d", [
+                ["u^2 = 9", "none", "exemplo"],
+                ["3^2 = 9 \\quad\\text{e}\\quad (-3)^2 = 9", "implies", "dois números têm quadrado $9$", "intermediate"],
+                ["u = 3 \\;\\text{ou}\\; u = -3 \\;\\Leftrightarrow\\; u = \\pm\\sqrt{9}", "implies", "", "result"],
+              ]),
+              T("m2-r1b-t", "Em geral, $u^2 = k$ com $k \\geq 0$ tem as soluções $u = \\sqrt{k}$ e $u = -\\sqrt{k}$, porque $(-\\sqrt{k})^2 = k$. Se $k < 0$, não há solução real."),
+            ],
+            say: [
+              ["O símbolo $\\sqrt{9}$ vale só $3$, o número positivo. Mas a equação $u^2 = 9$ tem duas soluções: $3$ e $-3$, porque menos vezes menos dá mais.", ["m2-r1b-d"]],
+              ["É por isso que, na fórmula, aparece o $\\pm$: cada sinal dá uma raiz da equação do 2º grau. E se o lado direito fosse negativo — ou seja, $\\Delta < 0$ — nenhum número real elevado ao quadrado daria esse valor.", ["m2-r1b-t"]],
+            ],
+          }),
+        ],
+      })],
     }),
     step("m3", "solution", "O vértice da parábola", "Encontrar o ponto de mínimo da função.", [
       T("m3-s", "Vértice $V(x_v, y_v)$", "subtitle"),
@@ -271,16 +340,32 @@ export const GEOGRAPHY_LESSON: LessonContentInput = {
       ["Primeiro, quanto vale um centímetro do mapa: $250\\,000\\,\\text{cm}$. Como um quilômetro tem $100\\,000$ centímetros, isso dá $2{,}5\\,\\text{km}$.", ["g2-d"]],
       ["Essa mesma informação pode ser desenhada: é a escala gráfica, em que cada trecho de um centímetro corresponde a $2{,}5$ quilômetros.", ["g2-bar"]],
     ], {
-      scratch: [{
-        id: "g2-r1",
-        title: "Por que $1\\,\\text{km} = 100\\,000\\,\\text{cm}$?",
-        reason: "A conversão é usada diretamente.",
-        elements: [DER("g2-r1-d", [
-          ["1\\,\\text{km} = 1\\,000\\,\\text{m}", "none", ""],
-          ["1\\,\\text{m} = 100\\,\\text{cm}", "none", ""],
-          ["1\\,\\text{km} = 1\\,000 \\times 100\\,\\text{cm} = 100\\,000\\,\\text{cm}", "implies", "", "result"],
-        ])],
-      }],
+      scratch: [pad("g2-r1", "Por que $1\\,\\text{km} = 100\\,000\\,\\text{cm}$?", "A conversão de centímetros para quilômetros é usada diretamente, sem mostrar a cadeia de prefixos.", {
+        anchor: "g2-d",
+        elements: [
+          T("g2-r1-q", "Queremos mostrar: $1\\,\\text{km}$ cabe $100\\,000$ vezes o comprimento de $1\\,\\text{cm}$."),
+          TAB("g2-r1-t", ["prefixo", "significa", "em metros"], [
+            ["quilo (k)", "mil", "$1\\,\\text{km} = 1\\,000\\,\\text{m}$"],
+            ["centi (c)", "centésimo", "$1\\,\\text{cm} = 0{,}01\\,\\text{m}$"],
+          ], "os prefixos do Sistema Internacional"),
+          DER("g2-r1-d", [
+            ["1\\,\\text{m} = 100\\,\\text{cm}", "none", "cem centésimos formam um inteiro"],
+            ["1\\,\\text{km} = 1\\,000\\,\\text{m} = 1\\,000 \\times 100\\,\\text{cm}", "implies", "troquei cada metro por $100\\,\\text{cm}$"],
+            ["1\\,\\text{km} = 100\\,000\\,\\text{cm}", "equals", "", "result"],
+          ]),
+          T("g2-r1-c", "Conferindo: uma régua de $30\\,\\text{cm}$ precisa de pouco mais de $3$ réguas por metro ($100 \\div 30 \\approx 3{,}3$); num quilômetro, cerca de $3\\,300$ réguas — e $3\\,300 \\times 30 \\approx 100\\,000\\,\\text{cm}$ ✓", "note", "intermediate"),
+        ],
+        say: [
+          ["Essa conversão aparece em toda questão de escala, então vale entender de onde vem o número cem mil, em vez de decorar.", ["g2-r1-q"]],
+          ["Tudo está no nome das unidades. \"Quilo\" quer dizer mil: um quilômetro são mil metros. \"Centi\" quer dizer centésimo: um centímetro é a centésima parte do metro.", ["g2-r1-t"]],
+          ["Se um centímetro é um centésimo do metro, então um metro tem cem centímetros. Agora troco cada um dos mil metros do quilômetro por cem centímetros: mil vezes cem, cem mil centímetros.", ["g2-r1-d"]],
+          ["Para sentir o tamanho disso: uma régua escolar de trinta centímetros cabe pouco mais de três vezes num metro, e umas três mil e trezentas vezes num quilômetro. Três mil e trezentas réguas de trinta centímetros dão justamente uns cem mil centímetros.", ["g2-r1-c"]],
+        ],
+        questions: [
+          ["Existe um jeito rápido de converter cm em km?", "Sim: dividir por $100\\,000$ equivale a andar com a vírgula cinco casas para a esquerda. Ex.: $250\\,000\\,\\text{cm} = 2{,}5\\,\\text{km}$."],
+          ["E de km para cm?", "Multiplica-se por $100\\,000$ (vírgula cinco casas para a direita): $2\\,\\text{km} = 200\\,000\\,\\text{cm}$."],
+        ],
+      })],
     }),
     step("g3", "solution", "Calculando a distância real", "Aplicar a escala à distância medida.", [
       DER("g3-d", [
@@ -425,17 +510,31 @@ export const PORTUGUESE_LESSON: LessonContentInput = {
     ], [
       ["Na (a), \"ao colégio\": crase. Na (b), \"volto de Brasília\": sem crase. Na (c), a preposição exigida por \"referir-se a\" se funde ao \"a\" inicial de \"aquela\": àquela. Na (d), \"prazo\" é masculino: sem crase.", ["p4-l", "p4-r"]],
     ], {
-      scratch: [{
-        id: "p4-r1",
-        title: "Por que \"àquela\" leva crase?",
-        reason: "A fusão com o pronome demonstrativo é usada sem explicação.",
+      scratch: [pad("p4-r1", "Por que \"àquela\" leva crase?", "A fusão da preposição com o pronome demonstrativo é usada sem explicação.", {
+        anchor: "p4-l",
         elements: [
+          T("p4-r1-q", "Queremos mostrar: em \"refiro-me àquela aluna\" há dois \"a\" que se fundem — e não um artigo."),
           DER("p4-r1-d", [
-            ["\\text{referir-se } \\mathbf{a} \\text{ algo}", "none", "o verbo exige a preposição"],
-            ["\\mathbf{a} + \\text{aquela} = \\text{àquela}", "implies", "o \"a\" de \"aquela\" se funde à preposição", "result"],
+            ["\\text{refiro-me } \\mathbf{a} \\text{ algo}", "none", "quem se refere, se refere A alguma coisa: preposição"],
+            ["\\mathbf{a} + \\mathbf{a}\\text{quela}", "implies", "o pronome já começa com \"a\""],
+            ["\\mathbf{à}\\text{quela}", "implies", "duas vogais iguais se fundem: crase", "result"],
           ]),
+          TAB("p4-r1-t", ["troca", "frase", "prova"], [
+            ["aquela → aquele", "refiro-me àquele aluno", "a crase continua: não vem do artigo"],
+            ["refiro-me → vi", "vi aquela aluna", "sem preposição: sem crase"],
+          ], "teste: troque o verbo ou o gênero", 0),
+          NOTE("p4-r1-n", "remember", "Vale para", "aquele(s), aquela(s), aquilo — sempre que a palavra anterior exigir a preposição \"a\": àquele, àquilo."),
         ],
-      }],
+        say: [
+          ["Aqui não há artigo nenhum, e mesmo assim há crase. Vamos ver por quê.", ["p4-r1-q"]],
+          ["Primeiro, o verbo: quem se refere, se refere a alguma coisa — \"referir-se\" exige a preposição \"a\". Só que a palavra seguinte, \"aquela\", já começa com a letra \"a\". Juntam-se dois \"a\": o da preposição e o inicial do pronome. Essa fusão é a crase, marcada pelo acento grave.", ["p4-r1-d"]],
+          ["Para se convencer, faça dois testes. Troque por \"aquele\", masculino: a crase continua — \"àquele aluno\" —, o que prova que ela não depende de artigo feminino. Agora troque o verbo por \"vi\", que não pede preposição: \"vi aquela aluna\", sem acento. A crase só aparece quando a preposição existe.", ["p4-r1-t"]],
+          ["A regra vale para todos os demonstrativos que começam com \"a\": aquele, aquela, aquilo.", ["p4-r1-n"]],
+        ],
+        questions: [
+          ["Então \"àquele\" também tem crase, mesmo sendo masculino?", "Sim. Nesse caso a crase é a fusão da preposição com a vogal inicial do pronome, não com o artigo \"a\"; por isso o gênero não importa."],
+        ],
+      })],
     }),
   ],
 };

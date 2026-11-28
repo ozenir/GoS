@@ -1,4 +1,4 @@
-import type { BoardEl, LeafEl, LessonRecord, Step } from "@qi/shared";
+import { subpadsOf, type AnyScratchpad, type BoardEl, type LeafEl, type LessonRecord, type Step } from "@qi/shared";
 import { Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -18,7 +18,7 @@ function keyMath(board: BoardEl[]): string[] {
     switch (el.type) {
       case "row": el.columns.forEach((c) => c.elements.forEach(visit)); break;
       case "equation": out.push(el.latex.replace(/\\qimark\{[^}]*\}/g, "")); break;
-      case "derivation": out.push(el.lines.map((l) => `${l.connector !== "none" ? CONNECTOR[l.connector] + "\;" : ""}${l.latex}`).join("\\quad ")); break;
+      case "derivation": out.push(el.lines.map((l) => `${l.connector !== "none" ? CONNECTOR[l.connector] + "\\;" : ""}${l.latex}`).join("\\quad ")); break;
       case "result": if (el.latex) out.push(el.latex); break;
       case "matrix": out.push(`${el.prefix} \\begin{pmatrix} ${el.rows.map((r) => r.join(" & ")).join(" \\\\ ")} \\end{pmatrix}`); break;
     }
@@ -112,26 +112,33 @@ export function MaterialPage() {
 }
 
 function SolutionStep({ step, n }: { step: Step; n: number }) {
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const math = keyMath(step.board);
   return (
     <li className="print-avoid text-[13px] leading-relaxed">
       <p className="font-medium">Passo {n} — {step.title}</p>
       <p className="mt-0.5 text-[#3f3f46]"><ScriptText text={step.script.map((s) => s.text).join(" ")} /></p>
       {math.map((l, i) => <MathView key={i} latex={l} display className="my-1 overflow-x-auto text-[#18181b]" />)}
-      {(step.scratchpads ?? []).map((sp) => (
-        <div key={sp.id} className="mt-2 rounded-md border border-dashed border-[#d4d4d8] px-3 py-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#71717a]">Dedução auxiliar</p>
-          <p className="font-medium"><ScriptText text={sp.title} /></p>
-          <BoardContext.Provider value={{ format: "wide", imageUrl: null, contentRef, overlay }}>
-            <div ref={contentRef} className="qi-board relative mt-1 !bg-transparent text-[14px]" data-theme="whiteboard" data-math="classic">
-              {sp.elements.map((el) => <LeafElement key={el.id} el={el} />)}
-              <div ref={setOverlay} className="pointer-events-none absolute inset-0" />
-            </div>
-          </BoardContext.Provider>
-        </div>
-      ))}
+      {(step.scratchpads ?? []).map((sp) => <PadPrint key={sp.id} pad={sp} />)}
     </li>
+  );
+}
+
+/** Dedução auxiliar (rascunho) no material: folha, explicação e sub-rascunhos. */
+function PadPrint({ pad, nested = false }: { pad: AnyScratchpad; nested?: boolean }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
+  return (
+    <div className={`print-avoid mt-2 rounded-md border border-dashed border-[#d4d4d8] px-3 py-2 ${nested ? "ml-4" : ""}`}>
+      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#71717a]">{nested ? "Dedução auxiliar (complemento)" : "Dedução auxiliar"}</p>
+      <p className="font-medium"><ScriptText text={pad.title} /></p>
+      <BoardContext.Provider value={{ format: "wide", imageUrl: null, contentRef, overlay }}>
+        <div ref={contentRef} className="qi-board relative mt-1 !bg-transparent text-[14px]" data-theme="whiteboard" data-math="classic">
+          {pad.elements.map((el) => <LeafElement key={el.id} el={el} />)}
+          <div ref={setOverlay} className="pointer-events-none absolute inset-0" />
+        </div>
+      </BoardContext.Provider>
+      {pad.script.length > 0 && <p className="mt-1 text-[#3f3f46]"><ScriptText text={pad.script.map((s) => s.text).join(" ")} /></p>}
+      {subpadsOf(pad).map((sub) => <PadPrint key={sub.id} pad={sub} nested />)}
+    </div>
   );
 }

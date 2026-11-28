@@ -1,0 +1,33 @@
+/**
+ * Física · Ensino Médio 1º ano — aulas prontas do sistema, na ordem do
+ * currículo (conteúdos da BNCC, Ciências da Natureza e suas Tecnologias).
+ * São gravadas na pasta Física › 1º ano EM da biblioteca.
+ */
+import type { LessonContentInput } from "@qi/shared";
+import { F1_GRANDEZAS } from "./01-grandezas.ts";
+import { F1_MU } from "./02-movimento-uniforme.ts";
+import { F1_MUV } from "./03-muv.ts";
+import { F1_QUEDA } from "./04-queda-livre.ts";
+import { F1_OBLIQUO } from "./05-lancamento-obliquo.ts";
+import { F1_MCU } from "./06-mcu.ts";
+import { F1_NEWTON } from "./07-leis-de-newton.ts";
+import { F1_ATRITO } from "./08-atrito-plano-inclinado.ts";
+import { F1_TRABALHO } from "./09-trabalho-energia.ts";
+import { F1_ENERGIA } from "./10-conservacao-energia.ts";
+import { F1_MOMENTO } from "./11-quantidade-de-movimento.ts";
+import { F1_GRAVITACAO } from "./12-gravitacao.ts";
+
+export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
+  { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
+  { id: "fisica-em1-02-movimento-uniforme", content: F1_MU },
+  { id: "fisica-em1-03-muv", content: F1_MUV },
+  { id: "fisica-em1-04-queda-livre", content: F1_QUEDA },
+  { id: "fisica-em1-05-lancamento-obliquo", content: F1_OBLIQUO },
+  { id: "fisica-em1-06-movimento-circular", content: F1_MCU },
+  { id: "fisica-em1-07-leis-de-newton", content: F1_NEWTON },
+  { id: "fisica-em1-08-atrito-plano-inclinado", content: F1_ATRITO },
+  { id: "fisica-em1-09-trabalho-energia-potencia", content: F1_TRABALHO },
+  { id: "fisica-em1-10-conservacao-energia", content: F1_ENERGIA },
+  { id: "fisica-em1-11-quantidade-de-movimento", content: F1_MOMENTO },
+  { id: "fisica-em1-12-gravitacao-kepler", content: F1_GRAVITACAO },
+];

@@ -1,21 +1,24 @@
-import { LessonContent, validateLesson } from "@qi/shared";
+import { LessonContent, validateLesson, type Depth, type Grade, type LessonContentInput } from "@qi/shared";
 import { config } from "../config.ts";
 import { lessons } from "../store.ts";
 import { checkLatex } from "../pedagogy/latex.ts";
 import { COMBUSTION_LESSON } from "./combustion.ts";
 import { PENDULUM_LESSON } from "./pendulum.ts";
+import { FISICA_EM1 } from "./fisica-em1/index.ts";
 import { BIOLOGY_LESSON, ENGLISH_LESSON, GEOGRAPHY_LESSON, HISTORY_LESSON, MATH_LESSON, PORTUGUESE_LESSON } from "./disciplines.ts";
 
 /** Aulas modelo, uma por disciplina (ordem de exibição). */
-export const SAMPLES = [
-  { id: "modelo-matematica-funcao-quadratica", content: MATH_LESSON },
-  { id: "exemplo-pendulo-simples", content: PENDULUM_LESSON },
-  { id: "exemplo-combustao-metano", content: COMBUSTION_LESSON },
-  { id: "modelo-biologia-fotossintese", content: BIOLOGY_LESSON },
-  { id: "modelo-geografia-escala", content: GEOGRAPHY_LESSON },
-  { id: "modelo-historia-revolucao-industrial", content: HISTORY_LESSON },
-  { id: "modelo-portugues-crase", content: PORTUGUESE_LESSON },
-  { id: "modelo-ingles-present-perfect", content: ENGLISH_LESSON },
+export const SAMPLES: { id: string; grade: Grade; depth?: Depth; content: LessonContentInput }[] = [
+  { id: "modelo-matematica-funcao-quadratica", grade: "em1", content: MATH_LESSON },
+  { id: "exemplo-pendulo-simples", grade: "em2", content: PENDULUM_LESSON },
+  { id: "exemplo-combustao-metano", grade: "em1", content: COMBUSTION_LESSON },
+  { id: "modelo-biologia-fotossintese", grade: "fund2", content: BIOLOGY_LESSON },
+  { id: "modelo-geografia-escala", grade: "fund2", content: GEOGRAPHY_LESSON },
+  { id: "modelo-historia-revolucao-industrial", grade: "fund2", content: HISTORY_LESSON },
+  { id: "modelo-portugues-crase", grade: "fund2", content: PORTUGUESE_LESSON },
+  { id: "modelo-ingles-present-perfect", grade: "fund2", content: ENGLISH_LESSON },
+  // Física · 1º ano do Ensino Médio (aulas completas do sistema)
+  ...FISICA_EM1.map((l) => ({ ...l, grade: "em1" as const, depth: "basic" as const })),
 ];
 
 /** Registra (ou atualiza) as aulas de exemplo, preservando as anotações do professor. */
@@ -25,8 +28,8 @@ export function seedSamples() {
     const problems = validateLesson(content, checkLatex);
     if (problems.length) console.warn(`[samples] ${s.id}:`, problems);
     if (!lessons.get(s.id)) {
-      lessons.create({ id: s.id, subject: content.plan.subject, level: content.plan.level, depth: "intermediate", teacherNotes: "", hasImage: false, sample: true, quality: config.ai.defaultQuality });
+      lessons.create({ id: s.id, subject: content.plan.subject, level: content.plan.level, grade: s.grade, depth: s.depth ?? "intermediate", teacherNotes: "", hasImage: false, sample: true, quality: config.ai.defaultQuality });
     }
-    lessons.update(s.id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject, level: content.plan.level });
+    lessons.update(s.id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject, level: content.plan.level, grade: s.grade });
   }
 }

@@ -12,6 +12,7 @@
  */
 import fs from "node:fs";
 import {
+  inferGrade,
   Analysis,
   LessonContent,
   SupplementContent,
@@ -149,6 +150,7 @@ export async function analyze(id: string, corrections: string, emit: Emit, signa
       topic: data.topic,
       title: lesson.title || data.topic,
       level: lesson.level || data.suggestedLevel,
+      grade: lesson.grade || inferGrade(data.suggestedLevel) || inferGrade(lesson.level),
     });
 
   const cached = opts.force ? null : cacheGet<Analysis>("analise", key);

@@ -1,4 +1,4 @@
-import { ASSIST_LABELS, type AssistAction, type LessonRecord, type Scratchpad } from "@qi/shared";
+import { ASSIST_LABELS, type AnyScratchpad, type AssistAction, type LessonRecord, type Scratchpad } from "@qi/shared";
 import { ArrowLeft, FileDown, ListChecks, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Settings2, Shuffle, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
@@ -13,7 +13,7 @@ import { usePref } from "../lib/storage";
 import { ControlBar, type AdvanceMode } from "../present/ControlBar";
 import { AssistMenu } from "../present/menus";
 import { ScriptPanel, type SaveState } from "../present/ScriptPanel";
-import { ScratchPaper } from "../present/ScratchPaper";
+import { ScratchPaper, type ScratchControls, type ScratchState } from "../present/ScratchPaper";
 import { SettingsDrawer } from "../present/SettingsDrawer";
 import { SiblingModal } from "../present/SiblingModal";
 import { colorVars, usePresentPrefs } from "../lib/prefs";
@@ -252,11 +252,27 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
   };
 
   // Rascunho, problema irmão, configurações
-  const [scratch, setScratch] = useState<Scratchpad | null>(null);
+  // Pilha de folhas de rascunho abertas (rascunho → sub-rascunho).
+  const [scratch, setScratchState] = useState<{ stack: AnyScratchpad[]; entry: "play" | "revealed" } | null>(null);
+  const [scratchUi, setScratchUi] = useState<ScratchState>({ segment: 0, playing: false, ended: false });
+  const scratchControls = useRef<ScratchControls | null>(null);
+  const openScratch = useCallback((pad: Scratchpad) => {
+    tlRef.current?.pause(); // o quadro espera enquanto o rascunho é explicado
+    setScratchUi({ segment: 0, playing: false, ended: false });
+    setScratchState({ stack: [pad], entry: "play" });
+  }, []);
+  const openSub = useCallback((pad: AnyScratchpad) => {
+    setScratchUi({ segment: 0, playing: false, ended: false });
+    setScratchState((cur) => (cur ? { stack: [...cur.stack, pad], entry: "play" } : cur));
+  }, []);
+  const scratchBack = useCallback(() => {
+    setScratchState((cur) => (!cur || cur.stack.length <= 1 ? null : { stack: cur.stack.slice(0, -1), entry: "revealed" }));
+  }, []);
+  const closeScratch = useCallback(() => setScratchState(null), []);
   const [siblingOpen, setSiblingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   overlayOpenRef.current = Boolean(scratch || siblingOpen || settingsOpen || jobAction);
-  useEffect(() => setScratch(null), [index]);
+  useEffect(() => setScratchState(null), [index]);
 
   // Anotações privadas (salvas somente no arquivo JSON da aula)
   const [annotations, setAnnotations] = useState<Record<string, string>>(lesson.annotations ?? {});
@@ -379,7 +395,24 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
               />
             )}
           </Stage>
-          {scratch && <ScratchPaper pad={scratch} onClose={() => setScratch(null)} fontSize={22} font={prefs.font} math={prefs.math} colorStyle={colorStyle} />}
+          {scratch && (
+            <ScratchPaper
+              key={scratch.stack.map((p) => p.id).join("/")}
+              stack={scratch.stack}
+              entry={scratch.entry}
+              advance={advance}
+              rate={rate}
+              onBack={scratchBack}
+              onCloseAll={closeScratch}
+              onOpenSub={openSub}
+              onState={setScratchUi}
+              controlsRef={scratchControls}
+              fontSize={22}
+              font={prefs.font}
+              math={prefs.math}
+              colorStyle={colorStyle}
+            />
+          )}
         </main>
         {prefs.showScript && (
           <div className="w-full shrink-0 border-t border-edge lg:h-auto lg:w-[400px] lg:border-l lg:border-t-0 xl:w-[440px]">
@@ -392,7 +425,19 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
               fontScale={fontScale}
               onFontScale={setFontScale}
               mistakes={mistakes}
-              onScratch={setScratch}
+              onScratch={openScratch}
+              scratch={
+                scratch
+                  ? {
+                      stack: scratch.stack,
+                      segment: scratchUi.segment,
+                      onSegmentClick: (i) => scratchControls.current?.seekSegment(i),
+                      onOpenSub: openSub,
+                      onBack: scratchBack,
+                      onCloseAll: closeScratch,
+                    }
+                  : null
+              }
               sibling={hasSibling}
               onSibling={() => setSiblingOpen(true)}
               annotation={annotations[step.id] ?? ""}
@@ -444,7 +489,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
       </Modal>
       <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} prefs={prefs} onChange={setPrefs} />
       {hasSibling && (
-        <SiblingModal open={siblingOpen} onClose={() => setSiblingOpen(false)} problem={sibling} subject={content.plan.subject} depth={lesson.depth} quality={lesson.quality} aiReady={aiReady} />
+        <SiblingModal open={siblingOpen} onClose={() => setSiblingOpen(false)} problem={sibling} subject={content.plan.subject} grade={lesson.grade} depth={lesson.depth} quality={lesson.quality} aiReady={aiReady} />
       )}
     </div>
   );

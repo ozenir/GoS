@@ -3,6 +3,7 @@
  * Serve como demonstração do motor visual e como referência de estilo.
  */
 import type { LessonContentInput } from "@qi/shared";
+import { ang, arc, DER, DIAG, GRAPH, lbl, pad, pt, sg, T, TAB } from "./kit.ts";
 
 export const PENDULUM_LESSON: LessonContentInput = {
   plan: {
@@ -302,25 +303,60 @@ export const PENDULUM_LESSON: LessonContentInput = {
         { question: "Por que precisa ser em radianos?", answer: "Porque a fórmula do arco, x = ℓθ, só vale com θ em radianos — é justamente assim que o radiano é definido." },
       ],
       scratchpads: [
-        {
-          id: "s4-r1",
-          title: "Por que derivar duas vezes dá $a = \\ell\\,\\ddot\\theta$?",
-          reason: "A etapa usa a regra da derivada de uma constante vezes uma função sem demonstrá-la.",
+        pad("s4-r1", "Por que derivar duas vezes dá $a = \\ell\\,\\ddot\\theta$?", "A etapa usa, sem demonstrar, que a derivada de (constante × função) é a constante × a derivada.", {
+          anchor: "s4-der",
           elements: [
-            { id: "s4-r1-t", type: "text", variant: "body", content: "Se $\\ell$ não muda com o tempo:", ink: "ink", align: "left" },
-            {
-              id: "s4-r1-d",
-              type: "derivation",
-              layout: "vertical",
-              size: "md",
-              lines: [
-                { latex: "v = \\lim_{\\Delta t\\to 0}\\frac{\\Delta x}{\\Delta t} = \\lim_{\\Delta t\\to 0}\\frac{\\ell\\,\\Delta\\theta}{\\Delta t}", ink: "ink", connector: "none", annotation: "definição de velocidade" },
-                { latex: "v = \\ell\\lim_{\\Delta t\\to 0}\\frac{\\Delta\\theta}{\\Delta t} = \\ell\\,\\dot\\theta", ink: "intermediate", connector: "equals", annotation: "a constante sai do limite" },
-                { latex: "a = \\frac{dv}{dt} = \\ell\\,\\ddot\\theta", ink: "result", connector: "implies", annotation: "mesmo argumento, aplicado a $v$" },
-              ],
-            },
+            T("s4-r1-q", "Queremos mostrar: se $x = \\ell\\,\\theta$ e $\\ell$ é constante, então $v = \\ell\\,\\dot\\theta$ e $a = \\ell\\,\\ddot\\theta$."),
+            TAB("s4-r1-t", ["$t$ (s)", "$\\theta$ (rad)", "$x = 2\\theta$ (m)"], [
+              ["$0{,}0$", "$0{,}10$", "$0{,}20$"],
+              ["$0{,}1$", "$0{,}13$", "$0{,}26$"],
+              ["$0{,}2$", "$0{,}15$", "$0{,}30$"],
+            ], "exemplo com $\\ell = 2\\,\\text{m}$"),
+            T("s4-r1-o", "Em cada intervalo, $\\Delta x = 2\\,\\Delta\\theta$: o arco varia sempre $\\ell$ vezes mais que o ângulo.", "note", "intermediate"),
+            DER("s4-r1-d", [
+              ["v = \\lim_{\\Delta t\\to 0}\\frac{\\Delta x}{\\Delta t}", "none", "definição de velocidade instantânea"],
+              ["v = \\lim_{\\Delta t\\to 0}\\frac{\\ell\\,\\Delta\\theta}{\\Delta t}", "equals", "$\\Delta x = \\ell\\theta_2 - \\ell\\theta_1 = \\ell\\,\\Delta\\theta$"],
+              ["v = \\ell\\,\\lim_{\\Delta t\\to 0}\\frac{\\Delta\\theta}{\\Delta t} = \\ell\\,\\dot\\theta", "equals", "$\\ell$ não depende de $\\Delta t$: sai do limite", "intermediate"],
+              ["a = \\lim_{\\Delta t\\to 0}\\frac{\\Delta v}{\\Delta t} = \\ell\\,\\lim_{\\Delta t\\to 0}\\frac{\\Delta\\dot\\theta}{\\Delta t} = \\ell\\,\\ddot\\theta", "implies", "o mesmo argumento, aplicado a $v = \\ell\\dot\\theta$", "result"],
+            ]),
           ],
-        },
+          say: [
+            ["Vamos justificar a passagem de $x = \\ell\\theta$ para a aceleração. A afirmação é simples: se o arco é sempre $\\ell$ vezes o ângulo, então ele também muda $\\ell$ vezes mais depressa — e a mudança da mudança também.", ["s4-r1-q"]],
+            ["Primeiro com números, para você acreditar. Com um fio de $2\\,\\text{m}$, o ângulo vai de $0{,}10$ para $0{,}13$ radiano em um décimo de segundo, e o arco vai de $0{,}20$ para $0{,}26$ metro.", ["s4-r1-t"]],
+            ["Repare: o ângulo aumentou $0{,}03$, o arco aumentou $0{,}06$ — o dobro. E no intervalo seguinte, $0{,}02$ contra $0{,}04$: de novo o dobro. Isso acontece sempre, porque $\\ell$ é o mesmo nos dois instantes.", ["s4-r1-o"]],
+            ["Agora a prova. A velocidade é o limite de $\\Delta x$ sobre $\\Delta t$ quando o intervalo fica pequeno. Como $\\Delta x = \\ell\\,\\Delta\\theta$, o $\\ell$ aparece multiplicando. E como $\\ell$ não depende do intervalo de tempo, ele pode sair do limite: o que sobra é a taxa de variação do ângulo, $\\dot\\theta$. A aceleração é o mesmo raciocínio aplicado à velocidade, que já é $\\ell$ vezes $\\dot\\theta$: sai $a = \\ell\\,\\ddot\\theta$.", ["s4-r1-d"]],
+          ],
+          questions: [
+            ["E se o fio esticasse durante o movimento?", "Aí $\\ell$ dependeria do tempo e não poderia sair do limite; a aceleração teria termos extras. Por isso a hipótese de fio inextensível é importante."],
+            ["O que significam os pontinhos em $\\dot\\theta$ e $\\ddot\\theta$?", "São a notação de Newton para derivadas em relação ao tempo: um ponto é a taxa de variação ($d\\theta/dt$), dois pontos é a taxa de variação da taxa ($d^2\\theta/dt^2$)."],
+          ],
+          subpads: [
+            pad("s4-r1a", "O que é a taxa instantânea $\\dot\\theta$?", "A demonstração usa o limite de $\\Delta\\theta/\\Delta t$ sem explicar o que ele representa.", {
+              anchor: "s4-r1-d",
+              elements: [
+                GRAPH("s4-r1a-g", {
+                  caption: "$\\theta(t)$ e retas secantes cada vez mais curtas",
+                  x: [0, 1.6], y: [-0.25, 0.25], xLabel: "$t$", yLabel: "$\\theta$", aspect: "wide", width: "md",
+                  fns: [{ expr: "0.2*cos(3*x)", ink: "variable", domain: [0, 1.6] }],
+                  pts: [{ x: 0.3, y: 0.1243, label: "$t$", ink: "ink" }, { x: 0.7, y: -0.101, label: "", ink: "gray" }, { x: 0.45, y: 0.0438, label: "", ink: "gray" }],
+                  segs: [
+                    { from: [0.3, 0.1243], to: [0.7, -0.101], ink: "gray", dashed: true },
+                    { from: [0.3, 0.1243], to: [0.45, 0.0438], ink: "intermediate" },
+                    { from: [0.15, 0.1948], to: [0.5, 0.0303], ink: "result", label: "tangente" },
+                  ],
+                }),
+                DER("s4-r1a-d", [
+                  ["\\frac{\\Delta\\theta}{\\Delta t}", "none", "taxa média: inclinação da secante"],
+                  ["\\dot\\theta = \\lim_{\\Delta t\\to 0}\\frac{\\Delta\\theta}{\\Delta t}", "implies", "intervalo cada vez menor: inclinação da tangente", "result"],
+                ]),
+              ],
+              say: [
+                ["No gráfico do ângulo pelo tempo, $\\Delta\\theta/\\Delta t$ é a inclinação de uma reta que liga dois pontos da curva — a secante tracejada. Se aproximo o segundo ponto do primeiro, a secante gira e encosta na curva.", ["s4-r1a-g"]],
+                ["No limite, a secante vira a reta tangente, e a sua inclinação é a taxa instantânea, $\\dot\\theta$: quantos radianos por segundo o ângulo está variando exatamente naquele instante. É a mesma ideia do velocímetro do carro.", ["s4-r1a-d"]],
+              ],
+            }),
+          ],
+        }),
       ],
     },
     {
@@ -397,31 +433,61 @@ export const PENDULUM_LESSON: LessonContentInput = {
       teacherNotes: "Quem já viu séries de Taylor pode ver sin θ = θ − θ³/6 + ..., o que mostra que o erro relativo é cerca de θ²/6.",
       studentQuestions: [{ question: "E se o ângulo for grande?", answer: "Aí o movimento ainda é periódico, mas não é mais um MHS, e o período aumenta um pouco com a amplitude." }],
       scratchpads: [
-        {
-          id: "s5-r1",
-          title: "De onde vem $\\sin\\theta \\approx \\theta$?",
-          reason: "A aproximação é usada a partir de números e do gráfico, sem a justificativa geométrica.",
+        pad("s5-r1", "Por que $\\sin\\theta \\approx \\theta$ para $\\theta$ pequeno?", "A aproximação é mostrada só com números e com o gráfico; falta a prova geométrica de que $\\sin\\theta/\\theta \\to 1$.", {
+          anchor: "s5-eq",
           elements: [
-            {
-              id: "s5-r1-f",
-              type: "diagram",
-              caption: "círculo de raio 1",
-              xRange: [-0.3, 1.5],
-              yRange: [-0.3, 1.1],
-              width: "md",
-              shapes: [
-                { kind: "arc", center: [0, 0], radius: 1, startDeg: 0, endDeg: 50, ink: "gray", dashed: false, arrow: "none", label: "" },
-                { kind: "segment", from: [0, 0], to: [0.643, 0.766], ink: "ink", dashed: false, arrow: "none", label: "", weight: "normal" },
-                { kind: "segment", from: [0, 0], to: [1.2, 0], ink: "ink", dashed: false, arrow: "none", label: "", weight: "normal" },
-                { kind: "segment", from: [0.643, 0], to: [0.643, 0.766], ink: "data", dashed: false, arrow: "none", label: "$\\sin\\theta$", weight: "bold" },
-                { kind: "arc", center: [0, 0], radius: 1, startDeg: 0, endDeg: 50, ink: "variable", dashed: false, arrow: "none", label: "$\\theta$" },
-                { kind: "angle", vertex: [0, 0], from: [1, 0], to: [0.643, 0.766], radius: 0.22, label: "", ink: "ink", arrow: false, right: false },
-              ],
-            },
-            { id: "s5-r1-t", type: "text", variant: "body", content: "O arco mede $\\theta$ e a altura mede $\\sin\\theta$. Quando $\\theta \\to 0$, o arco quase não se curva e as duas medidas se igualam:", ink: "ink", align: "left" },
-            { id: "s5-r1-e", type: "equation", latex: "\\lim_{\\theta\\to 0}\\frac{\\sin\\theta}{\\theta} = 1", ink: "result", size: "md", align: "left", label: "", marks: [] },
+            T("s5-r1-q", "Queremos mostrar: $\\dfrac{\\sin\\theta}{\\theta} \\to 1$ quando $\\theta \\to 0$, com $\\theta$ em radianos."),
+            DIAG("s5-r1-f", [-0.2, 1.55], [-0.25, 1.35], [
+              arc([0, 0], 1, 0, 90, "gray"),
+              sg([0, 0], [1.25, 0]),
+              sg([0, 0], [1, 1.192]),
+              sg([0.643, 0], [0.643, 0.766], "data", "none", "$\\sin\\theta$", false, "bold"),
+              sg([1, 0], [1, 1.192], "result", "none", "$\\tan\\theta$", false, "bold"),
+              arc([0, 0], 1, 0, 50, "variable", "none", "$\\theta$"),
+              ang([0, 0], [1, 0], [0.643, 0.766], 0.2),
+              pt([0.643, 0.766], "ink", "$P$"),
+              lbl([-0.05, -0.05], "$O$", "ink", "below", "sm"),
+              lbl([1, -0.05], "$A$", "ink", "below", "sm"),
+            ], "md", "círculo de raio $1$"),
+            T("s5-r1-a", "Três regiões encaixadas, de áreas crescentes: triângulo $OAP$ ⊂ setor $OAP$ ⊂ triângulo $OAT$."),
+            DER("s5-r1-d", [
+              ["\\frac{\\sin\\theta}{2} < \\frac{\\theta}{2} < \\frac{\\tan\\theta}{2}", "none", "áreas: base $1$ × altura ÷ 2; setor = $\\theta/2$"],
+              ["\\sin\\theta < \\theta < \\frac{\\sin\\theta}{\\cos\\theta}", "implies", "multipliquei por $2$; $\\tan\\theta = \\sin\\theta/\\cos\\theta$"],
+              ["1 < \\frac{\\theta}{\\sin\\theta} < \\frac{1}{\\cos\\theta}", "implies", "dividi por $\\sin\\theta > 0$"],
+              ["\\cos\\theta < \\frac{\\sin\\theta}{\\theta} < 1", "implies", "inverti (as desigualdades se invertem)", "intermediate"],
+              ["\\theta \\to 0:\\;\\; \\cos\\theta \\to 1 \\;\\Rightarrow\\; \\frac{\\sin\\theta}{\\theta} \\to 1", "therefore", "espremido entre $\\cos\\theta$ e $1$", "result"],
+            ]),
+            T("s5-r1-c", "Conferindo com $\\theta = 0{,}1$: $\\cos 0{,}1 = 0{,}995 < \\dfrac{0{,}0998}{0{,}1} = 0{,}998 < 1$ ✓", "note", "intermediate"),
           ],
-        },
+          say: [
+            ["A tabela e o gráfico sugerem que o seno de um ângulo pequeno é quase o próprio ângulo. Mas sugerir não é provar. Vamos mostrar que a razão $\\sin\\theta/\\theta$ vai exatamente para $1$.", ["s5-r1-q"]],
+            ["Num círculo de raio $1$, marco o ângulo $\\theta$. Aparecem três medidas: a altura do ponto $P$, que é $\\sin\\theta$; o arco de $A$ até $P$, que mede $\\theta$ — porque em radianos o arco é raio vezes ângulo e o raio é $1$; e o segmento tangente em $A$, que mede $\\tan\\theta$.", ["s5-r1-f"]],
+            ["Agora olhe as áreas. O triângulo $OAP$ cabe dentro do setor circular, que cabe dentro do triângulo maior $OAT$. Então as áreas estão em ordem crescente.", ["s5-r1-a"]],
+            ["O triângulo pequeno tem base $1$ e altura $\\sin\\theta$: área $\\sin\\theta/2$. O setor tem área $\\theta/2$. O triângulo grande, base $1$ e altura $\\tan\\theta$. Multiplico tudo por $2$ e divido por $\\sin\\theta$, que é positivo, então as desigualdades se mantêm. Invertendo as frações, elas trocam de sentido, e fica: $\\cos\\theta < \\sin\\theta/\\theta < 1$. Quando $\\theta$ vai a zero, o cosseno vai a $1$, e a razão fica espremida entre duas coisas que valem $1$. Não tem para onde fugir: ela também vai a $1$.", ["s5-r1-d"]],
+            ["E os números confirmam: para $0{,}1$ radiano, a razão vale $0{,}998$, entre $0{,}995$ e $1$. Por isso, para ângulos pequenos, podemos trocar $\\sin\\theta$ por $\\theta$ com erro muito pequeno.", ["s5-r1-c"]],
+          ],
+          questions: [
+            ["Por que precisa ser em radianos?", "Porque a área do setor só vale $\\theta/2$ (e o arco só vale $\\theta$) com o ângulo em radianos. Em graus, $\\sin 5^\\circ = 0{,}087$, muito diferente de $5$."],
+            ["Até que ângulo a aproximação é boa?", "O erro relativo é cerca de $\\theta^2/6$: abaixo de $1\\%$ até uns $0{,}24\\,\\text{rad}$ ($\\approx 14^\\circ$)."],
+          ],
+          subpads: [
+            pad("s5-r1b", "Por que a área do setor é $\\dfrac{\\theta}{2}$?", "A demonstração usa a área do setor circular sem dedução.", {
+              anchor: "s5-r1-d",
+              elements: [
+                DER("s5-r1b-d", [
+                  ["\\text{volta completa: } 2\\pi \\text{ rad} \\;\\leftrightarrow\\; \\text{área } \\pi r^2 = \\pi", "none", "círculo de raio $1$"],
+                  ["\\text{setor de ângulo } \\theta: \\; \\frac{\\theta}{2\\pi}\\cdot\\pi", "implies", "a área é proporcional ao ângulo"],
+                  ["A_{\\text{setor}} = \\frac{\\theta}{2}", "equals", "", "result"],
+                ]),
+                T("s5-r1b-c", "Conferindo: meia volta, $\\theta = \\pi$, dá $\\pi/2$ — metade da área do círculo ✓", "note", "intermediate"),
+              ],
+              say: [
+                ["O círculo inteiro de raio $1$ tem área $\\pi$ e corresponde a uma volta, $2\\pi$ radianos. Um setor é uma fatia de pizza: se o ângulo é uma fração da volta, a área é a mesma fração da pizza. Então a área é $\\theta/(2\\pi)$ vezes $\\pi$, ou seja, $\\theta/2$.", ["s5-r1b-d"]],
+                ["Teste rápido: meia volta é $\\pi$ radianos, e a fórmula dá $\\pi/2$, metade do círculo. Faz sentido.", ["s5-r1b-c"]],
+              ],
+            }),
+          ],
+        }),
       ],
     },
     {

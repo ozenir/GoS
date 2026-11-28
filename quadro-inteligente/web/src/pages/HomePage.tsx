@@ -1,13 +1,13 @@
-import { DEPTH_LABELS, type Depth, type LessonSummary, type Quality } from "@qi/shared";
+import { DEPTH_LABELS, GRADES, GRADE_LABELS, SUBJECTS as SUBJECT_LIST, SUBJECT_COLOR, isGrade, type Depth, type Grade, type LessonSummary, type Quality } from "@qi/shared";
 import { ArrowRight, Camera, ImagePlus, RotateCcw, RotateCw, ScanSearch, Trash2, Type, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { formatCost } from "../components/JobProgress";
 import { Button, Field, inputCls, Modal, Segmented } from "../components/ui";
 import { api, type Created, type Duplicate, type Health } from "../lib/api";
 import { usePref } from "../lib/storage";
 
-const SUBJECTS = ["", "Matemática", "Física", "Química", "Biologia", "Geografia", "História", "Língua Portuguesa", "Inglês"];
+const SUBJECTS = ["", ...SUBJECT_LIST];
 const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 const MAX_MB = 15;
 
@@ -18,11 +18,7 @@ const QUALITY_INFO: Record<Quality, { label: string; hint: string; cost: string 
   maximum: { label: "Completo", hint: "máximo cuidado em todas as fases", cost: "≈ US$ 0,50" },
 };
 
-const SUBJECT_ORDER = ["Matemática", "Física", "Química", "Biologia", "Geografia", "História", "Língua Portuguesa", "Inglês"];
-const SUBJECT_COLOR: Record<string, string> = {
-  "Matemática": "#2457C5", "Física": "#0E8A7A", "Química": "#C2582B", "Biologia": "#2E8B57",
-  "Geografia": "#7B4FC9", "História": "#A86300", "Língua Portuguesa": "#BE3434", "Inglês": "#284A92",
-};
+const SUBJECT_ORDER: readonly string[] = SUBJECT_LIST;
 
 /** Reduz fotos grandes no próprio navegador antes do envio (respeita a orientação EXIF). */
 async function prepareImage(file: File): Promise<Blob> {
@@ -50,7 +46,21 @@ export function HomePage() {
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = usePref("newLesson", { subject: "", depth: "intermediate" as Depth, quality: "balanced" as Quality });
+  const [form, setForm] = usePref("newLesson", { subject: "", grade: "" as Grade, depth: "intermediate" as Depth, quality: "balanced" as Quality });
+  // "Nova aula" a partir de uma pasta da biblioteca: já vem com disciplina e série.
+  const [params] = useSearchParams();
+  useEffect(() => {
+    const subject = params.get("disciplina");
+    const grade = params.get("serie");
+    if (subject === null && grade === null) return;
+    setForm((f) => ({
+      ...f,
+      subject: subject && SUBJECTS.includes(subject) ? subject : f.subject,
+      grade: grade && isGrade(grade) ? grade : f.grade,
+      depth: grade && grade.startsWith("em") ? "basic" : f.depth,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [notes, setNotes] = useState("");
   const [health, setHealth] = useState<Health | null>(null);
   const [recent, setRecent] = useState<LessonSummary[]>([]);
@@ -92,7 +102,7 @@ export function HomePage() {
     setBusy(true);
     setError(null);
     try {
-      const common = { subject: form.subject, depth: form.depth, quality: form.quality, teacherNotes: notes.trim() };
+      const common = { subject: form.subject, grade: (form.grade ?? "") as Grade, depth: form.depth, quality: form.quality, teacherNotes: notes.trim() };
       const created =
         mode === "photo"
           ? await api.create({ ...common, image: await prepareImage(file!), level: "", rotate })
@@ -113,7 +123,8 @@ export function HomePage() {
     .filter((l) => l.sample)
     .sort((a, b) => SUBJECT_ORDER.indexOf(a.subject) - SUBJECT_ORDER.indexOf(b.subject));
   const [filter, setFilter] = useState("Todas");
-  const shownSamples = samples.filter((l) => filter === "Todas" || l.subject === filter);
+  // Em "Todas", uma aula modelo por disciplina; ao filtrar, todas as da disciplina.
+  const shownSamples = filter === "Todas" ? samples.filter((l, i) => samples.findIndex((o) => o.subject === l.subject) === i) : samples.filter((l) => l.subject === filter);
   const mine = recent.filter((l) => !l.sample).slice(0, 5);
 
   return (
@@ -224,15 +235,25 @@ export function HomePage() {
                 </div>
               </div>
 
-              <Field label="Disciplina">
-                <select className={inputCls} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}>
-                  {SUBJECTS.map((s) => (
-                    <option key={s} value={s} className="bg-raised">
-                      {s || "Detectar automaticamente"}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Disciplina">
+                  <select className={inputCls} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}>
+                    {SUBJECTS.map((s) => (
+                      <option key={s} value={s} className="bg-raised">
+                        {s || "Detectar automaticamente"}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Série (pasta)">
+                  <select className={inputCls} value={form.grade ?? ""} onChange={(e) => setForm({ ...form, grade: e.target.value as Grade })}>
+                    <option value="" className="bg-raised">Detectar automaticamente</option>
+                    {GRADES.map((g) => (
+                      <option key={g} value={g} className="bg-raised">{GRADE_LABELS[g].short}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
 
               <div>
                 <span className="mb-1.5 block text-[12.5px] font-medium text-muted">Modo de preparo</span>

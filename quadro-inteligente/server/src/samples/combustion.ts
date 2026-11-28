@@ -3,6 +3,7 @@
  * balanceamento e oxirredução. Demonstra moléculas, \ce e tabelas.
  */
 import type { LessonContentInput } from "@qi/shared";
+import { DER, pad, T } from "./kit.ts";
 
 const atom = (id: string, element: string, x: number, y: number, ink: "ink" | "data" = "ink") => ({ id, element, at: [x, y], charge: "", ink });
 const bond = (from: string, to: string, kind: "single" | "double" = "single") => ({ from, to, kind, ink: "ink" as const });
@@ -125,24 +126,46 @@ export const COMBUSTION_LESSON: LessonContentInput = {
       teacherNotes: "Insista na diferença entre o processo (oxidação/redução) e o papel (agente redutor/oxidante).",
       studentQuestions: [],
       scratchpads: [
-        {
-          id: "c3-r1",
-          title: "Como sai o Nox $-4$ do carbono no $\\ce{CH4}$?",
-          reason: "O cálculo pela soma dos Nox é feito de cabeça no roteiro.",
+        pad("c3-r1", "Como sai o Nox $-4$ do carbono no $\\ce{CH4}$?", "O cálculo pela soma dos Nox é feito de cabeça no roteiro, e a regra \"soma zero\" não foi justificada.", {
+          anchor: "c3-tab",
           elements: [
-            { id: "c3-r1-t", type: "text", variant: "body", content: "Numa molécula neutra, a soma dos Nox é zero:", ink: "ink", align: "left" },
+            T("c3-r1-q", "Queremos mostrar: no metano, o carbono tem Nox $-4$."),
             {
-              id: "c3-r1-d",
-              type: "derivation",
-              layout: "vertical",
-              size: "md",
-              lines: [
-                { latex: "x + 4\\cdot(+1) = 0", ink: "ink", connector: "none", annotation: "$x$ = Nox do carbono" },
-                { latex: "x = -4", ink: "result", connector: "implies", annotation: "" },
+              id: "c3-r1-f", type: "molecule", caption: "cada par da ligação fica com o carbono (mais eletronegativo)", width: "sm", skeletal: false,
+              atoms: [
+                { id: "C", element: "C", at: [0, 0], charge: "δ-", ink: "data" },
+                { id: "H1", element: "H", at: [1, 0], charge: "δ+", ink: "ink" },
+                { id: "H2", element: "H", at: [-1, 0], charge: "δ+", ink: "ink" },
+                { id: "H3", element: "H", at: [0, 1], charge: "δ+", ink: "ink" },
+                { id: "H4", element: "H", at: [0, -1], charge: "δ+", ink: "ink" },
+              ],
+              bonds: [
+                { from: "C", to: "H1", kind: "single", ink: "ink" },
+                { from: "C", to: "H2", kind: "single", ink: "ink" },
+                { from: "C", to: "H3", kind: "single", ink: "ink" },
+                { from: "C", to: "H4", kind: "single", ink: "ink" },
               ],
             },
+            T("c3-r1-r", "Cada H \"perde\" o seu elétron para o C: Nox do H $= +1$. Como a molécula é neutra, as cargas fictícias somam zero."),
+            DER("c3-r1-d", [
+              ["x + 4\\cdot(+1) = 0", "none", "$x$ = Nox do carbono; quatro hidrogênios"],
+              ["x + 4 = 0", "implies", ""],
+              ["x = -4", "implies", "subtraí $4$ dos dois lados", "result"],
+            ]),
+            T("c3-r1-c", "Contagem direta: o C fica com os $8$ elétrons das quatro ligações, mas \"dono\" de apenas $4$ (seus elétrons de valência) → $4 - 8 = -4$ ✓", "note", "intermediate"),
           ],
-        },
+          say: [
+            ["Vamos tirar esse $-4$ do papel, e não da memória.", ["c3-r1-q"]],
+            ["Desenho o metano: um carbono ligado a quatro hidrogênios. O carbono é mais eletronegativo que o hidrogênio — puxa mais os elétrons. A definição de Nox manda fazer de conta que cada par de elétrons da ligação vai inteiro para o átomo mais eletronegativo. Então os quatro pares vão para o carbono.", ["c3-r1-f"]],
+            ["Cada hidrogênio fica como se tivesse perdido o seu elétron: Nox $+1$. E como ninguém criou nem destruiu carga — a molécula é neutra —, a soma de todas essas cargas fictícias tem de dar zero.", ["c3-r1-r"]],
+            ["Chamando de $x$ o Nox do carbono: $x$ mais quatro vezes $+1$ igual a zero. Subtraindo $4$ dos dois lados, $x = -4$.", ["c3-r1-d"]],
+            ["E uma conferência por outro caminho: o carbono tem quatro elétrons de valência. Na partilha fictícia, ele fica com oito — os quatro pares. Ganhou quatro a mais do que tinha: carga $-4$. Os dois caminhos concordam.", ["c3-r1-c"]],
+          ],
+          questions: [
+            ["Por que a soma dos Nox é zero?", "Porque o Nox é uma carga fictícia obtida redistribuindo elétrons entre os átomos — nenhum elétron sai da molécula. Numa espécie neutra a soma é zero; num íon, é a carga do íon."],
+            ["O carbono tem sempre Nox $-4$?", "Não. No $\\ce{CO2}$ ele vale $+4$, porque o oxigênio é mais eletronegativo e fica com os pares. O Nox depende de com quem o átomo está ligado."],
+          ],
+        }),
       ],
     },
     {

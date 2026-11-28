@@ -1,4 +1,4 @@
-import type { Step } from "@qi/shared";
+import type { ScriptSegment, Step } from "@qi/shared";
 
 /** Lista os ids dos elementos do quadro de uma etapa (linhas são expandidas). */
 export function boardIds(step: Step): string[] {
@@ -17,10 +17,14 @@ export function boardIds(step: Step): string[] {
  * que o antecede no quadro. Sem roteiro, há um único grupo.
  */
 export function writingOrder(step: Step): string[][] {
-  const board = boardIds(step);
-  if (step.script.length === 0) return [board];
+  return groupBySpeech(boardIds(step), step.script);
+}
+
+/** Mesmo agrupamento para uma lista qualquer de elementos (ex.: folha de rascunho). */
+export function groupBySpeech(board: string[], script: ScriptSegment[]): string[][] {
+  if (script.length === 0) return [board];
   const seen = new Set<string>();
-  const groups = step.script.map((s) =>
+  const groups = script.map((s) =>
     board.filter((id) => {
       if (!s.elements.includes(id) || seen.has(id)) return false;
       seen.add(id);

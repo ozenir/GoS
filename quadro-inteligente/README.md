@@ -20,12 +20,35 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - Temas papel / quadro branco / lousa; fórmulas manuscritas ou tipográficas.
 - **Recursos da IA** sob demanda: explicar de outra forma, origem da fórmula, analogia, outra solução, exemplo adicional, exercícios semelhantes.
 - **Modo manual:** nada é escrito até o clique em “Próxima fala”.
-- **Apoio pedagógico:** alerta de erro frequente, **papel de rascunho** (folha pautada flutuante que escreve deduções auxiliares), dúvidas prováveis e anotações privadas salvas automaticamente.
+- **Apoio pedagógico:** alerta de erro frequente, **papel de rascunho**, dúvidas prováveis e anotações privadas salvas automaticamente.
+- **Papel de rascunho que convence:** cada rascunho é uma demonstração completa — o que se quer mostrar, um caso concreto que torna a ideia plausível, a dedução linha a linha (cada passo justificado à margem) e a conferência com números. O botão do rascunho aparece no roteiro, logo abaixo da fala que escreve a passagem que ele justifica. Ao abri-lo, o painel vira o **roteiro do rascunho**: a fala do professor, sincronizada com a escrita da folha (→ avança, Espaço pausa, Esc volta), e as dúvidas prováveis do aluno sobre aquela demonstração. Se a dedução usa outra definição ou fórmula ainda não demonstrada, abre-se um **sub-rascunho** por cima da folha.
 - **Problema irmão** ao final de cada aula, com atalho para preparar a aula dele; **material didático** (lista de exercícios + gabarito comentado) pronto para PDF.
 - Cores pedagógicas consistentes e personalizáveis: dados (azul), intermediários (verde), variáveis (laranja), resultados (vermelho).
 - Química: estruturas moleculares 2D e equações com `\ce{...}`.
-- Biblioteca (renomear, excluir, custo) e exportação em PDF.
+- **Biblioteca em pastas:** Disciplina › Série (Fundamental I, Fundamental II, 1º, 2º e 3º ano do Ensino Médio). A série é escolhida ao criar a aula ou detectada na análise; cada aula pode ser movida de pasta, renomeada ou excluída, e há busca em todas as pastas. Exportação em PDF.
 - **Aulas modelo por disciplina**, prontas para apresentar sem custo: Matemática (função quadrática), Física (pêndulo simples), Química (combustão do metano), Biologia (fotossíntese), Geografia (escala cartográfica), História (Revolução Industrial), Língua Portuguesa (crase) e Inglês (Present Perfect × Simple Past).
+- **Física · 1º ano do Ensino Médio — curso completo** (pasta Física › 1º ano EM), com demonstrações, exemplos resolvidos, rascunhos e sub-rascunhos. Veja a tabela abaixo.
+
+## Física · 1º ano do Ensino Médio
+
+A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnologias) e por habilidades, sem fixar a série de cada conteúdo; a distribuição abaixo segue a sequência usual dos currículos estaduais e dos livros do PNLD para a 1ª série (mecânica). Os arquivos ficam em `server/src/samples/fisica-em1/`.
+
+| # | Aula | Habilidades BNCC | Demonstrações em rascunho |
+|---|---|---|---|
+| 1 | Grandezas, unidades e notação científica | EM13CNT301 | fator de conversão; potências de 10 (e expoente zero/negativo); critério $\sqrt{10}$ da ordem de grandeza |
+| 2 | Movimento uniforme e encontro de móveis | EM13CNT204, EM13CNT301 | função horária para todo $t$; inclinação = velocidade; área sob $v \times t$ = deslocamento |
+| 3 | MUV: aceleração, funções horárias e Torricelli | EM13CNT204 | área sob $v \times t$ com velocidade variável (fatias); área do trapézio; fatoração de Torricelli; $(a-b)(a+b)$ |
+| 4 | Queda livre e lançamento vertical | EM13CNT204 | independência da massa (Galileu); $v = 0$ mas $a = -g$ no topo; simetria subida–descida; completar quadrado |
+| 5 | Lançamento oblíquo | EM13CNT204 | decomposição de vetores; $\sin 30^\circ$ e $\cos 30^\circ$; independência dos movimentos; $\sin 2\theta = 2\sin\theta\cos\theta$ |
+| 6 | Movimento circular uniforme | EM13CNT204 | $v = \omega R$; radiano; $a_c = v^2/R$ por triângulos semelhantes |
+| 7 | Leis de Newton | EM13CNT204, EM13CNT101 | inércia (rampas de Galileu); $F = ma$ a partir de dados; forças internas se cancelam |
+| 8 | Plano inclinado com atrito | EM13CNT204 | $f_{at} = \mu N$ (dados); ângulo da decomposição; soma dos ângulos do triângulo |
+| 9 | Trabalho, energia cinética e potência | EM13CNT101, EM13CNT106 | fator $\cos\theta$; Torricelli pelo gráfico; $P = Fv$ |
+| 10 | Energia potencial e conservação da energia mecânica | EM13CNT101 | trabalho do peso independe do caminho; $\cos(90^\circ - \theta) = \sin\theta$; a normal não trabalha |
+| 11 | Impulso, quantidade de movimento e colisões | EM13CNT101 | impulso com força variável; atrito desprezível no choque |
+| 12 | Gravitação universal e leis de Kepler | EM13CNT204 | teste da Lua ($g/60^2$); distância ao centro; dedução de $T^2 \propto r^3$; raiz cúbica em notação científica |
+
+Para incluir outras séries, crie a pasta `server/src/samples/<disciplina>-<serie>/` no mesmo formato (atalhos em `server/src/samples/kit.ts`) e registre as aulas em `server/src/samples/seed.ts` com a série correspondente.
 - Identidade visual do Instituto Elementar: azul-marinho e dourado, Bricolage Grotesque e Figtree.
 
 ## Requisitos
@@ -70,7 +93,7 @@ O perfil é escolhido em cada aula. O custo estimado de cada aula aparece na rev
 
 ## Armazenamento local
 
-Cada aula é um arquivo `server/aulas-salvas/<id>.json` (análise, aula, **anotações privadas do professor** e consumo da API); as fotos ficam em `server/aulas-salvas/imagens/` e o cache em `server/aulas-salvas/.cache/`. A pasta está no `.gitignore`: nada vai para o GitHub e cada computador tem suas próprias aulas. Aulas do banco SQLite da versão anterior são migradas automaticamente na primeira execução.
+Cada aula é um arquivo `server/aulas-salvas/<id>.json` (análise, aula, disciplina e série — que definem a pasta na biblioteca —, **anotações privadas do professor** e consumo da API); as fotos ficam em `server/aulas-salvas/imagens/` e o cache em `server/aulas-salvas/.cache/`. A pasta está no `.gitignore`: nada vai para o GitHub e cada computador tem suas próprias aulas. Aulas do banco SQLite da versão anterior são migradas automaticamente na primeira execução.
 
 ## Atalhos na apresentação
 
@@ -88,7 +111,7 @@ Cada aula é um arquivo `server/aulas-salvas/<id>.json` (análise, aula, **anota
 
 ```bash
 npm run typecheck   # shared, server e web
-npm test            # esquema, avaliador de expressões, validação e pipeline pedagógico
+npm test            # esquema, avaliador de expressões, validação, pipeline pedagógico e aulas modelo
 ```
 
 O teste do pipeline usa um provedor simulado apenas para verificar orquestração, validação, correção automática e persistência; a aplicação em si sempre usa a IA real.

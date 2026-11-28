@@ -9,6 +9,9 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import {
   Analysis,
+  inferGrade,
+  isGrade,
+  type Grade,
   LessonContent,
   type Depth,
   type LessonRecord,
@@ -47,6 +50,7 @@ function normalize(raw: Partial<LessonRecord> & { id: string }): LessonRecord {
     subject: raw.subject ?? "",
     topic: raw.topic ?? "",
     level: raw.level ?? "",
+    grade: raw.grade !== undefined && isGrade(raw.grade) ? raw.grade : inferGrade(raw.level ?? ""),
     depth: raw.depth ?? "intermediate",
     teacherNotes: raw.teacherNotes ?? "",
     hasImage: raw.hasImage ?? false,
@@ -89,14 +93,14 @@ function newId() {
 }
 
 export type LessonPatch = Partial<
-  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage">
+  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage">
 >;
 
 export const lessons = {
   isValidId: (id: string) => ID_RE.test(id),
 
   create(input: {
-    subject: string; level: string; depth: Depth; teacherNotes: string; hasImage: boolean;
+    subject: string; level: string; grade?: Grade; depth: Depth; teacherNotes: string; hasImage: boolean;
     quality: Quality; sourceText?: string; imageHash?: string; sample?: boolean; id?: string;
   }): LessonRecord {
     const now = new Date().toISOString();
@@ -107,6 +111,7 @@ export const lessons = {
       status: "uploaded",
       subject: input.subject,
       level: input.level,
+      grade: input.grade ?? inferGrade(input.level),
       depth: input.depth,
       teacherNotes: input.teacherNotes,
       hasImage: input.hasImage,
@@ -125,7 +130,7 @@ export const lessons = {
 
   list(): LessonSummary[] {
     return [...index.values()]
-      .sort((a, b) => Number(a.sample) - Number(b.sample) || b.updatedAt.localeCompare(a.updatedAt))
+      .sort((a, b) => Number(a.sample) - Number(b.sample) || (a.sample ? a.id.localeCompare(b.id) : b.updatedAt.localeCompare(a.updatedAt)))
       .map(({ analysis: _a, content, annotations: _n, ...rest }) => ({ ...rest, stepCount: content?.steps.length ?? 0 }));
   },
 

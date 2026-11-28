@@ -1,9 +1,21 @@
-import type { LessonSummary } from "@qi/shared";
-import { Check, Pencil, Play, Plus, Trash2, Wand2, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  GRADES,
+  GRADE_LABELS,
+  NO_GRADE_LABEL,
+  OTHER_SUBJECT,
+  SUBJECTS,
+  SUBJECT_COLOR,
+  gradeLabel,
+  subjectFolder,
+  subjectSlug,
+  type Grade,
+  type LessonSummary,
+} from "@qi/shared";
+import { Check, ChevronRight, Folder, FolderInput, FolderOpen, Library, Pencil, Play, Plus, Search, Trash2, Wand2, X } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ErrorBox, formatCost } from "../components/JobProgress";
-import { Badge, Button, Spinner } from "../components/ui";
+import { Badge, Button, Field, inputCls, Modal, Spinner } from "../components/ui";
 import { api } from "../lib/api";
 
 const STATUS: Record<LessonSummary["status"], { label: string; tone: "neutral" | "accent" | "ok" | "warn" | "bad" }> = {
@@ -15,7 +27,62 @@ const STATUS: Record<LessonSummary["status"], { label: string; tone: "neutral" |
   error: { label: "Erro", tone: "bad" },
 };
 
-function Row({ l, onChanged }: { l: LessonSummary; onChanged: () => void }) {
+/** Valor de URL para "série não definida". */
+const NO_GRADE = "sem-serie";
+const gradeParam = (g: Grade) => g || NO_GRADE;
+const gradeFromParam = (v: string | null): Grade | null => (v === NO_GRADE ? "" : v && (GRADES as readonly string[]).includes(v) ? (v as Grade) : null);
+const colorOf = (folder: string) => SUBJECT_COLOR[folder] ?? "#8A8F9C";
+const sortLessons = (a: LessonSummary, b: LessonSummary) => b.updatedAt.localeCompare(a.updatedAt);
+
+function MoveModal({ lesson, onClose, onMoved }: { lesson: LessonSummary | null; onClose: () => void; onMoved: () => void }) {
+  const [subject, setSubject] = useState("");
+  const [grade, setGrade] = useState<Grade>("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!lesson) return;
+    const f = subjectFolder(lesson.subject);
+    setSubject(f === OTHER_SUBJECT ? lesson.subject : f);
+    setGrade(lesson.grade);
+  }, [lesson]);
+  const save = async () => {
+    if (!lesson) return;
+    setBusy(true);
+    await api.patch(lesson.id, { subject: subject.trim(), grade }).catch(() => {});
+    setBusy(false);
+    onMoved();
+    onClose();
+  };
+  return (
+    <Modal open={Boolean(lesson)} onClose={onClose} label="Mover aula">
+      {lesson && (
+        <div className="p-6">
+          <p className="eyebrow">Mover aula</p>
+          <h3 className="mt-1 truncate pr-8 text-[17px] font-medium tracking-tight">{lesson.title || "Questão sem título"}</h3>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <Field label="Disciplina">
+              <select className={inputCls} value={(SUBJECTS as readonly string[]).includes(subject) ? subject : ""} onChange={(e) => setSubject(e.target.value)}>
+                <option value="" className="bg-raised">{OTHER_SUBJECT}</option>
+                {SUBJECTS.map((s) => <option key={s} value={s} className="bg-raised">{s}</option>)}
+              </select>
+            </Field>
+            <Field label="Série">
+              <select className={inputCls} value={grade} onChange={(e) => setGrade(e.target.value as Grade)}>
+                <option value="" className="bg-raised">{NO_GRADE_LABEL}</option>
+                {GRADES.map((g) => <option key={g} value={g} className="bg-raised">{GRADE_LABELS[g].label}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="mt-6 flex justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+            <Button variant="primary" loading={busy} icon={<FolderInput className="size-4" />} onClick={save}>Mover</Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function Row({ l, onChanged, onMove, showPath }: { l: LessonSummary; onChanged: () => void; onMove: (l: LessonSummary) => void; showPath?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(l.title);
   const st = STATUS[l.status];
@@ -34,7 +101,8 @@ function Row({ l, onChanged }: { l: LessonSummary; onChanged: () => void }) {
   };
   return (
     <li className="group flex items-center gap-4 border-b border-edge px-4 py-3 transition-colors last:border-0 hover:bg-white/[0.02]">
-      <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-edge bg-[#f7f3e8]">
+      <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-edge bg-[#f7f3e8]">
+        <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: colorOf(subjectFolder(l.subject)) }} />
         {l.hasImage && <img src={api.imageUrl(l.id)} alt="" className="h-full w-full object-cover object-top" loading="lazy" />}
       </div>
       <div className="min-w-0 flex-1">
@@ -60,7 +128,7 @@ function Row({ l, onChanged }: { l: LessonSummary; onChanged: () => void }) {
           </Link>
         )}
         <p className="mt-0.5 truncate font-mono text-[11px] text-faint">
-          {[l.subject, l.level].filter(Boolean).join(" · ") || "—"} · {l.stepCount ? `${l.stepCount} etapas · ` : ""}
+          {showPath ? `${subjectFolder(l.subject)} › ${l.grade ? GRADE_LABELS[l.grade].short : NO_GRADE_LABEL}` : l.topic || l.subject || "—"} · {l.stepCount ? `${l.stepCount} etapas · ` : ""}
           {new Date(l.updatedAt).toLocaleDateString("pt-BR")}
         </p>
       </div>
@@ -73,10 +141,13 @@ function Row({ l, onChanged }: { l: LessonSummary; onChanged: () => void }) {
       <div className="flex items-center gap-0.5">
         {!l.sample && (
           <>
-            <button onClick={() => setEditing(true)} className="rounded-md p-1.5 text-faint opacity-0 transition-all hover:bg-white/5 hover:text-fg group-hover:opacity-100" title="Renomear">
+            <button onClick={() => onMove(l)} className="rounded-md p-1.5 text-faint opacity-0 transition-all hover:bg-white/5 hover:text-fg focus:opacity-100 group-hover:opacity-100" title="Mover para outra pasta">
+              <FolderInput className="size-3.5" />
+            </button>
+            <button onClick={() => setEditing(true)} className="rounded-md p-1.5 text-faint opacity-0 transition-all hover:bg-white/5 hover:text-fg focus:opacity-100 group-hover:opacity-100" title="Renomear">
               <Pencil className="size-3.5" />
             </button>
-            <button onClick={remove} className="rounded-md p-1.5 text-faint opacity-0 transition-all hover:bg-bad/10 hover:text-bad group-hover:opacity-100" title="Excluir">
+            <button onClick={remove} className="rounded-md p-1.5 text-faint opacity-0 transition-all hover:bg-bad/10 hover:text-bad focus:opacity-100 group-hover:opacity-100" title="Excluir">
               <Trash2 className="size-3.5" />
             </button>
           </>
@@ -89,39 +160,185 @@ function Row({ l, onChanged }: { l: LessonSummary; onChanged: () => void }) {
   );
 }
 
+function FolderCard({ to, name, detail, count, color, chips, muted }: { to: string; name: string; detail: string; count: number; color: string; chips?: string[]; muted?: boolean }) {
+  const Icon = count ? FolderOpen : Folder;
+  return (
+    <li>
+      <Link
+        to={to}
+        className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-edge bg-panel p-4 transition-all duration-200 ease-fluid hover:-translate-y-0.5 hover:border-edge-strong ${muted && !count ? "opacity-60 hover:opacity-100" : ""}`}
+      >
+        <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: color }} />
+        <div className="flex items-start gap-3">
+          <Icon className="mt-0.5 size-5 shrink-0" style={{ color }} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14.5px] font-semibold tracking-tight text-fg">{name}</p>
+            <p className="truncate text-[11.5px] text-faint">{detail}</p>
+          </div>
+          <span className="font-mono text-[12px] tabular-nums text-muted">{count}</span>
+        </div>
+        {chips && chips.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1">
+            {chips.map((c) => <span key={c} className="rounded-full border border-edge px-2 py-px font-mono text-[10px] text-faint">{c}</span>)}
+          </div>
+        )}
+        <ChevronRight className="absolute bottom-3 right-3 size-4 text-faint opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" />
+      </Link>
+    </li>
+  );
+}
+
+function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
+  return (
+    <nav className="mb-2 flex flex-wrap items-center gap-1 text-[12px] text-faint" aria-label="Caminho">
+      {items.map((it, i) => (
+        <span key={i} className="flex items-center gap-1">
+          {i > 0 && <ChevronRight className="size-3" />}
+          {it.to ? <Link to={it.to} className="transition-colors hover:text-fg">{it.label}</Link> : <span className="text-muted">{it.label}</span>}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
 export function LibraryPage() {
   const [items, setItems] = useState<LessonSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [storage, setStorage] = useState("");
+  const [query, setQuery] = useState("");
+  const [moving, setMoving] = useState<LessonSummary | null>(null);
+  const [params] = useSearchParams();
   const load = () => api.list().then(setItems).catch((e) => setError(e.message));
   useEffect(() => {
     load();
     api.health().then((h) => setStorage(h.storage)).catch(() => {});
   }, []);
-  const total = (items ?? []).reduce((s, l) => s + l.usage.costUsd, 0);
+
+  const all = items ?? [];
+  const total = all.reduce((s, l) => s + l.usage.costUsd, 0);
+
+  // Pastas: disciplina → série → aulas
+  const tree = useMemo(() => {
+    const t = new Map<string, Map<Grade, LessonSummary[]>>();
+    for (const l of all) {
+      const f = subjectFolder(l.subject);
+      if (!t.has(f)) t.set(f, new Map());
+      const g = t.get(f)!;
+      if (!g.has(l.grade)) g.set(l.grade, []);
+      g.get(l.grade)!.push(l);
+    }
+    return t;
+  }, [all]);
+  const folders = [...SUBJECTS, ...(tree.has(OTHER_SUBJECT) ? [OTHER_SUBJECT] : [])];
+  const countOf = (f: string) => [...(tree.get(f)?.values() ?? [])].reduce((s, a) => s + a.length, 0);
+
+  const folder = folders.find((f) => subjectSlug(f) === params.get("disciplina")) ?? null;
+  const grade = folder ? gradeFromParam(params.get("serie")) : null;
+  const q = query.trim().toLowerCase();
+  const found = q ? all.filter((l) => [l.title, l.topic, l.subject].some((s) => s.toLowerCase().includes(q))).sort(sortLessons) : [];
+  const newHref = (f: string | null, g: Grade | null) => {
+    const sp = new URLSearchParams();
+    if (f && f !== OTHER_SUBJECT) sp.set("disciplina", f);
+    if (g) sp.set("serie", g);
+    const s = sp.toString();
+    return s ? `/?${s}` : "/";
+  };
+
+  const crumbs: { label: string; to?: string }[] = [{ label: "Aulas salvas", to: folder ? "/aulas" : undefined }];
+  if (folder) crumbs.push({ label: folder, to: grade !== null ? `/aulas?disciplina=${subjectSlug(folder)}` : undefined });
+  if (folder && grade !== null) crumbs.push({ label: grade ? GRADE_LABELS[grade].short : NO_GRADE_LABEL });
+
+  let body: ReactNode;
+  if (!items) body = <div className="flex justify-center p-16 text-faint"><Spinner /></div>;
+  else if (q) {
+    body = found.length ? (
+      <ul className="animate-rise overflow-hidden rounded-2xl border border-edge bg-panel">
+        {found.map((l) => <Row key={l.id} l={l} onChanged={load} onMove={setMoving} showPath />)}
+      </ul>
+    ) : (
+      <div className="rounded-2xl border border-dashed border-edge-strong p-12 text-center text-[13px] text-faint">Nenhuma aula encontrada para “{query}”.</div>
+    );
+  } else if (!folder) {
+    body = (
+      <ul className="animate-rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {folders.map((f) => {
+          const g = tree.get(f);
+          const chips = g ? [...GRADES, "" as Grade].filter((k) => g.has(k)).map((k) => `${k ? GRADE_LABELS[k].short : "sem série"} · ${g.get(k)!.length}`) : [];
+          const n = countOf(f);
+          return (
+            <FolderCard key={f} to={`/aulas?disciplina=${subjectSlug(f)}`} name={f} detail={n ? `${n} aula${n > 1 ? "s" : ""}` : "Pasta vazia"} count={n} color={colorOf(f)} chips={chips} muted />
+          );
+        })}
+      </ul>
+    );
+  } else if (grade === null) {
+    const g = tree.get(folder);
+    const keys: Grade[] = [...GRADES, ...(g?.has("") ? (["" as Grade]) : [])];
+    body = (
+      <ul className="animate-rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {keys.map((k) => {
+          const n = g?.get(k)?.length ?? 0;
+          return (
+            <FolderCard
+              key={k || "none"}
+              to={`/aulas?disciplina=${subjectSlug(folder)}&serie=${gradeParam(k)}`}
+              name={k ? GRADE_LABELS[k].short : NO_GRADE_LABEL}
+              detail={k ? GRADE_LABELS[k].detail : "Mova para a série correta"}
+              count={n}
+              color={colorOf(folder)}
+              muted
+            />
+          );
+        })}
+      </ul>
+    );
+  } else {
+    const list = [...(tree.get(folder)?.get(grade) ?? [])].sort((a, b) => Number(b.sample) - Number(a.sample) || (a.sample ? 0 : sortLessons(a, b)));
+    body = list.length ? (
+      <ul className="animate-rise overflow-hidden rounded-2xl border border-edge bg-panel">
+        {list.map((l) => <Row key={l.id} l={l} onChanged={load} onMove={setMoving} />)}
+      </ul>
+    ) : (
+      <div className="rounded-2xl border border-dashed border-edge-strong p-12 text-center">
+        <p className="text-[13px] text-faint">Nenhuma aula de {folder} em {gradeLabel(grade)} ainda.</p>
+        <Link to={newHref(folder, grade)} className="mt-3 inline-block"><Button size="sm" icon={<Plus className="size-3.5" />}>Preparar uma aula aqui</Button></Link>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow mb-2">Biblioteca</p>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-white">Aulas <span className="text-accent">salvas</span></h1>
+        <div className="min-w-0">
+          <Crumbs items={crumbs} />
+          <h1 className="flex items-center gap-2.5 text-[30px] font-extrabold tracking-[-0.03em] text-white">
+            {folder ? (
+              <>
+                <span className="inline-block size-3 rounded-full" style={{ background: colorOf(folder) }} />
+                {grade !== null ? <>{folder} <span className="text-accent">{grade ? GRADE_LABELS[grade].short : "sem série"}</span></> : folder}
+              </>
+            ) : (
+              <>Aulas <span className="text-accent">salvas</span></>
+            )}
+          </h1>
           <p className="mt-1 font-mono text-[11.5px] text-faint">
-            {storage ? `Arquivos locais em ${storage}` : "Arquivos locais no servidor"} · gasto total {formatCost(total)}
+            {storage ? `Arquivos locais em ${storage}` : "Arquivos locais no servidor"} · {all.length} aula{all.length === 1 ? "" : "s"} · gasto total {formatCost(total)}
           </p>
         </div>
-        <Link to="/"><Button variant="primary" icon={<Plus className="size-4" />}>Nova aula</Button></Link>
+        <div className="flex items-center gap-2">
+          <label className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar aulas" className={`${inputCls} h-9 w-48 pl-8`} />
+          </label>
+          <Link to={newHref(folder, grade)}><Button variant="primary" icon={<Plus className="size-4" />}>Nova aula</Button></Link>
+        </div>
       </div>
       {error && <ErrorBox message={error} />}
-      {!items ? (
-        <div className="flex justify-center p-16 text-faint"><Spinner /></div>
-      ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-edge-strong p-16 text-center text-[13px] text-faint">Nenhuma aula ainda.</div>
-      ) : (
-        <ul className="animate-rise overflow-hidden rounded-2xl border border-edge bg-panel">
-          {items.map((l) => <Row key={l.id} l={l} onChanged={load} />)}
-        </ul>
+      {body}
+      {items && !q && !folder && all.length === 0 && (
+        <p className="mt-6 flex items-center justify-center gap-2 text-[13px] text-faint"><Library className="size-4" /> Nenhuma aula ainda.</p>
       )}
+      <MoveModal lesson={moving} onClose={() => setMoving(null)} onMoved={load} />
     </div>
   );
 }

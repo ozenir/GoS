@@ -5,7 +5,7 @@
  * que o backend possa pedir uma correção à IA.
  */
 import { checkExpression } from "./mathExpr.ts";
-import type { BoardEl, LeafEl, LessonContent, Step } from "./schema.ts";
+import { subpadsOf, type AnyScratchpad, type BoardEl, type LeafEl, type LessonContent, type Scratchpad, type Step } from "./schema.ts";
 
 export interface LatexChecker { (latex: string, displayMode: boolean): string | null }
 
@@ -16,6 +16,16 @@ export function inlineMathParts(text: string): string[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) parts.push(m[1]);
   return parts;
+}
+
+/** Todas as folhas de rascunho de uma etapa (incluindo sub-rascunhos), com a folha-mãe. */
+export function allPads(step: Step): { pad: AnyScratchpad; parent: Scratchpad | null }[] {
+  const out: { pad: AnyScratchpad; parent: Scratchpad | null }[] = [];
+  for (const sp of step.scratchpads ?? []) {
+    out.push({ pad: sp, parent: null });
+    for (const sub of subpadsOf(sp)) out.push({ pad: sub, parent: sp });
+  }
+  return out;
 }
 
 export function forEachLeaf(board: BoardEl[], fn: (el: LeafEl | BoardEl) => void) {
@@ -66,12 +76,27 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
       if (ids.has(el.id)) problems.push(`${where}: id de elemento duplicado "${el.id}".`);
       ids.add(el.id);
     });
-    for (const sp of step.scratchpads ?? []) {
+    const boardLocal = new Set<string>();
+    forEachLeaf(step.board, (el) => boardLocal.add(el.id));
+    for (const { pad: sp, parent } of allPads(step)) {
+      const label = `rascunho "${sp.title}"`;
+      if (ids.has(sp.id)) problems.push(`${where}: id duplicado "${sp.id}" (${label}).`);
+      ids.add(sp.id);
+      const local = new Set<string>();
       for (const el of sp.elements) {
         if (ids.has(el.id)) problems.push(`${where}: id de elemento duplicado "${el.id}" (rascunho).`);
         ids.add(el.id);
+        local.add(el.id);
       }
-      if (sp.elements.length === 0) problems.push(`${where}: rascunho "${sp.title}" sem conteúdo.`);
+      if (sp.elements.length === 0) problems.push(`${where}: ${label} sem conteúdo.`);
+      if (sp.script.length === 0) problems.push(`${where}: ${label} sem roteiro (script) para o professor falar enquanto a folha é escrita.`);
+      for (const seg of sp.script) {
+        for (const ref of seg.elements) if (!local.has(ref)) problems.push(`${where}: o roteiro do ${label} referencia "${ref}", que não existe nessa folha.`);
+      }
+      const cited = new Set(sp.script.flatMap((g) => g.elements));
+      if (sp.script.length && sp.elements.some((el) => !cited.has(el.id))) problems.push(`${where}: no ${label}, todo elemento da folha deve ser citado em algum segmento do roteiro.`);
+      const anchorScope = parent ? new Set(parent.elements.map((e) => e.id)) : boardLocal;
+      if (sp.anchor && !anchorScope.has(sp.anchor)) problems.push(`${where}: ${label} ancorado em "${sp.anchor}", que não existe ${parent ? "na folha-mãe" : "no quadro desta etapa"}.`);
     }
   });
   const allIds = ids;
@@ -123,9 +148,15 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
       }
     };
     forEachLeaf(step.board, checkEl);
-    (step.scratchpads ?? []).forEach((sp) => sp.elements.forEach(checkEl));
+    const pads = allPads(step).map((p) => p.pad);
+    pads.forEach((sp) => sp.elements.forEach(checkEl));
     if (checkLatex) {
-      for (const seg of step.script) for (const l of inlineMathParts(seg.text)) {
+      const texts = [
+        ...step.script.map((g) => g.text),
+        ...step.studentQuestions.flatMap((q) => [q.question, q.answer]),
+        ...pads.flatMap((sp) => [sp.title, ...sp.script.map((g) => g.text), ...sp.studentQuestions.flatMap((q) => [q.question, q.answer])]),
+      ];
+      for (const t of texts) for (const l of inlineMathParts(t)) {
         const err = checkLatex(l, false);
         if (err) problems.push(`${where}: LaTeX inválido no roteiro: ${l} → ${err}`);
       }
@@ -179,7 +210,21 @@ export function sanitizeSteps(steps: Step[]): Step[] {
       ...step,
       board: step.board.filter((el) => el.type !== "connector" || (all.has(el.from) && all.has(el.to))),
       script: step.script.map((seg) => ({ ...seg, elements: seg.elements.filter((r) => local.has(r)) })),
-      scratchpads: (step.scratchpads ?? []).filter((sp) => sp.elements.length > 0),
+      scratchpads: (step.scratchpads ?? [])
+        .filter((sp) => sp.elements.length > 0)
+        .map((sp) => ({
+          ...sanitizePad(sp, local),
+          subpads: subpadsOf(sp).filter((sub) => sub.elements.length > 0).map((sub) => sanitizePad(sub, new Set(sp.elements.map((e) => e.id)))),
+        })),
     };
   });
+}
+
+function sanitizePad<P extends AnyScratchpad>(pad: P, anchorScope: Set<string>): P {
+  const local = new Set(pad.elements.map((e) => e.id));
+  return {
+    ...pad,
+    anchor: anchorScope.has(pad.anchor) ? pad.anchor : "",
+    script: pad.script.map((seg) => ({ ...seg, elements: seg.elements.filter((r) => local.has(r)) })),
+  };
 }

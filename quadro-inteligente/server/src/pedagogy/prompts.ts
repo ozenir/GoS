@@ -5,7 +5,7 @@
 import type { Analysis, AssistAction, Depth, LessonContent, Step } from "@qi/shared";
 
 /** Muda sempre que os prompts mudarem: invalida o cache local de respostas. */
-export const PROMPT_VERSION = "2026-11-28.1";
+export const PROMPT_VERSION = "2026-11-28.2";
 
 const DEPTH_TEXT: Record<Depth, string> = {
   basic:
@@ -50,6 +50,8 @@ Nesta fase você recebe a FOTOGRAFIA/IMAGEM de uma questão ou o seu ENUNCIADO D
 
 # Estrutura pedagógica
 - Identifique disciplina, conteúdo principal, conteúdos secundários, objetivo de aprendizagem e conhecimentos prévios.
+- "subject": use exatamente um destes nomes quando couber: Matemática, Física, Química, Biologia, Geografia, História, Língua Portuguesa, Inglês.
+- "suggestedLevel": a série em que o conteúdo é tipicamente ensinado no Brasil (BNCC e currículos estaduais), escrita exatamente em um destes formatos: "Ensino Fundamental I — 4º ano", "Ensino Fundamental II — 8º ano", "Ensino Médio — 1º ano", "Ensino Médio — 2º ano", "Ensino Médio — 3º ano" ou "Ensino Superior". A aula será arquivada na pasta dessa série.
 - Liste os conceitos e definições que precisam ser apresentados, com definições corretas e acessíveis.
 - Para cada fórmula usada: nome, LaTeX, ORIGEM (de onde vem: definição, lei física, dedução a partir de outra relação — descreva a dedução resumidamente), POR QUE ela pode ser aplicada aqui (hipóteses) e o significado e unidade de cada variável.
 - Descreva a estratégia de resolução e recomende a quantidade de etapas da aula (entre 3 e 12; questões simples precisam de menos etapas, questões complexas de mais).
@@ -113,7 +115,18 @@ Cada etapa possui:
 - "script": a fala do professor dividida em segmentos. Cada segmento tem "text" (1 a 4 frases faladas) e "elements" (ids dos elementos do quadro que são escritos DURANTE aquela fala; pode ser [] para falas sem escrita). Todo elemento do board deve aparecer em algum segmento, e os segmentos devem seguir a mesma ordem do board.
 - "teacherNotes": observações pedagógicas para o professor (o que enfatizar) ou "".
 - "studentQuestions": 0 a 3 dúvidas prováveis do aluno com resposta curta.
-- "scratchpads": PAPEL DE RASCUNHO — 0 a 2 deduções auxiliares que o professor pode abrir sob demanda. Use SEMPRE que a etapa der um salto lógico (manipulação algébrica condensada, propriedade usada sem prova, regra de derivação, balanceamento, conversão de unidades) ou depender de uma demonstração primitiva. Cada um: { id, title (ex.: "De onde vem $x = \\ell\\theta$?"), reason (qual salto ele cobre), elements: elementos do quadro (mesmo vocabulário abaixo, sem row/connector) com a dedução passo a passo }. Use [] quando a etapa não tiver saltos.
+- "scratchpads": PAPEL DE RASCUNHO — 0 a 2 deduções auxiliares que o professor abre sob demanda numa folha pautada sobre o quadro. Use SEMPRE que a etapa der um salto lógico (manipulação algébrica condensada, propriedade usada sem prova, regra de derivação, balanceamento, conversão de unidades) ou usar uma fórmula/definição cuja demonstração o aluno ainda não viu. Use [] quando a etapa não tiver saltos. Regras do rascunho (ver seção "Papel de rascunho" abaixo).
+
+# Papel de rascunho (scratchpads) — tem de CONVENCER o aluno
+Um rascunho não é um resumo: é uma demonstração curta e completa que faz o aluno acreditar que o resultado é verdadeiro. Cada rascunho é { id, title, reason, anchor, elements, script, studentQuestions, subpads }:
+- title: a pergunta que o aluno faria (ex.: "Por que a área sob o gráfico $v \times t$ é o deslocamento?").
+- reason: para o professor — qual salto da etapa ele cobre.
+- anchor: id do elemento do quadro da etapa que o rascunho justifica (o botão do rascunho aparece no roteiro, na fala que escreve esse elemento) ou "".
+- elements: a folha (mesmo vocabulário do quadro, sem row/connector), em 4 movimentos: (1) o que queremos mostrar, escrito como afirmação; (2) por que é plausível — um caso concreto, um desenho ou números; (3) a demonstração passo a passo, com cada linha justificada em "annotation" (nada de pular duas contas numa linha); (4) a conferência — substitua números, faça um caso limite ou confira unidades — e a conclusão em "result". Tipicamente 3 a 6 elementos.
+- script: a FALA DO PROFESSOR enquanto a folha é escrita, segmento a segmento ({ text, elements } com os ids da folha, na mesma ordem; todo elemento da folha aparece em algum segmento). É o que o professor lê no roteiro ao abrir o rascunho: fala completa, que explica cada passo e antecipa a objeção do aluno ("você pode estar pensando que... mas repare que...").
+- studentQuestions: 1 a 3 dúvidas prováveis do aluno sobre esta demonstração, com resposta.
+- subpads: 0 a 2 SUB-RASCUNHOS (mesma estrutura, sem subpads e com anchor apontando para um elemento da folha-mãe) quando a própria demonstração usar outra definição, propriedade ou equação que o aluno ainda não viu demonstrada (ex.: um rascunho sobre Torricelli que usa o produto notável $(a+b)^2$ ou a área do trapézio).
+Ids dos rascunhos e de seus elementos também são únicos em toda a aula (ex.: "s4-r1", "s4-r1-e2", "s4-r1a").
 
 # Vocabulário do quadro (elementos)
 Todos os campos são obrigatórios; use "" para textos vazios. Ids de elementos são únicos em TODA a aula (ex.: "s3-eq1"). Textos aceitam LaTeX inline entre cifrões: "A força $\\vec F$ é ...". Campos "latex" recebem LaTeX puro (sem $).
@@ -126,7 +139,7 @@ Tintas ("ink") — prefira os PAPÉIS PEDAGÓGICOS, que têm cores consistentes 
 - equation: { type:"equation", latex, ink, size:"sm"|"md"|"lg"|"xl", align, label, marks }
   label: rótulo opcional como "(1)" ou "". marks: destaques desenhados à mão sobre partes da equação. Para marcar uma parte, envolva-a no LaTeX com \\qimark{ID}{trecho} e declare em marks { id:"ID", shape:"circle"|"underline"|"box", ink, note } — note é uma anotação curta escrita ao lado (ex.: "o sinal de menos indica força restauradora") ou "".
 - derivation: { type:"derivation", layout:"vertical"|"horizontal", size, lines:[{ latex, ink, connector:"none"|"implies"|"equals"|"therefore"|"equivalent", annotation }] }
-  Sequência de transformações. connector aparece antes da linha (a 1ª linha usa "none"). annotation é uma justificativa curta escrita à margem (ex.: "dividindo por m") ou "". horizontal para cadeias curtas (A ⇒ B ⇒ C); vertical para contas longas.
+  Sequência de transformações. connector aparece antes da linha (a 1ª linha usa "none"); se a própria linha já começa com "=", use "none" para não repetir o símbolo. annotation é uma justificativa curta escrita à margem (ex.: "dividindo por m") ou "". horizontal para cadeias curtas (A ⇒ B ⇒ C); vertical para contas longas.
 - list: { type:"list", style:"bullet"|"number"|"check"|"arrow", ink, items:[texto com $...$] } — resumos de fórmulas, dados do problema, hipóteses.
 - matrix: { type:"matrix", prefix (LaTeX antes da matriz, ex. "A =" ou ""), rows:[[células LaTeX]], brackets:"parentheses"|"brackets"|"bars", ink, size }
 - table: { type:"table", caption, headers:[...], rows:[[...]], ink, highlightRow (índice 0-based da linha a destacar ou -1) } — células aceitam $...$.

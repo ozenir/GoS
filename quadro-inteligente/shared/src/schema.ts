@@ -15,6 +15,7 @@
  *   unidades arbitrárias definidas por xRange / yRange.
  */
 import { z } from "zod";
+import type { Grade } from "./catalog.ts";
 
 // ---------------------------------------------------------------------------
 // Primitivas
@@ -486,15 +487,40 @@ export const StudentQuestion = z.object({
   question: z.string(),
   answer: z.string(),
 });
+export type StudentQuestion = z.infer<typeof StudentQuestion>;
 
-/** "Papel de rascunho": dedução auxiliar aberta sob demanda sobre o quadro. */
-export const Scratchpad = z.object({
+/**
+ * "Papel de rascunho": dedução auxiliar aberta sob demanda sobre o quadro.
+ * Tem roteiro próprio (sincronizado com a escrita da folha), dúvidas
+ * prováveis e pode abrir sub-rascunhos para uma definição ou equação
+ * que ele mesmo usa sem demonstrar.
+ */
+const scratchpadFields = {
   id: Id,
   title: z.string(),
+  /** Qual salto lógico ou resultado não demonstrado este rascunho cobre (nota para o professor). */
   reason: z.string(),
+  /** Id do elemento que o rascunho justifica (no quadro da etapa ou na folha-mãe), ou "". */
+  anchor: z.string().default(""),
   elements: z.array(LeafEl),
+  /** Fala do professor enquanto a folha é escrita (cada segmento cita os elementos da folha). */
+  script: z.array(ScriptSegment).default([]),
+  studentQuestions: z.array(StudentQuestion).default([]),
+};
+
+/** Sub-rascunho (segundo nível): mesma estrutura, sem novos níveis. */
+export const SubScratchpad = z.object(scratchpadFields);
+export type SubScratchpad = z.infer<typeof SubScratchpad>;
+
+export const Scratchpad = z.object({
+  ...scratchpadFields,
+  subpads: z.array(SubScratchpad).default([]),
 });
 export type Scratchpad = z.infer<typeof Scratchpad>;
+
+/** Qualquer folha de rascunho (primeiro ou segundo nível). */
+export type AnyScratchpad = Scratchpad | SubScratchpad;
+export const subpadsOf = (pad: AnyScratchpad): SubScratchpad[] => ("subpads" in pad ? pad.subpads : []);
 
 export const Step = z.object({
   id: Id,
@@ -654,6 +680,8 @@ export interface LessonRecord {
   subject: string;
   topic: string;
   level: string;
+  /** Série/etapa (pasta da biblioteca): "fund1" | "fund2" | "em1" | "em2" | "em3" | "" (não definida). */
+  grade: Grade;
   depth: Depth;
   teacherNotes: string;
   hasImage: boolean;
@@ -709,3 +737,6 @@ export type ProgressEvent =
 
 /** Forma de entrada (campos com padrão podem ser omitidos), usada por aulas escritas à mão. */
 export type LessonContentInput = z.input<typeof LessonContent>;
+
+/** Forma de entrada de um rascunho (campos com padrão podem ser omitidos). */
+export type ScratchpadInput = z.input<typeof Scratchpad>;

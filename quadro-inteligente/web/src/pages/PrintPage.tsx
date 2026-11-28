@@ -32,7 +32,7 @@ export function PrintPage() {
       <header className="mb-6 border-b border-slate-200 pb-4">
         <p className="text-xs uppercase tracking-wider text-slate-500">{plan.subject} · {plan.level}</p>
         <h1 className="mt-1 text-2xl font-semibold">{plan.title}</h1>
-        <p className="mt-2 text-sm text-slate-600"><b>Objetivo:</b> {plan.learningObjective}</p>
+        <p className="mt-2 text-sm text-slate-600"><b>Objetivo:</b> <ScriptText text={plan.learningObjective} /></p>
         {plan.prerequisites.length > 0 && <p className="mt-1 text-sm text-slate-600"><b>Pré-requisitos:</b> {plan.prerequisites.join(", ")}</p>}
         <p className="mt-1 text-sm text-slate-600"><b>Resposta:</b> <ScriptText text={plan.finalAnswer} /></p>
       </header>
@@ -46,7 +46,7 @@ function PrintStep({ step, index, imageUrl }: { step: Step; index: number; image
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   return (
     <section className="print-step mb-8">
-      <h2 className="mb-2 text-base font-semibold">{index + 1}. {step.title}</h2>
+      <h2 className="mb-2 text-base font-semibold">{index + 1}. <ScriptText text={step.title} /></h2>
       <BoardContext.Provider value={{ format: "wide", imageUrl, contentRef, overlay }}>
         <div className="qi-board rounded-lg ring-1 ring-slate-300" data-theme="paper" data-math="hand" style={{ fontSize: 15 }}>
           <div ref={contentRef} className="relative px-6 py-4">

@@ -1,4 +1,4 @@
-import type { Depth, Quality, SiblingProblem } from "@qi/shared";
+import type { Depth, Grade, Quality, SiblingProblem } from "@qi/shared";
 import { Eye, Lightbulb, Shuffle, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,7 +7,7 @@ import { Button, Modal } from "../components/ui";
 import { api } from "../lib/api";
 
 /** "Problema irmão": mesma ideia, novos parâmetros — com atalho para preparar a aula dele. */
-export function SiblingModal({ open, onClose, problem, subject, depth, quality, aiReady }: { open: boolean; onClose: () => void; problem: SiblingProblem; subject: string; depth: Depth; quality: Quality; aiReady: boolean }) {
+export function SiblingModal({ open, onClose, problem, subject, grade, depth, quality, aiReady }: { open: boolean; onClose: () => void; problem: SiblingProblem; subject: string; grade: Grade; depth: Depth; quality: Quality; aiReady: boolean }) {
   const navigate = useNavigate();
   const [hint, setHint] = useState(false);
   const [answer, setAnswer] = useState(false);
@@ -19,7 +19,7 @@ export function SiblingModal({ open, onClose, problem, subject, depth, quality, 
     setError(null);
     try {
       const text = [problem.statement, problem.data.length ? `Dados: ${problem.data.join("; ")}` : ""].filter(Boolean).join("\n\n");
-      const { lesson } = await api.createText({ text, subject, depth, quality, teacherNotes: "" });
+      const { lesson } = await api.createText({ text, subject, grade, depth, quality, teacherNotes: "" });
       navigate(`/aulas/${lesson.id}/preparar`, { state: { autostart: true } });
     } catch (e) {
       setError((e as Error).message);
