@@ -31,7 +31,14 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - Node.js **22.13+**.
 - Uma chave da API da Anthropic (Claude) para as funções de IA.
 
-## Como executar
+## Iniciar com clique duplo
+
+- **Windows:** `Quadro Inteligente.cmd`
+- **Mac:** `Quadro Inteligente.command`
+
+Os atalhos ficam na pasta `quadro-inteligente`. Eles verificam o Node.js, instalam as dependências quando necessário, criam o `server/.env` na primeira vez e abrem o navegador quando o sistema estiver pronto. Para ter o atalho na área de trabalho: no Windows, clique com o botão direito → *Enviar para* → *Área de trabalho (criar atalho)*; no Mac, arraste o arquivo para a Dock ou crie um alias.
+
+## Como executar (manual)
 
 ```bash
 cd quadro-inteligente
