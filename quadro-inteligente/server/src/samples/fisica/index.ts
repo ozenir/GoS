@@ -50,6 +50,8 @@ import { F1Q_EQUILIBRIO_PONTO } from "./questoes/equilibrio-ponto.ts";
 import { F1Q_MOMENTO_ALAVANCAS } from "./questoes/momento-alavancas.ts";
 import { F1Q_HIDROSTATICA } from "./questoes/hidrostatica.ts";
 import { F1Q_EMPUXO } from "./questoes/empuxo.ts";
+import { F_KEPLER } from "./leis-de-kepler.ts";
+import { FQ_KEPLER } from "./questoes/leis-de-kepler.ts";
 
 
 type Fonte = { src: string; content: LessonContentInput; icon: LessonIcon };
@@ -76,6 +78,8 @@ const EQ_PONTO = A("fisica-em1-equilibrio-ponto", F1_EQUILIBRIO_PONTO, F1Q_EQUIL
 const ALAVANCAS = A("fisica-em1-momento-alavancas", F1_MOMENTO_ALAVANCAS, F1Q_MOMENTO_ALAVANCAS, "alavanca");
 const HIDROSTATICA = A("fisica-em1-hidrostatica", F1_HIDROSTATICA, F1Q_HIDROSTATICA, "pressao");
 const EMPUXO = A("fisica-em1-empuxo", F1_EMPUXO, F1Q_EMPUXO, "empuxo");
+// aulas escritas já por fundamento (sem id antigo: `src` é o próprio id)
+const KEPLER = A("fisica-leis-de-kepler", F_KEPLER, FQ_KEPLER, "kepler");
 
 /**
  * Fundamento → aulas prontas que o cobrem (em ordem). Título e tema só são dados quando há
@@ -93,6 +97,7 @@ const FUNDAMENTOS: Record<string, { partes: ReturnType<typeof A>[]; titulo?: str
   "trabalho-e-energia": { partes: [TRABALHO, ENERGIA], titulo: "Trabalho e energia: trabalho, potência e conservação", tema: "Trabalho e energia — trabalho, potência, energia cinética e potencial, conservação" },
   "impulso-e-quantidade-de-movimento": { partes: [MOMENTO] },
   "equilibrio-de-corpo-extenso": { partes: [EQ_PONTO, ALAVANCAS], titulo: "Equilíbrio: do ponto material ao corpo extenso", tema: "Equilíbrio — ponto material, momento de uma força e alavancas" },
+  "leis-de-kepler": { partes: [KEPLER] },
   gravitacao: { partes: [GRAVITACAO] },
   hidrostatica: { partes: [HIDROSTATICA, EMPUXO], titulo: "Hidrostática: pressão, Stevin, Pascal e empuxo", tema: "Hidrostática — pressão, teorema de Stevin, princípio de Pascal e empuxo" },
   "analise-dimensional": { partes: [GRANDEZAS] },

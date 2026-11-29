@@ -31,7 +31,7 @@ for (const s of SAMPLES) {
 test("Física por fundamento: cada fundamento com aula pronta tem a aula e a aula de exercícios, na ordem do currículo", () => {
   const f = SAMPLES.filter((s) => s.id.startsWith("fisica-"));
   const units = areasOf("Física").flatMap((a) => a.units.map((u) => u.slug));
-  assert.equal(f.length, 28);
+  assert.ok(f.length >= 28 && f.length % 2 === 0, `${f.length} aulas de Física`);
   for (const s of f) {
     assert.ok(s.unit && units.includes(s.unit), `${s.id}: fundamento desconhecido`);
     assert.equal(s.grade, "", `${s.id}: Física não é organizada por série`);

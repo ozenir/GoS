@@ -239,6 +239,57 @@ const DRAW: Record<IconName, ReactNode> = {
       })}
     </>
   ),
+  kepler: (
+    <>
+      <path d="M14 24 L41.5 21 A19 12 0 0 1 41.5 27 Z" fill={GREEN} fillOpacity={0.3} stroke={GREEN} strokeWidth={1.2} />
+      <path d="M14 24 L5.3 19.5 A19 12 0 0 0 5.3 28.5 Z" fill="#8a5cc7" fillOpacity={0.25} stroke="#8a5cc7" strokeWidth={1.2} />
+      <ellipse cx={24} cy={24} rx={19} ry={12} fill="none" stroke={GRAY} strokeWidth={1.6} />
+      <circle cx={14} cy={24} r={3.8} fill={ORANGE} />
+      <Label x={36} y={33} c={GREEN} size={6}>A₁</Label>
+      <Label x={9} y={14} c="#8a5cc7" size={6}>A₂</Label>
+    </>
+  ),
+  cinematica: (
+    <>
+      <path d="M6 36 C 10 10, 26 6, 30 22 S 40 34, 43 12" fill="none" stroke={GRAY} strokeWidth={1.6} strokeDasharray="3 2.5" />
+      <circle cx={6} cy={36} r={2.4} fill={BLUE} />
+      <circle cx={43} cy={12} r={2.4} fill={BLUE} />
+      <Arrow x1={7} y1={35} x2={41} y2={13.5} c={RED} w={2} />
+      <Label x={28} y={34} c={RED} size={7}>Δs</Label>
+    </>
+  ),
+  graficos: (
+    <>
+      <path d="M9 38 L9 30 L38 14 L38 38 Z" fill={GREEN} fillOpacity={0.25} />
+      <Arrow x1={9} y1={39} x2={9} y2={5} c={INK} w={1.6} />
+      <Arrow x1={8} y1={38} x2={45} y2={38} c={INK} w={1.6} />
+      <line x1={9} y1={30} x2={40} y2={13} stroke={BLUE} strokeWidth={2.2} strokeLinecap="round" />
+      <line x1={38} y1={14} x2={38} y2={38} stroke={GRAY} strokeWidth={1} strokeDasharray="2 2" />
+      <Label x={4} y={9} size={6}>v</Label>
+      <Label x={44} y={44} size={6}>t</Label>
+    </>
+  ),
+  choque: (
+    <>
+      <line x1={3} y1={36} x2={45} y2={36} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+      <circle cx={16} cy={27} r={8} fill={BLUE} />
+      <circle cx={31} cy={30} r={5.5} fill={ORANGE} />
+      <Arrow x1={3} y1={13} x2={15} y2={13} c={BLUE} w={1.8} />
+      <Arrow x1={44} y1={17} x2={34} y2={17} c={ORANGE} w={1.8} />
+      {[[-1, -1], [0, -1.4], [1, -1]].map(([dx, dy], i) => (
+        <line key={i} x1={25.5 + dx * 2} y1={20 + dy * 2} x2={25.5 + dx * 4.5} y2={20 + dy * 4.5} stroke={RED} strokeWidth={1.4} strokeLinecap="round" />
+      ))}
+    </>
+  ),
+  fluxo: (
+    <>
+      <path d="M3 13 H17 C 22 13, 24 19, 29 19 H45 V29 H29 C 24 29, 22 35, 17 35 H3 Z" fill={WATER} stroke={BLUE} strokeWidth={1.8} strokeLinejoin="round" />
+      <Arrow x1={5} y1={24} x2={13} y2={24} c={BLUE} w={1.8} />
+      <Arrow x1={30} y1={24} x2={44} y2={24} c={RED} w={1.8} />
+      <Label x={9} y={10} c={BLUE} size={6}>A₁</Label>
+      <Label x={37} y={16} c={RED} size={6}>A₂</Label>
+    </>
+  ),
   equilibrio: (
     <>
       <Hatch x1={4} x2={44} y={6} />
