@@ -1,6 +1,7 @@
 /**
- * Catálogo da biblioteca: disciplinas e séries (etapas da educação básica).
- * As aulas salvas são organizadas em pastas Disciplina › Série.
+ * Catálogo da biblioteca: disciplinas, fundamentos (Física: área › fundamento,
+ * cada um com a sua aula e a sua aula de exercícios) e séries. A série segue
+ * gravada na aula (nível de ensino), mas não é mais usada como pasta.
  */
 
 /** Disciplinas conhecidas, na ordem de exibição. */
@@ -97,4 +98,71 @@ export function inferGrade(level: string): Grade {
 
 export function isGrade(v: unknown): v is Grade {
   return v === "" || (typeof v === "string" && (GRADES as readonly string[]).includes(v));
+}
+
+// ---------------------------------------------------------------------------
+// Fundamentos: Física é organizada por fundamento (área › fundamento), não por série.
+// Cada fundamento tem a sua aula e a sua aula de exercícios.
+// ---------------------------------------------------------------------------
+
+/** Papel da aula dentro do fundamento. "" = aula avulsa (sem fundamento definido). */
+export const LESSON_ROLES = ["lesson", "exercises"] as const;
+export type LessonRole = (typeof LESSON_ROLES)[number] | "";
+export const ROLE_LABELS: Record<Exclude<LessonRole, "">, string> = { lesson: "Aula", exercises: "Aula de exercícios" };
+
+export interface Unit { slug: string; name: string }
+export interface Area { slug: string; name: string; units: Unit[] }
+
+const unit = (name: string): Unit => ({ slug: fold(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name });
+
+/** Disciplinas organizadas por fundamento (na ordem de ensino). As demais têm a lista de aulas direto. */
+export const CURRICULUM: Partial<Record<(typeof SUBJECTS)[number], Area[]>> = {
+  "Física": [
+    {
+      slug: "mecanica",
+      name: "Mecânica",
+      units: [
+        "Introdução à Cinemática",
+        "Movimento Retilíneo Uniforme",
+        "Movimento Retilíneo Uniformemente Variado",
+        "Análise Gráfica",
+        "Cinemática Vetorial",
+        "Lançamentos",
+        "Movimento Circular",
+        "Leis de Newton",
+        "Atrito e Resistência do Ar",
+        "Dinâmica do Movimento Circular",
+        "Trabalho e Energia",
+        "Impulso e Quantidade de Movimento",
+        "Colisões",
+        "Equilíbrio de Corpo Extenso",
+        "Leis de Kepler",
+        "Gravitação",
+        "Hidrostática",
+        "Hidrodinâmica",
+        "Análise Dimensional",
+      ].map(unit),
+    },
+  ],
+};
+
+/** Áreas de uma pasta de disciplina (vazio = disciplina sem fundamentos). */
+export function areasOf(folder: string): Area[] {
+  return CURRICULUM[folder as (typeof SUBJECTS)[number]] ?? [];
+}
+
+/** Fundamento pelo identificador, dentro de uma disciplina. */
+export function findUnit(folder: string, slug: string): { area: Area; unit: Unit } | null {
+  for (const area of areasOf(folder)) {
+    const u = area.units.find((x) => x.slug === slug);
+    if (u) return { area, unit: u };
+  }
+  return null;
+}
+
+/** Todos os identificadores de fundamento conhecidos. */
+export const UNIT_SLUGS: string[] = Object.values(CURRICULUM).flatMap((areas) => areas!.flatMap((a) => a.units.map((u) => u.slug)));
+
+export function isLessonRole(v: unknown): v is LessonRole {
+  return v === "" || (typeof v === "string" && (LESSON_ROLES as readonly string[]).includes(v));
 }

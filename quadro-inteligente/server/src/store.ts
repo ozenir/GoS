@@ -11,7 +11,9 @@ import {
   Analysis,
   inferGrade,
   isGrade,
+  isLessonRole,
   type Grade,
+  type LessonRole,
   LessonContent,
   type Depth,
   type LessonRecord,
@@ -51,6 +53,8 @@ function normalize(raw: Partial<LessonRecord> & { id: string }): LessonRecord {
     topic: raw.topic ?? "",
     level: raw.level ?? "",
     grade: raw.grade !== undefined && isGrade(raw.grade) ? raw.grade : inferGrade(raw.level ?? ""),
+    unit: typeof raw.unit === "string" ? raw.unit : "",
+    role: isLessonRole(raw.role) ? raw.role : "",
     depth: raw.depth ?? "intermediate",
     teacherNotes: raw.teacherNotes ?? "",
     hasImage: raw.hasImage ?? false,
@@ -97,7 +101,7 @@ function newId() {
 }
 
 export type LessonPatch = Partial<
-  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage" | "icon">
+  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "unit" | "role" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage" | "icon">
 >;
 
 export const lessons = {
@@ -109,7 +113,7 @@ export const lessons = {
   isValidId: (id: string) => ID_RE.test(id),
 
   create(input: {
-    subject: string; level: string; grade?: Grade; depth: Depth; teacherNotes: string; hasImage: boolean;
+    subject: string; level: string; grade?: Grade; unit?: string; role?: LessonRole; depth: Depth; teacherNotes: string; hasImage: boolean;
     quality: Quality; sourceText?: string; imageHash?: string; sample?: boolean; id?: string;
   }): LessonRecord {
     const now = new Date().toISOString();
@@ -121,6 +125,8 @@ export const lessons = {
       subject: input.subject,
       level: input.level,
       grade: input.grade ?? inferGrade(input.level),
+      unit: input.unit ?? "",
+      role: input.role ?? (input.unit ? "lesson" : ""),
       depth: input.depth,
       teacherNotes: input.teacherNotes,
       hasImage: input.hasImage,

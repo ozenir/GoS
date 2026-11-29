@@ -1,4 +1,4 @@
-import { DEPTH_LABELS, GRADES, GRADE_LABELS, SUBJECTS as SUBJECT_LIST, SUBJECT_COLOR, isGrade, type Depth, type Grade, type LessonSummary, type Quality } from "@qi/shared";
+import { DEPTH_LABELS, ROLE_LABELS, SUBJECTS as SUBJECT_LIST, SUBJECT_COLOR, areasOf, findUnit, type Depth, type LessonRole, type LessonSummary, type Quality } from "@qi/shared";
 import { ArrowRight, Camera, ImagePlus, RotateCcw, RotateCw, ScanSearch, Trash2, Type, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -46,18 +46,20 @@ export function HomePage() {
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = usePref("newLesson", { subject: "", grade: "" as Grade, depth: "intermediate" as Depth, quality: "balanced" as Quality });
-  // "Nova aula" a partir de uma pasta da biblioteca: já vem com disciplina e série.
+  const [form, setForm] = usePref("newLesson", { subject: "", unit: "", role: "lesson" as LessonRole, depth: "intermediate" as Depth, quality: "balanced" as Quality });
+  const areas = areasOf(form.subject);
+  const unit = areas.length && form.unit && findUnit(form.subject, form.unit) ? form.unit : "";
+  // "Nova aula" a partir de uma pasta da biblioteca: já vem com a disciplina (e o fundamento e o tipo, em Física).
   const [params] = useSearchParams();
   useEffect(() => {
     const subject = params.get("disciplina");
-    const grade = params.get("serie");
-    if (subject === null && grade === null) return;
+    if (subject === null) return;
+    const u = params.get("fundamento") ?? "";
     setForm((f) => ({
       ...f,
-      subject: subject && SUBJECTS.includes(subject) ? subject : f.subject,
-      grade: grade && isGrade(grade) ? grade : f.grade,
-      depth: grade && grade.startsWith("em") ? "basic" : f.depth,
+      subject: SUBJECTS.includes(subject) ? subject : f.subject,
+      unit: findUnit(subject, u) ? u : "",
+      role: params.get("tipo") === "exercicios" ? "exercises" : "lesson",
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -102,7 +104,7 @@ export function HomePage() {
     setBusy(true);
     setError(null);
     try {
-      const common = { subject: form.subject, grade: (form.grade ?? "") as Grade, depth: form.depth, quality: form.quality, teacherNotes: notes.trim() };
+      const common = { subject: form.subject, grade: "" as const, unit, role: unit ? (form.role || "lesson") : ("" as const), depth: form.depth, quality: form.quality, teacherNotes: notes.trim() };
       const created =
         mode === "photo"
           ? await api.create({ ...common, image: await prepareImage(file!), level: "", rotate })
@@ -245,14 +247,25 @@ export function HomePage() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Série (pasta)">
-                  <select className={inputCls} value={form.grade ?? ""} onChange={(e) => setForm({ ...form, grade: e.target.value as Grade })}>
-                    <option value="" className="bg-raised">Detectar automaticamente</option>
-                    {GRADES.map((g) => (
-                      <option key={g} value={g} className="bg-raised">{GRADE_LABELS[g].short}</option>
-                    ))}
-                  </select>
-                </Field>
+                {areas.length > 0 && (
+                  <Field label="Fundamento (pasta)">
+                    <select className={inputCls} value={unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}>
+                      <option value="" className="bg-raised">Aula avulsa</option>
+                      {areas.map((a) => (
+                        <optgroup key={a.slug} label={a.name} className="bg-raised">
+                          {a.units.map((u) => <option key={u.slug} value={u.slug} className="bg-raised">{u.name}</option>)}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+                {unit && (
+                  <Field label="Tipo">
+                    <select className={inputCls} value={form.role || "lesson"} onChange={(e) => setForm({ ...form, role: e.target.value as LessonRole })}>
+                      {(Object.keys(ROLE_LABELS) as (keyof typeof ROLE_LABELS)[]).map((r) => <option key={r} value={r} className="bg-raised">{ROLE_LABELS[r]}</option>)}
+                    </select>
+                  </Field>
+                )}
               </div>
 
               <div>

@@ -1,17 +1,18 @@
 import {
-  GRADES,
-  GRADE_LABELS,
-  NO_GRADE_LABEL,
   OTHER_SUBJECT,
+  ROLE_LABELS,
   SUBJECTS,
   SUBJECT_COLOR,
-  gradeLabel,
+  areasOf,
+  findUnit,
   subjectFolder,
   subjectSlug,
-  type Grade,
+  type Area,
+  type LessonRole,
   type LessonSummary,
+  type Unit,
 } from "@qi/shared";
-import { Check, ChevronRight, Folder, FolderInput, FolderOpen, Library, Pencil, Play, Plus, Search, Trash2, Wand2, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Folder, FolderInput, FolderOpen, Library, NotebookPen, Pencil, Play, Plus, Search, Trash2, Wand2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ErrorBox, formatCost } from "../components/JobProgress";
@@ -28,27 +29,44 @@ const STATUS: Record<LessonSummary["status"], { label: string; tone: "neutral" |
   error: { label: "Erro", tone: "bad" },
 };
 
-/** Valor de URL para "série não definida". */
-const NO_GRADE = "sem-serie";
-const gradeParam = (g: Grade) => g || NO_GRADE;
-const gradeFromParam = (v: string | null): Grade | null => (v === NO_GRADE ? "" : v && (GRADES as readonly string[]).includes(v) ? (v as Grade) : null);
 const colorOf = (folder: string) => SUBJECT_COLOR[folder] ?? "#8A8F9C";
 const sortLessons = (a: LessonSummary, b: LessonSummary) => b.updatedAt.localeCompare(a.updatedAt);
+/** Aulas do sistema primeiro (na ordem do currículo, que é a da API), depois as do professor, mais recentes antes. */
+const sortShelf = (list: LessonSummary[]) => [...list].sort((a, b) => Number(b.sample) - Number(a.sample) || (a.sample ? 0 : sortLessons(a, b)));
+/** Caminho da aula na biblioteca, para a busca ("Física › Gravitação · Aula de exercícios"). */
+function pathOf(l: LessonSummary) {
+  const folder = subjectFolder(l.subject);
+  const u = l.unit ? findUnit(folder, l.unit) : null;
+  return u ? `${folder} › ${u.unit.name}${l.role ? ` · ${ROLE_LABELS[l.role]}` : ""}` : folder;
+}
+/** Parâmetros de "Nova aula" a partir de uma pasta (disciplina, fundamento e tipo). */
+function newHref(folder: string | null, unit?: string, role?: LessonRole) {
+  const sp = new URLSearchParams();
+  if (folder && folder !== OTHER_SUBJECT) sp.set("disciplina", folder);
+  if (unit) sp.set("fundamento", unit);
+  if (role === "exercises") sp.set("tipo", "exercicios");
+  const q = sp.toString();
+  return q ? `/?${q}` : "/";
+}
 
 function MoveModal({ lesson, onClose, onMoved }: { lesson: LessonSummary | null; onClose: () => void; onMoved: () => void }) {
   const [subject, setSubject] = useState("");
-  const [grade, setGrade] = useState<Grade>("");
+  const [unit, setUnit] = useState("");
+  const [role, setRole] = useState<LessonRole>("lesson");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!lesson) return;
     const f = subjectFolder(lesson.subject);
     setSubject(f === OTHER_SUBJECT ? lesson.subject : f);
-    setGrade(lesson.grade);
+    setUnit(lesson.unit);
+    setRole(lesson.role || "lesson");
   }, [lesson]);
+  const areas = areasOf(subject);
+  const validUnit = areas.length && unit && findUnit(subject, unit) ? unit : "";
   const save = async () => {
     if (!lesson) return;
     setBusy(true);
-    await api.patch(lesson.id, { subject: subject.trim(), grade }).catch(() => {});
+    await api.patch(lesson.id, { subject: subject.trim(), unit: validUnit, role: validUnit ? role : "" }).catch(() => {});
     setBusy(false);
     onMoved();
     onClose();
@@ -66,12 +84,25 @@ function MoveModal({ lesson, onClose, onMoved }: { lesson: LessonSummary | null;
                 {SUBJECTS.map((s) => <option key={s} value={s} className="bg-raised">{s}</option>)}
               </select>
             </Field>
-            <Field label="Série">
-              <select className={inputCls} value={grade} onChange={(e) => setGrade(e.target.value as Grade)}>
-                <option value="" className="bg-raised">{NO_GRADE_LABEL}</option>
-                {GRADES.map((g) => <option key={g} value={g} className="bg-raised">{GRADE_LABELS[g].label}</option>)}
-              </select>
-            </Field>
+            {areas.length > 0 && (
+              <Field label="Fundamento">
+                <select className={inputCls} value={validUnit} onChange={(e) => setUnit(e.target.value)}>
+                  <option value="" className="bg-raised">Aula avulsa</option>
+                  {areas.map((a) => (
+                    <optgroup key={a.slug} label={a.name} className="bg-raised">
+                      {a.units.map((u) => <option key={u.slug} value={u.slug} className="bg-raised">{u.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {validUnit && (
+              <Field label="Tipo">
+                <select className={inputCls} value={role || "lesson"} onChange={(e) => setRole(e.target.value as LessonRole)}>
+                  {(Object.keys(ROLE_LABELS) as (keyof typeof ROLE_LABELS)[]).map((r) => <option key={r} value={r} className="bg-raised">{ROLE_LABELS[r]}</option>)}
+                </select>
+              </Field>
+            )}
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -133,7 +164,7 @@ function Row({ l, onChanged, onMove, showPath }: { l: LessonSummary; onChanged: 
           </Link>
         )}
         <p className="mt-0.5 truncate font-mono text-[11px] text-faint">
-          {showPath ? `${subjectFolder(l.subject)} › ${l.grade ? GRADE_LABELS[l.grade].short : NO_GRADE_LABEL}` : l.topic || l.subject || "—"} · {l.stepCount ? `${l.stepCount} etapas · ` : ""}
+          {showPath ? pathOf(l) : l.topic || l.subject || "—"} · {l.stepCount ? `${l.stepCount} etapas · ` : ""}
           {new Date(l.updatedAt).toLocaleDateString("pt-BR")}
         </p>
       </div>
@@ -206,6 +237,73 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   );
 }
 
+/** Fundamento na pasta da disciplina: número na ordem do currículo e o que já existe (aula, exercícios). */
+function UnitCard({ folder, unit, n, lessons }: { folder: string; unit: Unit; n: number; lessons: LessonSummary[] }) {
+  const has = (r: LessonRole) => lessons.some((l) => l.role === r);
+  const empty = lessons.length === 0;
+  const color = colorOf(folder);
+  return (
+    <li>
+      <Link
+        to={`/aulas?disciplina=${subjectSlug(folder)}&fundamento=${unit.slug}`}
+        className={`group relative flex h-full items-start gap-3 overflow-hidden rounded-2xl border border-edge bg-panel p-4 transition-all duration-200 ease-fluid hover:-translate-y-0.5 hover:border-edge-strong ${empty ? "opacity-60 hover:opacity-100" : ""}`}
+      >
+        <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: empty ? "transparent" : color }} />
+        <span className="mt-px font-mono text-[12px] tabular-nums text-faint">{String(n).padStart(2, "0")}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold leading-snug tracking-tight text-fg">{unit.name}</p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {empty ? (
+              <span className="rounded-full border border-dashed border-edge-strong px-2 py-px text-[10.5px] text-faint">em preparação</span>
+            ) : (
+              (["lesson", "exercises"] as const).map((r) => (
+                <span key={r} className={`flex items-center gap-1 rounded-full border px-2 py-px text-[10.5px] ${has(r) ? "border-edge-strong text-muted" : "border-dashed border-edge text-faint"}`}>
+                  {r === "lesson" ? <BookOpen className="size-3" /> : <NotebookPen className="size-3" />}
+                  {ROLE_LABELS[r]}
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+        <ChevronRight className="mt-0.5 size-4 shrink-0 text-faint opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" />
+      </Link>
+    </li>
+  );
+}
+
+/** Dentro do fundamento: a aula ou a aula de exercícios (ou o convite para prepará-la). */
+function RoleCard({ folder, unit, role, lesson }: { folder: string; unit: Unit; role: Exclude<LessonRole, "">; lesson: LessonSummary | undefined }) {
+  const Icon = role === "lesson" ? BookOpen : NotebookPen;
+  const color = colorOf(folder);
+  const ready = lesson?.status === "ready";
+  const href = lesson ? (ready ? `/aulas/${lesson.id}` : `/aulas/${lesson.id}/preparar`) : newHref(folder, unit.slug, role);
+  return (
+    <Link
+      to={href}
+      className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-panel p-5 transition-all duration-200 ease-fluid hover:-translate-y-0.5 ${lesson ? "border-edge hover:border-edge-strong" : "border-dashed border-edge-strong opacity-80 hover:opacity-100"}`}
+    >
+      <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: lesson ? color : "transparent" }} />
+      <div className="flex items-start gap-4">
+        <div className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-edge bg-[#f7f3e8]">
+          {lesson?.icon ? <LessonIcon name={lesson.icon} className="absolute inset-[4px] top-[6px]" /> : <Icon className="size-7 text-[#8a8f9c]" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow flex items-center gap-1.5"><Icon className="size-3.5" />{ROLE_LABELS[role]}</p>
+          <p className="mt-1 text-[16px] font-semibold leading-snug tracking-tight text-fg">{lesson ? lesson.title : "Em preparação"}</p>
+          <p className="mt-1 text-[12px] text-faint">
+            {lesson
+              ? `${lesson.stepCount} etapas${lesson.sample ? " · aula do sistema" : ""}`
+              : role === "lesson" ? `Ainda não há aula de ${unit.name}.` : `Ainda não há questões resolvidas de ${unit.name}.`}
+          </p>
+        </div>
+      </div>
+      <span className="mt-4 inline-flex h-8 w-fit items-center gap-1.5 rounded-md border border-edge-strong px-3 text-[12.5px] font-medium text-muted transition-colors group-hover:border-white/25 group-hover:text-fg">
+        {lesson ? (ready ? <><Play className="size-3.5" />Apresentar</> : <><Wand2 className="size-3.5" />Continuar</>) : <><Plus className="size-3.5" />Preparar com IA</>}
+      </span>
+    </Link>
+  );
+}
+
 export function LibraryPage() {
   const [items, setItems] = useState<LessonSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -222,91 +320,105 @@ export function LibraryPage() {
   const all = items ?? [];
   const total = all.reduce((s, l) => s + l.usage.costUsd, 0);
 
-  // Pastas: disciplina → série → aulas
-  const tree = useMemo(() => {
-    const t = new Map<string, Map<Grade, LessonSummary[]>>();
+  // Pastas: disciplina → (fundamento →) aulas
+  const bySubject = useMemo(() => {
+    const t = new Map<string, LessonSummary[]>();
     for (const l of all) {
       const f = subjectFolder(l.subject);
-      if (!t.has(f)) t.set(f, new Map());
-      const g = t.get(f)!;
-      if (!g.has(l.grade)) g.set(l.grade, []);
-      g.get(l.grade)!.push(l);
+      if (!t.has(f)) t.set(f, []);
+      t.get(f)!.push(l);
     }
     return t;
   }, [all]);
-  const folders = [...SUBJECTS, ...(tree.has(OTHER_SUBJECT) ? [OTHER_SUBJECT] : [])];
-  const countOf = (f: string) => [...(tree.get(f)?.values() ?? [])].reduce((s, a) => s + a.length, 0);
+  const folders = [...SUBJECTS, ...(bySubject.has(OTHER_SUBJECT) ? [OTHER_SUBJECT] : [])];
+  const inFolder = (f: string) => bySubject.get(f) ?? [];
+  const inUnit = (f: string, u: string) => inFolder(f).filter((l) => l.unit === u);
 
   const folder = folders.find((f) => subjectSlug(f) === params.get("disciplina")) ?? null;
-  const grade = folder ? gradeFromParam(params.get("serie")) : null;
+  const areas: Area[] = folder ? areasOf(folder) : [];
+  const found = folder && areas.length ? findUnit(folder, params.get("fundamento") ?? "") : null;
   const q = query.trim().toLowerCase();
-  const found = q ? all.filter((l) => [l.title, l.topic, l.subject].some((s) => s.toLowerCase().includes(q))).sort(sortLessons) : [];
-  const newHref = (f: string | null, g: Grade | null) => {
-    const sp = new URLSearchParams();
-    if (f && f !== OTHER_SUBJECT) sp.set("disciplina", f);
-    if (g) sp.set("serie", g);
-    const s = sp.toString();
-    return s ? `/?${s}` : "/";
-  };
+  const results = q ? all.filter((l) => [l.title, l.topic, l.subject, pathOf(l)].some((s) => s.toLowerCase().includes(q))).sort(sortLessons) : [];
 
   const crumbs: { label: string; to?: string }[] = [{ label: "Aulas salvas", to: folder ? "/aulas" : undefined }];
-  if (folder) crumbs.push({ label: folder, to: grade !== null ? `/aulas?disciplina=${subjectSlug(folder)}` : undefined });
-  if (folder && grade !== null) crumbs.push({ label: grade ? GRADE_LABELS[grade].short : NO_GRADE_LABEL });
+  if (folder) crumbs.push({ label: folder, to: found ? `/aulas?disciplina=${subjectSlug(folder)}` : undefined });
+  if (found) crumbs.push({ label: found.area.name, to: `/aulas?disciplina=${subjectSlug(folder!)}#${found.area.slug}` }, { label: found.unit.name });
+
+  const list = (ls: LessonSummary[], showPath = false) => (
+    <ul className="animate-rise overflow-hidden rounded-2xl border border-edge bg-panel">
+      {ls.map((l) => <Row key={l.id} l={l} onChanged={load} onMove={setMoving} showPath={showPath} />)}
+    </ul>
+  );
 
   let body: ReactNode;
   if (!items) body = <div className="flex justify-center p-16 text-faint"><Spinner /></div>;
   else if (q) {
-    body = found.length ? (
-      <ul className="animate-rise overflow-hidden rounded-2xl border border-edge bg-panel">
-        {found.map((l) => <Row key={l.id} l={l} onChanged={load} onMove={setMoving} showPath />)}
-      </ul>
-    ) : (
+    body = results.length ? list(results, true) : (
       <div className="rounded-2xl border border-dashed border-edge-strong p-12 text-center text-[13px] text-faint">Nenhuma aula encontrada para “{query}”.</div>
     );
   } else if (!folder) {
     body = (
       <ul className="animate-rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {folders.map((f) => {
-          const g = tree.get(f);
-          const chips = g ? [...GRADES, "" as Grade].filter((k) => g.has(k)).map((k) => `${k ? GRADE_LABELS[k].short : "sem série"} · ${g.get(k)!.length}`) : [];
-          const n = countOf(f);
-          return (
-            <FolderCard key={f} to={`/aulas?disciplina=${subjectSlug(f)}`} name={f} detail={n ? `${n} aula${n > 1 ? "s" : ""}` : "Pasta vazia"} count={n} color={colorOf(f)} chips={chips} muted />
-          );
+          const n = inFolder(f).length;
+          const units = areasOf(f).flatMap((a) => a.units);
+          const covered = units.filter((u) => inUnit(f, u.slug).length > 0).length;
+          const chips = units.length ? areasOf(f).map((a) => `${a.name} · ${covered}/${units.length} fundamentos`) : [];
+          return <FolderCard key={f} to={`/aulas?disciplina=${subjectSlug(f)}`} name={f} detail={n ? `${n} aula${n > 1 ? "s" : ""}` : "Pasta vazia"} count={n} color={colorOf(f)} chips={chips} muted />;
         })}
       </ul>
     );
-  } else if (grade === null) {
-    const g = tree.get(folder);
-    const keys: Grade[] = [...GRADES, ...(g?.has("") ? (["" as Grade]) : [])];
+  } else if (found) {
+    // Fundamento: a aula e a aula de exercícios; outras aulas do professor no mesmo fundamento logo abaixo
+    const here = sortShelf(inUnit(folder, found.unit.slug));
+    const main = (r: Exclude<LessonRole, "">) => here.find((l) => l.role === r && l.status === "ready") ?? here.find((l) => l.role === r);
+    const shown = new Set([main("lesson")?.id, main("exercises")?.id]);
+    const others = here.filter((l) => !shown.has(l.id));
     body = (
-      <ul className="animate-rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {keys.map((k) => {
-          const n = g?.get(k)?.length ?? 0;
-          return (
-            <FolderCard
-              key={k || "none"}
-              to={`/aulas?disciplina=${subjectSlug(folder)}&serie=${gradeParam(k)}`}
-              name={k ? GRADE_LABELS[k].short : NO_GRADE_LABEL}
-              detail={k ? GRADE_LABELS[k].detail : "Mova para a série correta"}
-              count={n}
-              color={colorOf(folder)}
-              muted
-            />
-          );
-        })}
-      </ul>
+      <div className="animate-rise space-y-6">
+        <div className="grid gap-3 md:grid-cols-2">
+          <RoleCard folder={folder} unit={found.unit} role="lesson" lesson={main("lesson")} />
+          <RoleCard folder={folder} unit={found.unit} role="exercises" lesson={main("exercises")} />
+        </div>
+        {others.length > 0 && (
+          <section>
+            <h2 className="eyebrow mb-2">Outras aulas de {found.unit.name}</h2>
+            {list(others)}
+          </section>
+        )}
+      </div>
+    );
+  } else if (areas.length) {
+    // Disciplina organizada por fundamento: uma seção por área, fundamentos na ordem do currículo
+    const loose = sortShelf(inFolder(folder).filter((l) => !l.unit || !findUnit(folder, l.unit)));
+    body = (
+      <div className="animate-rise space-y-8">
+        {areas.map((a) => (
+          <section key={a.slug} id={a.slug}>
+            <h2 className="mb-3 flex items-baseline gap-2 text-[18px] font-bold tracking-tight text-fg">
+              {a.name}
+              <span className="font-mono text-[11.5px] font-normal text-faint">{a.units.filter((u) => inUnit(folder, u.slug).length).length}/{a.units.length} fundamentos com aula</span>
+            </h2>
+            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {a.units.map((u, i) => <UnitCard key={u.slug} folder={folder} unit={u} n={i + 1} lessons={inUnit(folder, u.slug)} />)}
+            </ul>
+          </section>
+        ))}
+        {loose.length > 0 && (
+          <section>
+            <h2 className="mb-1 text-[18px] font-bold tracking-tight text-fg">Aulas avulsas</h2>
+            <p className="mb-3 text-[12px] text-faint">Sem fundamento definido. Use <FolderInput className="inline size-3.5" /> para colocá-las num fundamento.</p>
+            {list(loose)}
+          </section>
+        )}
+      </div>
     );
   } else {
-    const list = [...(tree.get(folder)?.get(grade) ?? [])].sort((a, b) => Number(b.sample) - Number(a.sample) || (a.sample ? 0 : sortLessons(a, b)));
-    body = list.length ? (
-      <ul className="animate-rise overflow-hidden rounded-2xl border border-edge bg-panel">
-        {list.map((l) => <Row key={l.id} l={l} onChanged={load} onMove={setMoving} />)}
-      </ul>
-    ) : (
+    const ls = sortShelf(inFolder(folder));
+    body = ls.length ? list(ls) : (
       <div className="rounded-2xl border border-dashed border-edge-strong p-12 text-center">
-        <p className="text-[13px] text-faint">Nenhuma aula de {folder} em {gradeLabel(grade)} ainda.</p>
-        <Link to={newHref(folder, grade)} className="mt-3 inline-block"><Button size="sm" icon={<Plus className="size-3.5" />}>Preparar uma aula aqui</Button></Link>
+        <p className="text-[13px] text-faint">Nenhuma aula de {folder} ainda.</p>
+        <Link to={newHref(folder)} className="mt-3 inline-block"><Button size="sm" icon={<Plus className="size-3.5" />}>Preparar uma aula aqui</Button></Link>
       </div>
     );
   }
@@ -319,8 +431,8 @@ export function LibraryPage() {
           <h1 className="flex items-center gap-2.5 text-[30px] font-extrabold tracking-[-0.03em] text-white">
             {folder ? (
               <>
-                <span className="inline-block size-3 rounded-full" style={{ background: colorOf(folder) }} />
-                {grade !== null ? <>{folder} <span className="text-accent">{grade ? GRADE_LABELS[grade].short : "sem série"}</span></> : folder}
+                <span className="inline-block size-3 shrink-0 rounded-full" style={{ background: colorOf(folder) }} />
+                {found ? <span>{found.unit.name}</span> : folder}
               </>
             ) : (
               <>Aulas <span className="text-accent">salvas</span></>
@@ -335,7 +447,7 @@ export function LibraryPage() {
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar aulas" className={`${inputCls} h-9 w-48 pl-8`} />
           </label>
-          <Link to={newHref(folder, grade)}><Button variant="primary" icon={<Plus className="size-4" />}>Nova aula</Button></Link>
+          <Link to={newHref(folder, found?.unit.slug)}><Button variant="primary" icon={<Plus className="size-4" />}>Nova aula</Button></Link>
         </div>
       </div>
       {error && <ErrorBox message={error} />}

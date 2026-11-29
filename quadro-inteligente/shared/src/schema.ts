@@ -16,7 +16,7 @@
  */
 import { z } from "zod";
 import { SIM_KINDS } from "./simulators.ts";
-import type { Grade } from "./catalog.ts";
+import type { Grade, LessonRole } from "./catalog.ts";
 
 // ---------------------------------------------------------------------------
 // Primitivas
@@ -712,8 +712,12 @@ export interface LessonRecord {
   subject: string;
   topic: string;
   level: string;
-  /** Série/etapa (pasta da biblioteca): "fund1" | "fund2" | "em1" | "em2" | "em3" | "" (não definida). */
+  /** Série/etapa: "fund1" | "fund2" | "em1" | "em2" | "em3" | "" (não definida). */
   grade: Grade;
+  /** Fundamento da disciplina (pasta da biblioteca, ex.: "gravitacao"); "" = aula avulsa. */
+  unit: string;
+  /** Papel no fundamento: a aula ("lesson") ou a aula de exercícios ("exercises"); "" = avulsa. */
+  role: LessonRole;
   depth: Depth;
   teacherNotes: string;
   hasImage: boolean;

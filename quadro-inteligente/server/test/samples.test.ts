@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LESSON_ICONS, LessonContent, allPads, validateLesson } from "@qi/shared";
+import { LESSON_ICONS, LessonContent, allPads, areasOf, validateLesson } from "@qi/shared";
 import { checkLatex } from "../src/pedagogy/latex.ts";
 
 // seed.ts importa o armazenamento: usa uma pasta temporária, nunca as aulas reais.
@@ -28,20 +28,44 @@ for (const s of SAMPLES) {
   });
 }
 
-test("Física · 1º ano EM: 20 aulas em ordem de currículo, cada uma seguida da sua lista de questões", () => {
-  const f = SAMPLES.filter((s) => s.id.startsWith("fisica-em1-"));
-  assert.equal(f.length, 40);
+test("Física por fundamento: cada fundamento com aula pronta tem a aula e a aula de exercícios, na ordem do currículo", () => {
+  const f = SAMPLES.filter((s) => s.id.startsWith("fisica-"));
+  const units = areasOf("Física").flatMap((a) => a.units.map((u) => u.slug));
+  assert.equal(f.length, 28);
   for (const s of f) {
-    assert.equal(s.grade, "em1");
-    assert.equal(LessonContent.parse(s.content).plan.subject, "Física");
+    assert.ok(s.unit && units.includes(s.unit), `${s.id}: fundamento desconhecido`);
+    assert.equal(s.grade, "", `${s.id}: Física não é organizada por série`);
+    const plan = LessonContent.parse(s.content).plan;
+    assert.equal(plan.subject, "Física");
+    assert.ok(!/\d º ano|1º ano/.test(plan.level), `${s.id}: nível com série`);
   }
-  // A ordem da biblioteca é a ordem de SAMPLES: cada lista vem logo depois da sua aula.
-  const ids = f.map((s) => s.id);
-  for (let i = 0; i < ids.length; i += 2) assert.equal(ids[i + 1], `${ids[i]}-questoes`);
-  const pos = (id: string) => ids.indexOf(`fisica-em1-${id}`);
-  for (const [antes, depois] of [["04-queda-livre", "vetores"], ["vetores", "05-lancamento-obliquo"], ["08-atrito-plano-inclinado", "polias"], ["10-conservacao-energia", "forca-elastica"], ["12-gravitacao-kepler", "equilibrio-ponto"], ["hidrostatica", "empuxo"]]) {
-    assert.ok(pos(antes) >= 0 && pos(antes) < pos(depois), `${antes} antes de ${depois}`);
+  // a ordem da biblioteca é a do currículo; cada aula é seguida da sua aula de exercícios
+  for (let i = 0; i < f.length; i += 2) {
+    assert.equal(f[i].role, "lesson", f[i].id);
+    assert.equal(f[i + 1].role, "exercises", f[i + 1].id);
+    assert.equal(f[i + 1].unit, f[i].unit);
+    assert.equal(f[i].id, `fisica-${f[i].unit}`);
+    assert.equal(f[i + 1].id, `fisica-${f[i].unit}-questoes`);
   }
+  const order = f.filter((s) => s.role === "lesson").map((s) => units.indexOf(s.unit!));
+  assert.deepEqual(order, [...order].sort((x, y) => x - y));
+  // fundamentos com mais de uma aula pronta viram uma aula só
+  const newton = LessonContent.parse(SAMPLES.find((s) => s.id === "fisica-leis-de-newton")!.content);
+  assert.ok(newton.steps.some((st) => st.id.startsWith("b-")) && newton.steps.some((st) => st.id.startsWith("c-")), "Leis de Newton junta 3 aulas");
+});
+
+test("listas juntadas: questões renumeradas em sequência, um bloco por lista original", () => {
+  const c = LessonContent.parse(SAMPLES.find((s) => s.id === "fisica-leis-de-newton-questoes")!.content);
+  const nums = c.steps.filter((st) => /^q\d+a$/.test(st.id)).map((st) => Number(st.id.slice(1, -1)));
+  assert.deepEqual(nums, Array.from({ length: 18 }, (_, i) => i + 1));
+  for (const n of nums) {
+    const st = c.steps.find((x) => x.id === `q${n}a`)!;
+    assert.ok(st.title.startsWith(`Questão ${n}:`), st.title);
+    assert.ok((st.board[0] as { content: string }).content.startsWith(`Questão ${n} ·`));
+  }
+  assert.equal(c.steps.filter((st) => /intro$/.test(st.id)).length, 3);
+  assert.ok(c.plan.finalAnswer.includes("18-"), "gabarito com a numeração da lista inteira");
+  for (const m of c.plan.commonMistakes) assert.ok(c.steps.some((st) => st.id === m.stepId), m.stepId);
 });
 
 test("cada aula modelo tem capa: ícone do tema; listas de questões com o caderno", () => {
@@ -49,7 +73,7 @@ test("cada aula modelo tem capa: ícone do tema; listas de questões com o cader
     assert.ok(s.icon && (LESSON_ICONS as readonly string[]).includes(s.icon), `${s.id} sem ícone válido`);
     if (s.id.endsWith("-questoes")) assert.equal(s.icon, "questoes", s.id);
   }
-  const temas = SAMPLES.filter((s) => s.id.startsWith("fisica-em1-") && !s.id.endsWith("-questoes")).map((s) => s.icon);
+  const temas = SAMPLES.filter((s) => s.id.startsWith("fisica-") && !s.id.endsWith("-questoes")).map((s) => s.icon);
   assert.equal(new Set(temas).size, temas.length, "cada aula de Física com um ícone diferente");
 });
 
@@ -61,16 +85,17 @@ test("biblioteca lista as aulas do sistema na ordem de SAMPLES", async () => {
   assert.deepEqual(listed, SAMPLES.map((s) => s.id));
 });
 
-test("listas de questões: 6 questões (1 aquecimento, 3 ENEM, 2 ITA), cada uma com enunciado, resolução e macete", () => {
+test("listas de questões: blocos de 6 questões (1 aquecimento, 3 ENEM, 2 ITA), cada uma com enunciado, resolução e macete", () => {
   for (const s of SAMPLES.filter((x) => x.id.endsWith("-questoes"))) {
     const content = LessonContent.parse(s.content);
     const resolucoes = content.steps.filter((st) => /^q\d+b$/.test(st.id));
-    assert.equal(resolucoes.length, 6, s.id);
+    const blocos = resolucoes.length / 6;
+    assert.ok(Number.isInteger(blocos) && blocos >= 1, s.id);
     for (const st of resolucoes) assert.ok(st.board.some((el) => el.type === "note" && el.tone === "tip"), `${s.id} ${st.id} sem macete`);
     const fontes = content.steps.filter((st) => /^q\d+a$/.test(st.id)).map((st) => (st.board[0] as { content: string }).content);
-    assert.equal(fontes.filter((t) => t.includes("Aquecimento")).length, 1, s.id);
-    assert.equal(fontes.filter((t) => t.includes("Nível ENEM") && t.includes("ENEM")).length, 3, s.id);
-    assert.equal(fontes.filter((t) => t.includes("Nível ITA") && t.includes("ITA")).length, 2, s.id);
+    assert.equal(fontes.filter((t) => t.includes("Aquecimento")).length, blocos, s.id);
+    assert.equal(fontes.filter((t) => t.includes("Nível ENEM") && t.includes("ENEM")).length, 3 * blocos, s.id);
+    assert.equal(fontes.filter((t) => t.includes("Nível ITA") && t.includes("ITA")).length, 2 * blocos, s.id);
   }
 });
 
@@ -82,4 +107,26 @@ test("simulador em cada aula modelo de Física, Matemática, Química e Biologia
     else assert.equal(content.simulator, null, `${s.id} não deveria ter simulador`);
     if (content.simulator) assert.ok(content.simulator.experiments.length >= 3, `${s.id}: poucos experimentos`);
   }
+});
+
+test("aulas modelo antigas (por série) saem da biblioteca e as anotações do professor vão para a aula do fundamento", async () => {
+  const { seedSamples } = await import("../src/samples/seed.ts");
+  const { lessons } = await import("../src/store.ts");
+  const old = (id: string) => lessons.create({ id, subject: "Física", level: "Ensino Médio — 1º ano", depth: "basic", teacherNotes: "", hasImage: false, sample: true, quality: "balanced" });
+  old("fisica-em1-polias");
+  lessons.setAnnotation("fisica-em1-polias", "s4", "lembrar do fio inextensível");
+  lessons.setAnnotation("fisica-em1-polias", "_geral", "turma B: pular a talha");
+  old("fisica-em1-polias-questoes");
+  lessons.setAnnotation("fisica-em1-polias-questoes", "q2b", "resolver no quadro com a turma");
+  seedSamples();
+  assert.equal(lessons.get("fisica-em1-polias"), null);
+  assert.equal(lessons.get("fisica-em1-polias-questoes"), null);
+  // polias é a 2ª parte de Leis de Newton: etapa s4 → b-s4; questão 2 da lista de polias → questão 8
+  const aula = lessons.get("fisica-leis-de-newton")!;
+  assert.equal(aula.annotations["b-s4"], "lembrar do fio inextensível");
+  assert.ok(aula.annotations["_geral"].includes("turma B"));
+  assert.ok(aula.content!.steps.some((st) => st.id === "b-s4"));
+  assert.equal(lessons.get("fisica-leis-de-newton-questoes")!.annotations["q8b"], "resolver no quadro com a turma");
+  assert.equal(aula.unit, "leis-de-newton");
+  assert.equal(aula.role, "lesson");
 });

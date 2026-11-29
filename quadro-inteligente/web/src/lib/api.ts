@@ -1,4 +1,4 @@
-import type { AssistAction, Depth, Grade, LessonRecord, LessonSummary, ProgressEvent, Quality } from "@qi/shared";
+import type { AssistAction, Depth, Grade, LessonRecord, LessonRole, LessonSummary, ProgressEvent, Quality } from "@qi/shared";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -28,13 +28,15 @@ export const api = {
   list: () => fetch("/api/lessons").then((r) => json<LessonSummary[]>(r)),
   get: (id: string) => fetch(`/api/lessons/${encodeURIComponent(id)}`).then((r) => json<LessonRecord>(r)),
   remove: (id: string) => fetch(`/api/lessons/${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => json<void>(r)),
-  patch: (id: string, body: Partial<Pick<LessonRecord, "title" | "depth" | "level" | "teacherNotes" | "quality" | "subject" | "grade">>) =>
+  patch: (id: string, body: Partial<Pick<LessonRecord, "title" | "depth" | "level" | "teacherNotes" | "quality" | "subject" | "grade" | "unit" | "role">>) =>
     fetch(`/api/lessons/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<LessonRecord>(r)),
-  create: (input: { image: Blob; subject: string; grade: Grade; level: string; depth: Depth; quality: Quality; teacherNotes: string; rotate: number }) => {
+  create: (input: { image: Blob; subject: string; grade: Grade; unit?: string; role?: LessonRole; level: string; depth: Depth; quality: Quality; teacherNotes: string; rotate: number }) => {
     const fd = new FormData();
     fd.append("subject", input.subject);
     fd.append("level", input.level);
     fd.append("grade", input.grade);
+    fd.append("unit", input.unit ?? "");
+    fd.append("role", input.role ?? "");
     fd.append("depth", input.depth);
     fd.append("quality", input.quality);
     fd.append("teacherNotes", input.teacherNotes);
@@ -42,7 +44,7 @@ export const api = {
     fd.append("image", input.image, "questao");
     return fetch("/api/lessons", { method: "POST", body: fd }).then((r) => json<Created>(r));
   },
-  createText: (input: { text: string; subject: string; grade?: Grade; depth: Depth; quality: Quality; teacherNotes: string }) =>
+  createText: (input: { text: string; subject: string; grade?: Grade; unit?: string; role?: LessonRole; depth: Depth; quality: Quality; teacherNotes: string }) =>
     fetch("/api/lessons/text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level: "", ...input }) }).then((r) => json<Created>(r)),
   saveAnnotation: (id: string, key: string, text: string) =>
     fetch(`/api/lessons/${encodeURIComponent(id)}/annotations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, text }) }).then((r) =>

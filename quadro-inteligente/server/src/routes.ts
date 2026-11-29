@@ -3,7 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import multer from "multer";
 import { z } from "zod";
 import { createHash } from "node:crypto";
-import { ASSIST_ACTIONS, DEPTHS, DEPTH_LABELS, GRADES, LessonContent, QUALITIES, type LessonRecord } from "@qi/shared";
+import { ASSIST_ACTIONS, DEPTHS, DEPTH_LABELS, GRADES, LESSON_ROLES, UNIT_SLUGS, LessonContent, QUALITIES, type LessonRecord } from "@qi/shared";
 import { AIError, getAI } from "./ai/index.ts";
 import { config, PRESETS } from "./config.ts";
 import { modelLabel } from "./ai/pricing.ts";
@@ -53,6 +53,9 @@ const CreateBody = z.object({
   subject: z.string().max(80).default(""),
   level: z.string().max(120).default(""),
   grade: z.enum([...GRADES, ""]).default(""),
+  /** Pasta de fundamento escolhida ao criar (Física): fundamento e papel nele. */
+  unit: z.string().refine((v) => v === "" || UNIT_SLUGS.includes(v)).default(""),
+  role: z.enum([...LESSON_ROLES, ""]).default(""),
   depth: z.enum(DEPTHS).default("intermediate"),
   quality: z.enum(QUALITIES).default(config.ai.defaultQuality),
   teacherNotes: z.string().max(2000).default(""),
@@ -123,6 +126,9 @@ const PatchBody = z.object({
   level: z.string().max(120).optional(),
   subject: z.string().trim().max(80).optional(),
   grade: z.enum([...GRADES, ""]).optional(),
+  /** Fundamento (pasta) e papel nele: mover a aula para "Gravitação › Aula de exercícios", por exemplo. */
+  unit: z.string().refine((v) => v === "" || UNIT_SLUGS.includes(v)).optional(),
+  role: z.enum([...LESSON_ROLES, ""]).optional(),
   teacherNotes: z.string().max(2000).optional(),
   content: LessonContent.optional(),
 });

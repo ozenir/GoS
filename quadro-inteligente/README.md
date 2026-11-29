@@ -26,13 +26,37 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - **Problema irmão** ao final de cada aula, com atalho para preparar a aula dele; **material didático** (lista de exercícios + gabarito comentado) pronto para PDF.
 - Cores pedagógicas consistentes e personalizáveis: dados (azul), intermediários (verde), variáveis (laranja), resultados (vermelho).
 - Química: estruturas moleculares 2D e equações com `\ce{...}`.
-- **Biblioteca em pastas:** Disciplina › Série (Fundamental I, Fundamental II, 1º, 2º e 3º ano do Ensino Médio). A série é escolhida ao criar a aula ou detectada na análise; cada aula pode ser movida de pasta, renomeada ou excluída, e há busca em todas as pastas. Exportação em PDF.
+- **Biblioteca em pastas, por fundamento:** Física › Mecânica › fundamento (Gravitação, Leis de Newton, Hidrostática...). Ao abrir um fundamento aparecem a **Aula** e a **Aula de exercícios**; fundamentos ainda sem aula aparecem como "em preparação", com atalho para prepará-los com a IA. As demais disciplinas mostram a lista de aulas direto (não há pastas por série). O fundamento e o tipo são escolhidos ao criar a aula; cada aula pode ser movida de pasta, renomeada ou excluída, e há busca em todas as pastas. Exportação em PDF.
 - **Aulas modelo por disciplina**, prontas para apresentar sem custo: Matemática (função quadrática), Física (pêndulo simples), Química (combustão do metano), Biologia (fotossíntese), Geografia (escala cartográfica), História (Revolução Industrial), Língua Portuguesa (crase) e Inglês (Present Perfect × Simple Past).
-- **Física · 1º ano do Ensino Médio — curso completo** (pasta Física › 1º ano EM), com demonstrações, exemplos resolvidos, rascunhos e sub-rascunhos. Veja a tabela abaixo.
+- **Física · Mecânica por fundamento** — 14 dos 19 fundamentos com aula e aula de exercícios prontas, com demonstrações, exemplos resolvidos, rascunhos e sub-rascunhos. Veja a tabela abaixo.
 
-## Física · 1º ano do Ensino Médio
+## Física · Mecânica, por fundamento
 
-A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnologias) e por habilidades, sem fixar a série de cada conteúdo; a distribuição abaixo segue a sequência usual dos currículos estaduais e dos livros do PNLD para a 1ª série (mecânica). Os arquivos ficam em `server/src/samples/fisica-em1/`.
+A Física é organizada por **fundamento**, não por série (a BNCC organiza o Ensino Médio por área e habilidades, sem fixar a série de cada conteúdo). A lista de fundamentos e a ordem ficam em `shared/src/catalog.ts` (`CURRICULUM`); cada fundamento tem uma **aula** (`fisica-<fundamento>`) e uma **aula de exercícios** (`fisica-<fundamento>-questoes`). Quando mais de uma aula pronta cobre o mesmo fundamento, elas são juntadas numa aula só (e as listas de questões, numa lista só, em blocos, com as questões renumeradas) por `server/src/samples/fisica/merge.ts`.
+
+| # | Fundamento | Aulas prontas que o compõem (tabela seguinte) |
+|---|---|---|
+| 1 | Introdução à Cinemática | em preparação |
+| 2 | Movimento Retilíneo Uniforme | 2 |
+| 3 | Movimento Retilíneo Uniformemente Variado | 3 |
+| 4 | Análise Gráfica | em preparação |
+| 5 | Cinemática Vetorial | 5 |
+| 6 | Lançamentos | 4 + 6 |
+| 7 | Movimento Circular | 7 |
+| 8 | Leis de Newton | 8 + 10 + 14 |
+| 9 | Atrito e Resistência do Ar | 9 |
+| 10 | Dinâmica do Movimento Circular | 11 |
+| 11 | Trabalho e Energia | 12 + 13 |
+| 12 | Impulso e Quantidade de Movimento | 15 |
+| 13 | Colisões | em preparação |
+| 14 | Equilíbrio de Corpo Extenso | 17 + 18 |
+| 15 | Leis de Kepler | em preparação |
+| 16 | Gravitação | 16 |
+| 17 | Hidrostática | 19 + 20 |
+| 18 | Hidrodinâmica | em preparação |
+| 19 | Análise Dimensional | 1 |
+
+O mapeamento está em `server/src/samples/fisica/index.ts`. As aulas prontas (arquivos em `server/src/samples/fisica/`):
 
 | # | Aula | Habilidades BNCC | Demonstrações em rascunho |
 |---|---|---|---|
@@ -57,11 +81,11 @@ A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnolog
 | 19 | Hidrostática: pressão, Stevin e Pascal | EM13CNT101, EM13CNT301 | peso da coluna $\rho A h g$; a prensa multiplica força, não energia |
 | 20 | Empuxo e princípio de Arquimedes | EM13CNT101, EM13CNT301 | empuxo pela diferença de pressões; vale para qualquer forma |
 
-As aulas aparecem na biblioteca nessa ordem (definida em `server/src/samples/fisica-em1/index.ts`), cada uma seguida da sua lista de questões. Na biblioteca, cada aula tem uma capa desenhada com o símbolo do tema (régua, bolinhas igualmente espaçadas do MU, parábola do lançamento, polia, mola, gangorra, tanque com pressão...), e as listas de questões têm um caderno com lápis. Os desenhos ficam em `web/src/components/LessonIcon.tsx`; o ícone de cada aula modelo é definido em `server/src/samples/seed.ts` e `fisica-em1/index.ts`.
+Na biblioteca, cada aula tem uma capa desenhada com o símbolo do tema (régua, bolinhas igualmente espaçadas do MU, parábola do lançamento, polia, mola, gangorra, tanque com pressão...), e as listas de questões têm um caderno com lápis. Os desenhos ficam em `web/src/components/LessonIcon.tsx`; o ícone de cada aula modelo é definido em `server/src/samples/seed.ts` e `fisica/index.ts`.
 
 ### Questões resolvidas (ENEM e ITA)
 
-Logo depois de cada aula, na mesma pasta, vem a aula **"Questões resolvidas"** do tema: 6 questões de provas aplicadas — 1 de aquecimento, 3 no nível do ENEM e 2 no nível do ITA —, cada uma em duas etapas (enunciado com leitura guiada; resolução com gabarito e um **macete** em destaque), com dúvidas prováveis, rascunhos nas passagens mais difíceis e um simulador com experimentos ligados às questões. A fonte de cada questão (prova, ano e número) aparece no quadro e nas notas do professor; quando o original depende de figura ou tem alternativas em forma de gráfico, a questão é marcada como "adaptada" e o gabarito oficial é indicado. Os arquivos ficam em `server/src/samples/fisica-em1/questoes/`.
+A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: blocos de 6 questões de provas aplicadas (um bloco por aula pronta do fundamento) — 1 de aquecimento, 3 no nível do ENEM e 2 no nível do ITA —, cada uma em duas etapas (enunciado com leitura guiada; resolução com gabarito e um **macete** em destaque), com dúvidas prováveis, rascunhos nas passagens mais difíceis e um simulador com experimentos ligados às questões. A fonte de cada questão (prova, ano e número) aparece no quadro e nas notas do professor; quando o original depende de figura ou tem alternativas em forma de gráfico, a questão é marcada como "adaptada" e o gabarito oficial é indicado. Os arquivos ficam em `server/src/samples/fisica/questoes/`.
 
 | # | Aula | Aquecimento | Nível ENEM | Nível ITA |
 |---|---|---|---|---|
@@ -119,7 +143,7 @@ Cada lista de questões usa o simulador da sua aula, com experimentos montados a
 
 O catálogo fica em `shared/src/simulators.ts` (parâmetros, limites e cores) e os desenhos em `web/src/sim/modules/`. Os simuladores das aulas modelo estão em `server/src/samples/simulators.ts`.
 
-Para incluir outras séries, crie a pasta `server/src/samples/<disciplina>-<serie>/` no mesmo formato (atalhos em `server/src/samples/kit.ts`) e registre as aulas em `server/src/samples/seed.ts` com a série correspondente.
+Para dar aula a um fundamento "em preparação", escreva a aula e a lista no mesmo formato (atalhos em `server/src/samples/kit.ts` e `fisica/questoes/kit.ts`) e registre-as em `FUNDAMENTOS`, em `server/src/samples/fisica/index.ts`. Para organizar outra disciplina por fundamento, acrescente as áreas e os fundamentos dela em `CURRICULUM` (`shared/src/catalog.ts`).
 - Identidade visual do Instituto Elementar: azul-marinho e dourado, Bricolage Grotesque e Figtree.
 
 ## Requisitos
@@ -182,7 +206,7 @@ O perfil é escolhido em cada aula. O custo estimado de cada aula aparece na rev
 
 ## Armazenamento local
 
-Cada aula é um arquivo `server/aulas-salvas/<id>.json` (análise, aula, disciplina e série — que definem a pasta na biblioteca —, **anotações privadas do professor** e consumo da API); as fotos ficam em `server/aulas-salvas/imagens/` e o cache em `server/aulas-salvas/.cache/`. A pasta está no `.gitignore`: nada vai para o GitHub e cada computador tem suas próprias aulas. Aulas do banco SQLite da versão anterior são migradas automaticamente na primeira execução.
+Cada aula é um arquivo `server/aulas-salvas/<id>.json` (análise, aula, disciplina, fundamento e tipo — que definem a pasta na biblioteca —, **anotações privadas do professor** e consumo da API); as fotos ficam em `server/aulas-salvas/imagens/` e o cache em `server/aulas-salvas/.cache/`. A pasta está no `.gitignore`: nada vai para o GitHub e cada computador tem suas próprias aulas. Aulas do banco SQLite da versão anterior são migradas automaticamente na primeira execução.
 
 ## Atalhos na apresentação
 

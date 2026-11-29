@@ -2,6 +2,8 @@
  * Simulador de cada aula modelo (um por aula, só em Física, Matemática,
  * Química e Biologia). O primeiro experimento reproduz a questão da aula;
  * os outros mudam um parâmetro de cada vez.
+ * As chaves "fisica-em1-*" são os ids das aulas prontas de Física de origem; ao juntá-las por
+ * fundamento (fisica/index.ts), a aula do fundamento leva o simulador da sua primeira parte.
  */
 import type { LessonSimulatorInput } from "@qi/shared";
 
