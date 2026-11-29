@@ -1,9 +1,18 @@
 #!/bin/bash
 # Clique duas vezes para iniciar o Quadro Inteligente (macOS)
 cd "$(dirname "$0")" || exit 1
+export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 echo ""
 echo "  Quadro Inteligente"
 echo "  -----------------------------------------"
+
+# Instalado pelo scripts/mac/instalar.sh: baixa a versão mais recente antes de iniciar
+# e recomeça com o lançador novo (cópias do Git não são tocadas).
+if [ -f .atualizacao-automatica ] && [ -z "${QI_ATUALIZADO:-}" ]; then
+  QI_DIR="$(pwd)" bash scripts/mac/instalar.sh --atualizar
+  export QI_ATUALIZADO=1
+  exec bash "$(pwd)/Quadro Inteligente.command"
+fi
 
 if ! command -v node >/dev/null 2>&1; then
   open "https://nodejs.org/pt"

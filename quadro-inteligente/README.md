@@ -56,6 +56,16 @@ Para incluir outras séries, crie a pasta `server/src/samples/<disciplina>-<seri
 - Node.js **22.13+**.
 - Uma chave da API da Anthropic (Claude) para as funções de IA.
 
+## Instalar no Mac com ícone (sempre na versão mais recente)
+
+Abra o **Terminal** (⌘ + Espaço, digite “Terminal”) e cole:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ozenir/GoS/claude/admiring-franklin-3al4ux/quadro-inteligente/scripts/mac/instalar.sh | bash
+```
+
+O instalador instala o Node.js se faltar (pede a senha do Mac), baixa o sistema para `~/QuadroInteligente` e cria o aplicativo **Quadro Inteligente** (com ícone) em `~/Applications`, com um atalho na Mesa. A cada clique no ícone, ele baixa a versão mais recente, instala o que for preciso e abre o navegador. As aulas salvas e a chave da API (`server/.env`) são preservadas nas atualizações. Para encerrar, feche a janela do Terminal. Para ter o ícone na Dock, arraste-o para lá.
+
 ## Iniciar com clique duplo
 
 - **Windows:** `Quadro Inteligente.cmd`
