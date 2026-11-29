@@ -24,7 +24,7 @@ const BASE: Sample[] = [
 ];
 
 /** Cada aula modelo recebe o seu simulador (null nas disciplinas sem simulação). */
-export const SAMPLES: Sample[] = BASE.map((s) => ({ ...s, content: { ...s.content, simulator: SAMPLE_SIMULATORS[s.id] ?? null } }));
+export const SAMPLES: Sample[] = BASE.map((s) => ({ ...s, content: { ...s.content, simulator: SAMPLE_SIMULATORS[s.id] ?? s.content.simulator ?? null } }));
 
 /** Registra (ou atualiza) as aulas de exemplo, preservando as anotações do professor. */
 export function seedSamples() {

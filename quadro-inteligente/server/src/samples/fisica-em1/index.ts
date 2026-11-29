@@ -16,14 +16,26 @@ import { F1_TRABALHO } from "./09-trabalho-energia.ts";
 import { F1_ENERGIA } from "./10-conservacao-energia.ts";
 import { F1_MOMENTO } from "./11-quantidade-de-movimento.ts";
 import { F1_GRAVITACAO } from "./12-gravitacao.ts";
+import { F1Q_GRANDEZAS } from "./questoes/01-grandezas.ts";
+import { F1Q_MU } from "./questoes/02-movimento-uniforme.ts";
+import { F1Q_MUV } from "./questoes/03-muv.ts";
+import { F1Q_QUEDA } from "./questoes/04-queda-livre.ts";
+import { F1Q_OBLIQUO } from "./questoes/05-lancamento-obliquo.ts";
+import { F1Q_MCU } from "./questoes/06-mcu.ts";
 
 export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
+  { id: "fisica-em1-01-grandezas-unidades-questoes", content: F1Q_GRANDEZAS },
   { id: "fisica-em1-02-movimento-uniforme", content: F1_MU },
+  { id: "fisica-em1-02-movimento-uniforme-questoes", content: F1Q_MU },
   { id: "fisica-em1-03-muv", content: F1_MUV },
+  { id: "fisica-em1-03-muv-questoes", content: F1Q_MUV },
   { id: "fisica-em1-04-queda-livre", content: F1_QUEDA },
+  { id: "fisica-em1-04-queda-livre-questoes", content: F1Q_QUEDA },
   { id: "fisica-em1-05-lancamento-obliquo", content: F1_OBLIQUO },
+  { id: "fisica-em1-05-lancamento-obliquo-questoes", content: F1Q_OBLIQUO },
   { id: "fisica-em1-06-movimento-circular", content: F1_MCU },
+  { id: "fisica-em1-06-movimento-circular-questoes", content: F1Q_MCU },
   { id: "fisica-em1-07-leis-de-newton", content: F1_NEWTON },
   { id: "fisica-em1-08-atrito-plano-inclinado", content: F1_ATRITO },
   { id: "fisica-em1-09-trabalho-energia-potencia", content: F1_TRABALHO },
