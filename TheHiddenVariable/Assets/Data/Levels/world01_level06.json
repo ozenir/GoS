@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level06",
+  "name": "O Símbolo Certo",
+  "worldId": "world01",
+  "order": 6,
+  "objective": "A trava pede o valor de um único núcleo.",
+  "board": {
+    "width": 9,
+    "height": 8,
+    "rows": [
+      "####D####",
+      "#...V...#",
+      "#.......#",
+      "#...=11.#",
+      "#....11.#",
+      "#Y.X....#",
+      "#...@...#",
+      "#########"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "y = 4",
+  "hiddenValues": [
+    {"variable": "x", "value": "2"},
+    {"variable": "y", "value": "4"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "Y", "entity": {"type": "unknown_core", "variable": "y"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "V", "entity": {"type": "value_lock", "tag": "trava", "variable": "y"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "solved:trava"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 4, "y": 3, "leftPan": [{"x": 1, "y": 3}, {"x": 2, "y": 3}, {"x": 3, "y": 3}, {"x": 1, "y": 4}, {"x": 2, "y": 4}, {"x": 3, "y": 4}], "rightPan": [{"x": 5, "y": 3}, {"x": 6, "y": 3}, {"x": 7, "y": 3}, {"x": 5, "y": 4}, {"x": 6, "y": 4}, {"x": 7, "y": 4}], "leftCounterweight": "", "rightCounterweight": ""}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": [], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "A trava mostra um símbolo. Um dos núcleos tem o mesmo.",
+      "A balança pode revelar quanto vale um núcleo.",
+      "Leve o núcleo com o símbolo da trava ao prato vazio, ative a balança e informe o valor à trava."
+    ],
+    "eureka": "Cada símbolo guarda o seu próprio valor.",
+    "demonstrationId": "match_symbol_to_lock"
+  },
+  "efficiencyMoves": 16,
+  "skills": ["unknown_recognition", "equivalence"],
+  "solution": [ "L3", "U", "D", "R3", "U2", "I", "L", "U3", "FACE:R", "VAL:trava:4" ]
+}

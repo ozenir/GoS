@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level02",
+  "name": "Iguais se Reconhecem",
+  "worldId": "world01",
+  "order": 2,
+  "objective": "Desperte o agrupador.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#....A#",
+      "#.....#",
+      "#.XXX.#",
+      "#.....#",
+      "#..@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "",
+  "hiddenValues": [ { "variable": "x", "value": "2" } ],
+  "legend": [
+    { "symbol": "@", "entity": { "type": "player", "facing": "U" } },
+    { "symbol": "X", "entity": { "type": "unknown_core", "variable": "x" } },
+    { "symbol": "D", "entity": { "type": "gate", "tag": "porta", "condition": "activated:agrupador" } }
+  ],
+  "entities": [
+    {
+      "type": "grouper", "tag": "agrupador", "x": 5, "y": 1,
+      "zone": [ { "x": 2, "y": 1 }, { "x": 3, "y": 1 }, { "x": 4, "y": 1 } ]
+    }
+  ],
+  "goals": [ { "type": "open_gate", "target": "porta" } ],
+  "rules": { "allowedOperations": [ "group", "split" ], "allowDrag": false, "chainPush": false },
+  "hints": {
+    "steps": [
+      "Os três núcleos parecem iguais.",
+      "A máquina violeta reage a peças lado a lado na faixa à sua esquerda.",
+      "Coloque os três núcleos na faixa e ative a máquina."
+    ],
+    "eureka": "Peças iguais podem formar uma única estrutura.",
+    "demonstrationId": "group_three_cores"
+  },
+  "efficiencyMoves": 16,
+  "skills": [ "unknown_recognition", "grouping" ],
+  "solution": [ "L", "U3", "D2", "R", "U2", "D2", "R", "U2", "R", "FACE:U", "I" ]
+}

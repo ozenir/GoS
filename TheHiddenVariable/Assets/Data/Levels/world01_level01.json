@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level01",
+  "name": "Primeiros Passos",
+  "worldId": "world01",
+  "order": 1,
+  "objective": "Abra a passagem.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#..p..#",
+      "#.....#",
+      "#..B..#",
+      "#.....#",
+      "#..@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "",
+  "hiddenValues": [],
+  "legend": [
+    { "symbol": "@", "entity": { "type": "player", "facing": "U" } },
+    { "symbol": "B", "entity": { "type": "block" } },
+    { "symbol": "p", "entity": { "type": "plate", "tag": "placa" } },
+    { "symbol": "D", "entity": { "type": "gate", "tag": "porta", "condition": "plates" } }
+  ],
+  "entities": [],
+  "goals": [ { "type": "open_gate", "target": "porta" } ],
+  "rules": { "allowedOperations": [], "allowDrag": false, "chainPush": false },
+  "hints": {
+    "steps": [
+      "Observe a marca no chão perto da porta.",
+      "Algo pesado poderia ficar sobre ela.",
+      "Empurre o bloco até a marca."
+    ],
+    "eureka": "",
+    "demonstrationId": ""
+  },
+  "efficiencyMoves": 3,
+  "skills": [],
+  "solution": [ "U3" ]
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level03",
+  "name": "Carregar e Soltar",
+  "worldId": "world01",
+  "order": 3,
+  "objective": "Acenda as três marcas.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#1.p.1#",
+      "#.....#",
+      "#.p.p.#",
+      "#.....#",
+      "#..@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "",
+  "hiddenValues": [],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "p", "entity": {"type": "plate"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "plates"}}
+  ],
+  "entities": [],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": [], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "Os cristais estão presos nos cantos.",
+      "Nem tudo precisa ser empurrado: algumas peças podem ser carregadas.",
+      "Fique de frente para um cristal e pressione Espaço; depois solte-o sobre uma marca."
+    ],
+    "eureka": "",
+    "demonstrationId": "carry_and_drop"
+  },
+  "efficiencyMoves": 16,
+  "skills": [],
+  "solution": [ "L", "U4", "FACE:L", "I", "R2", "I", "D", "DROP:1", "L2", "FACE:D", "DROP:2", "U", "R" ]
+}

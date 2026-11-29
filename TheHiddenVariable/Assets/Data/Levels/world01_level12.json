@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level12",
+  "name": "A Engrenagem que Repete",
+  "worldId": "world01",
+  "order": 12,
+  "objective": "Descubra quanto pesa o núcleo.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#.X=.1#",
+      "#....*#",
+      "#.....#",
+      "#.....#",
+      "#1.@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "x = 6",
+  "hiddenValues": [
+    {"variable": "x", "value": "6"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "revealed:x"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 3, "y": 1, "leftPan": [{"x": 1, "y": 1}, {"x": 2, "y": 1}], "rightPan": [{"x": 4, "y": 1}], "leftCounterweight": "", "rightCounterweight": ""},
+    {"type": "multiplier", "tag": "engrenagem", "x": 5, "y": 2, "factor": 3, "inputs": [{"x": 5, "y": 3}], "outputs": [{"x": 4, "y": 1}]}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["group", "split", "multiply"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "A engrenagem dourada copia tudo o que recebe.",
+      "Ela copia a peça inteira, sempre o mesmo número de vezes.",
+      "Junte dois cristais, coloque-os na entrada da engrenagem e veja o que chega ao prato."
+    ],
+    "eureka": "A engrenagem repete o conjunto inteiro: três vezes um par são seis.",
+    "demonstrationId": "multiplier_repeat"
+  },
+  "efficiencyMoves": 17,
+  "skills": ["unknown_recognition", "grouping", "distributive"],
+  "solution": [ "L", "I", "U3", "R2", "U", "FACE:R", "I", "COMBINE:1,2", "D2", "FACE:R", "DROP:1", "U", "FACE:R", "I", "L", "FACE:U", "I" ]
+}

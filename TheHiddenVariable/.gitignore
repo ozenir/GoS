@@ -1,0 +1,42 @@
+# ---- Unity ----
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Assets/Plugins/Editor/JetBrains*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Projetos gerados pela IDE (a Unity recria)
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.DotSettings.user
+!/Tools/LogicTests/**/*.csproj
+
+# ---- Testes .NET fora da Unity ----
+/Tools/LogicTests/**/bin/
+/Tools/LogicTests/**/obj/
+/Tools/LogicTests/**/TestResults/
+
+# ---- macOS ----
+.DS_Store
+._*

@@ -1,0 +1,16 @@
+{
+    "name": "HiddenVariable.Gameplay",
+    "rootNamespace": "HiddenVariable.Gameplay",
+    "references": [
+        "HiddenVariable.Algebra"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

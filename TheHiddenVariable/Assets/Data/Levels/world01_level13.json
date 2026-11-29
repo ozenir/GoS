@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level13",
+  "name": "O Anel que Dobra",
+  "worldId": "world01",
+  "order": 13,
+  "objective": "Descubra quanto pesa o núcleo.",
+  "board": {
+    "width": 7,
+    "height": 8,
+    "rows": [
+      "###D###",
+      "#.X=..#",
+      "#.....#",
+      "#...O.#",
+      "#...1.#",
+      "#.....#",
+      "#1.@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "x = 4",
+  "hiddenValues": [
+    {"variable": "x", "value": "4"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "O", "entity": {"type": "portal", "transform": "scale:2"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "revealed:x"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 3, "y": 1, "leftPan": [{"x": 1, "y": 1}, {"x": 2, "y": 1}, {"x": 1, "y": 2}, {"x": 2, "y": 2}], "rightPan": [{"x": 4, "y": 1}, {"x": 5, "y": 1}, {"x": 4, "y": 2}, {"x": 5, "y": 2}], "leftCounterweight": "", "rightCounterweight": ""}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": [], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "O anel verde muda o que passa por ele.",
+      "Compare um cristal antes e depois de atravessar o anel.",
+      "Faça cada cristal atravessar o anel uma única vez e leve os dois ao prato vazio."
+    ],
+    "eureka": "Cada passagem pelo anel dobra o cristal: conte quantas vezes ele atravessou.",
+    "demonstrationId": "portal_doubles"
+  },
+  "efficiencyMoves": 21,
+  "skills": ["unknown_recognition", "equivalence"],
+  "solution": [ "R", "U4", "D3", "L3", "FACE:D", "I", "R3", "U", "FACE:U", "DROP:1", "U", "L", "U", "I" ]
+}

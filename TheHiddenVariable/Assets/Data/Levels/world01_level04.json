@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level04",
+  "name": "Nem Todos São Iguais",
+  "worldId": "world01",
+  "order": 4,
+  "objective": "Desperte o agrupador.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#.XY.A#",
+      "#.....#",
+      "#..XY.#",
+      "#.....#",
+      "#..@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "",
+  "hiddenValues": [
+    {"variable": "x", "value": "2"},
+    {"variable": "y", "value": "3"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "Y", "entity": {"type": "unknown_core", "variable": "y"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "activated:agrupador"}}
+  ],
+  "entities": [
+    {"type": "grouper", "tag": "agrupador", "x": 5, "y": 1, "zone": [{"x": 2, "y": 1}, {"x": 3, "y": 1}, {"x": 4, "y": 1}]}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["group", "split"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "Os núcleos não têm todos o mesmo símbolo.",
+      "A máquina violeta só une peças do mesmo tipo.",
+      "Tire da faixa o núcleo diferente e coloque ali dois núcleos iguais."
+    ],
+    "eureka": "Só peças com o mesmo símbolo podem formar uma estrutura.",
+    "demonstrationId": "group_rejects_different_symbols"
+  },
+  "efficiencyMoves": 15,
+  "skills": ["unknown_recognition", "grouping"],
+  "solution": [ "L", "U3", "R", "FACE:U", "I", "L", "D2", "R", "U2", "R2", "FACE:U", "I" ]
+}

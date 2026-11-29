@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level15",
+  "name": "O Arquivo se Abre",
+  "worldId": "world01",
+  "order": 15,
+  "objective": "A porta exige energia. Descubra quanto vale cada núcleo.",
+  "board": {
+    "width": 9,
+    "height": 10,
+    "rows": [
+      "####D####",
+      "#...V...#",
+      "#...=...#",
+      "#.......#",
+      "#.X...X.#",
+      "#.......#",
+      "#.p.B.@.#",
+      "####G####",
+      "#111....#",
+      "#########"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "2x + 3 = 11",
+  "hiddenValues": [
+    {"variable": "x", "value": "4"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "B", "entity": {"type": "block"}},
+    {"symbol": "p", "entity": {"type": "plate", "tag": "placa"}},
+    {"symbol": "G", "entity": {"type": "gate", "tag": "passagem", "condition": "plate:placa"}},
+    {"symbol": "V", "entity": {"type": "value_lock", "tag": "trava", "variable": "x"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "solved:trava"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 4, "y": 2, "leftPan": [{"x": 1, "y": 2}, {"x": 2, "y": 2}, {"x": 3, "y": 2}, {"x": 1, "y": 3}, {"x": 2, "y": 3}, {"x": 3, "y": 3}], "rightPan": [{"x": 5, "y": 2}, {"x": 6, "y": 2}, {"x": 7, "y": 2}, {"x": 5, "y": 3}, {"x": 6, "y": 3}, {"x": 7, "y": 3}], "leftCounterweight": "", "rightCounterweight": "11"}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["remove_equal_amount", "divide_both_sides", "remove_from_one_side", "divide_one_side", "group", "split"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "Parte dos recursos está guardada atrás de uma passagem.",
+      "Monte no prato vazio um conjunto que equilibre a energia fixa.",
+      "Retire dos dois lados o que acompanha os núcleos e depois reparta os dois lados igualmente."
+    ],
+    "eureka": "Toda mudança feita num prato precisa ser feita no outro.",
+    "demonstrationId": "archive_synthesis"
+  },
+  "efficiencyMoves": 41,
+  "skills": ["unknown_recognition", "grouping", "equivalence", "inverse_operations", "division"],
+  "solution": [ "L3", "R", "D2", "FACE:L", "I", "L", "I", "L", "I", "R2", "U3", "R2", "FACE:U", "I", "L4", "U2", "COMBINE:1,2", "COMBINE:1,3", "FACE:L", "DROP:1", "FACE:R", "DROP:4", "D", "R2", "U", "I", "OP:equilibrador:remove_equal_amount:3", "OP:equilibrador:divide_both_sides:2", "R", "U2", "FACE:L", "VAL:trava:4" ]
+}

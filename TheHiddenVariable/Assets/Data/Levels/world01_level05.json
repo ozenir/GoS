@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level05",
+  "name": "O Prato Mais Pesado",
+  "worldId": "world01",
+  "order": 5,
+  "objective": "Descubra quanto pesa o núcleo.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#..=..#",
+      "#.X...#",
+      "#.....#",
+      "#11.11#",
+      "#..@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "x = 3",
+  "hiddenValues": [
+    {"variable": "x", "value": "3"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "revealed:x"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 3, "y": 1, "leftPan": [{"x": 1, "y": 1}, {"x": 2, "y": 1}, {"x": 1, "y": 2}, {"x": 2, "y": 2}], "rightPan": [{"x": 4, "y": 1}, {"x": 5, "y": 1}, {"x": 4, "y": 2}, {"x": 5, "y": 2}], "leftCounterweight": "", "rightCounterweight": ""}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": [], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "Um prato já tem um núcleo; o outro está vazio.",
+      "A balança pende para o lado mais pesado.",
+      "Ponha cristais no prato vazio até a balança nivelar e então ative-a."
+    ],
+    "eureka": "Uma balança nivelada mostra que os dois lados valem o mesmo.",
+    "demonstrationId": "balance_compare"
+  },
+  "efficiencyMoves": 22,
+  "skills": ["unknown_recognition", "equivalence"],
+  "solution": [ "R", "U2", "D2", "R", "U3", "D", "L3", "FACE:D", "I", "R3", "FACE:U", "DROP:1", "L2", "U", "I" ]
+}

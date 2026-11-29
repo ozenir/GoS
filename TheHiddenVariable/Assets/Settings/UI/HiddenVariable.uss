@@ -1,0 +1,103 @@
+/* The Hidden Variable — estilo da interface (UI Toolkit).
+   Minimalista e discreta (GDD 2.2): painéis escuros translúcidos, acentos em neon.
+   Paleta: azul incógnitas, laranja unidades, violeta transformação, verde validação. */
+
+:root {
+    --hv-bg: rgba(8, 10, 24, 0.82);
+    --hv-panel: rgba(16, 20, 40, 0.92);
+    --hv-line: rgba(90, 140, 255, 0.35);
+    --hv-text: rgb(225, 232, 255);
+    --hv-dim: rgb(140, 150, 190);
+    --hv-blue: rgb(51, 140, 255);
+    --hv-orange: rgb(255, 148, 38);
+    --hv-violet: rgb(158, 89, 255);
+    --hv-green: rgb(64, 242, 140);
+    --hv-red: rgb(255, 64, 77);
+}
+
+.hv-root { flex-grow: 1; color: var(--hv-text); font-size: 18px; }
+.hv-fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.hv-center { justify-content: center; align-items: center; }
+.hv-row { flex-direction: row; align-items: center; }
+.hv-col { flex-direction: column; }
+
+.hv-panel {
+    background-color: var(--hv-panel);
+    border-color: var(--hv-line);
+    border-width: 1px;
+    border-radius: 10px;
+    padding: 18px 22px;
+}
+
+.hv-title { font-size: 44px; -unity-font-style: bold; color: var(--hv-text); letter-spacing: 6px; margin-bottom: 8px; }
+.hv-subtitle { font-size: 16px; color: var(--hv-dim); letter-spacing: 3px; margin-bottom: 26px; }
+.hv-h2 { font-size: 26px; -unity-font-style: bold; margin-bottom: 10px; }
+.hv-small { font-size: 14px; color: var(--hv-dim); }
+
+.hv-button {
+    background-color: rgba(30, 38, 74, 0.95);
+    border-color: var(--hv-line);
+    border-width: 1px;
+    border-radius: 8px;
+    color: var(--hv-text);
+    font-size: 18px;
+    padding: 8px 18px;
+    margin: 4px;
+    min-width: 180px;
+}
+.hv-button:hover { border-color: var(--hv-blue); background-color: rgba(40, 56, 110, 0.95); }
+.hv-button:active { background-color: rgba(51, 140, 255, 0.4); }
+.hv-button:disabled { opacity: 0.4; }
+.hv-button--small { min-width: 0; font-size: 14px; padding: 5px 10px; }
+.hv-button--accent { border-color: var(--hv-green); }
+
+/* ---------- HUD ---------- */
+.hv-area-a { position: absolute; left: 24px; top: 20px; max-width: 46%; }
+.hv-area-a .hv-region { font-size: 13px; color: var(--hv-dim); letter-spacing: 4px; }
+.hv-area-a .hv-level { font-size: 26px; -unity-font-style: bold; }
+.hv-area-a .hv-objective { font-size: 16px; color: var(--hv-dim); margin-top: 2px; white-space: normal; }
+
+.hv-area-d { position: absolute; right: 20px; top: 20px; flex-direction: row; }
+
+.hv-area-c { position: absolute; left: 0; right: 0; bottom: 18px; flex-direction: row; justify-content: center; }
+.hv-slot {
+    width: 64px; height: 64px; margin: 0 4px;
+    background-color: var(--hv-bg);
+    border-color: var(--hv-line); border-width: 1px; border-radius: 8px;
+    justify-content: center; align-items: center;
+}
+.hv-slot--selected { border-color: var(--hv-green); border-width: 2px; }
+.hv-slot--combinable { border-color: var(--hv-violet); }
+.hv-slot-key { position: absolute; left: 5px; top: 2px; font-size: 11px; color: var(--hv-dim); }
+.hv-icon { width: 30px; height: 30px; }
+.hv-icon--core { background-color: var(--hv-blue); border-radius: 4px; }
+.hv-icon--unit { background-color: var(--hv-orange); border-radius: 15px; width: 24px; height: 24px; }
+.hv-icon--negative { background-color: var(--hv-violet); border-radius: 15px; width: 24px; height: 24px; border-color: var(--hv-orange); border-width: 3px; }
+.hv-icon--group { border-color: var(--hv-violet); border-width: 2px; border-radius: 6px; flex-direction: row; flex-wrap: wrap; width: 46px; height: 46px; justify-content: center; align-content: center; }
+.hv-icon--item { background-color: var(--hv-green); border-radius: 3px; width: 20px; height: 20px; }
+.hv-dot { width: 9px; height: 9px; margin: 1px; border-radius: 5px; }
+.hv-dot--core { background-color: var(--hv-blue); border-radius: 2px; }
+.hv-dot--unit { background-color: var(--hv-orange); }
+
+.hv-area-e { position: absolute; left: 0; right: 0; bottom: 100px; align-items: center; }
+.hv-toast {
+    background-color: var(--hv-bg); border-radius: 8px; padding: 10px 18px; font-size: 18px;
+    border-color: var(--hv-line); border-width: 1px; max-width: 60%; white-space: normal; -unity-text-align: middle-center;
+}
+.hv-toast--error { border-color: var(--hv-red); }
+.hv-toast--hint { border-color: var(--hv-blue); }
+.hv-toast--eureka { border-color: var(--hv-orange); border-width: 2px; }
+
+.hv-modal-bg { background-color: rgba(0, 0, 0, 0.55); }
+.hv-stepper { flex-direction: row; align-items: center; margin: 4px 0; }
+.hv-stepper-label { min-width: 120px; color: var(--hv-dim); }
+.hv-stepper-value { min-width: 44px; -unity-text-align: middle-center; font-size: 22px; -unity-font-style: bold; }
+
+.hv-fragments { flex-direction: row; margin: 10px 0 18px 0; }
+.hv-fragment { width: 26px; height: 26px; margin: 0 6px; border-radius: 13px; border-width: 2px; border-color: var(--hv-orange); }
+.hv-fragment--on { background-color: var(--hv-orange); }
+
+/* ---------- Seleção de fases ---------- */
+.hv-level-grid { flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+.hv-level-card { width: 200px; height: 96px; margin: 8px; }
+.hv-level-card .hv-small { margin-top: 4px; }

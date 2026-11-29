@@ -1,0 +1,24 @@
+{
+    "name": "HiddenVariable.Runtime",
+    "rootNamespace": "HiddenVariable.Runtime",
+    "references": [
+        "HiddenVariable.Algebra",
+        "HiddenVariable.Gameplay",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "HV_INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}
