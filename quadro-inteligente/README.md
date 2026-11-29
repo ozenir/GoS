@@ -22,6 +22,7 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - **Modo manual:** nada é escrito até o clique em “Próxima fala”.
 - **Apoio pedagógico:** alerta de erro frequente, **papel de rascunho**, dúvidas prováveis e anotações privadas salvas automaticamente.
 - **Papel de rascunho que convence:** cada rascunho é uma demonstração completa — o que se quer mostrar, um caso concreto que torna a ideia plausível, a dedução linha a linha (cada passo justificado à margem) e a conferência com números. O botão do rascunho aparece no roteiro, logo abaixo da fala que escreve a passagem que ele justifica. Ao abri-lo, o painel vira o **roteiro do rascunho**: a fala do professor, sincronizada com a escrita da folha (→ avança, Espaço pausa, Esc volta), e as dúvidas prováveis do aluno sobre aquela demonstração. Se a dedução usa outra definição ou fórmula ainda não demonstrada, abre-se um **sub-rascunho** por cima da folha.
+- **Simulador da aula** (Física, Matemática, Química e Biologia): o botão **Simular**, sempre disponível na apresentação, abre o simulador daquela aula por cima do quadro, com os dados do exercício. O quadro pausa e o painel lateral vira o **roteiro da simulação**: experimentos guiados (um clique monta e roda), a pergunta para a turma, a resposta (revelada pelo professor) e as dúvidas prováveis. Cada grandeza tem sempre a mesma cor na cena, nos controles e nos resultados, e os rótulos nunca se sobrepõem. Atalhos: Espaço pausa, Enter roda, R recomeça, Esc volta à aula. Ao preparar uma aula nova, a IA escolhe o simulador no catálogo (ou nenhum, quando não faz sentido) e escreve os experimentos.
 - **Problema irmão** ao final de cada aula, com atalho para preparar a aula dele; **material didático** (lista de exercícios + gabarito comentado) pronto para PDF.
 - Cores pedagógicas consistentes e personalizáveis: dados (azul), intermediários (verde), variáveis (laranja), resultados (vermelho).
 - Química: estruturas moleculares 2D e equações com `\ce{...}`.
@@ -47,6 +48,27 @@ A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnolog
 | 10 | Energia potencial e conservação da energia mecânica | EM13CNT101 | trabalho do peso independe do caminho; $\cos(90^\circ - \theta) = \sin\theta$; a normal não trabalha |
 | 11 | Impulso, quantidade de movimento e colisões | EM13CNT101 | impulso com força variável; atrito desprezível no choque |
 | 12 | Gravitação universal e leis de Kepler | EM13CNT204 | teste da Lua ($g/60^2$); distância ao centro; dedução de $T^2 \propto r^3$; raiz cúbica em notação científica |
+
+### Simuladores
+
+| Simulador | Aulas modelo |
+|---|---|
+| Régua de velocidades e ordens de grandeza | Física 1 |
+| Movimento retilíneo (MU, MUV, encontro, gráficos s × t e v × t) | Física 2 e 3 |
+| Lançamento oblíquo, horizontal e vertical (vários planetas, alvo) | Física 4 e 5 |
+| Movimento circular uniforme | Física 6 |
+| Leis de Newton: blocos encostados (ação e reação) | Física 7 |
+| Plano inclinado com atrito | Física 8 |
+| Trabalho, energia cinética e potência | Física 9 |
+| Conservação da energia (rampa de skate) | Física 10 |
+| Colisões e quantidade de movimento | Física 11 |
+| Órbitas e leis de Kepler | Física 12 |
+| Pêndulo simples (integração numérica) | Pêndulo simples |
+| Função quadrática | Matemática |
+| Reações químicas com moléculas (balanceamento, limitante) | Química |
+| Fotossíntese e fatores limitantes | Biologia |
+
+O catálogo fica em `shared/src/simulators.ts` (parâmetros, limites e cores) e os desenhos em `web/src/sim/modules/`. Os simuladores das aulas modelo estão em `server/src/samples/simulators.ts`.
 
 Para incluir outras séries, crie a pasta `server/src/samples/<disciplina>-<serie>/` no mesmo formato (atalhos em `server/src/samples/kit.ts`) e registre as aulas em `server/src/samples/seed.ts` com a série correspondente.
 - Identidade visual do Instituto Elementar: azul-marinho e dourado, Bricolage Grotesque e Figtree.

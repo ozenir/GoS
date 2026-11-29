@@ -5,7 +5,8 @@
  * que o backend possa pedir uma correção à IA.
  */
 import { checkExpression } from "./mathExpr.ts";
-import { subpadsOf, type AnyScratchpad, type BoardEl, type LeafEl, type LessonContent, type Scratchpad, type Step } from "./schema.ts";
+import { subpadsOf, type AnyScratchpad, type BoardEl, type LeafEl, type LessonContent, type LessonSimulator, type Scratchpad, type Step } from "./schema.ts";
+import { SIM_SPECS, simParamProblems, simValues } from "./simulators.ts";
 
 export interface LatexChecker { (latex: string, displayMode: boolean): string | null }
 
@@ -175,6 +176,7 @@ export function validateLesson(content: LessonContent, checkLatex?: LatexChecker
     if (m.stepId && !stepIds.has(m.stepId)) problems.push(`Erro frequente "${m.mistake}" aponta para a etapa "${m.stepId}", inexistente.`);
   });
   if (!content.plan.siblingProblem?.statement) problems.push("plan.siblingProblem.statement (problema irmão) está vazio.");
+  if (content.simulator) problems.push(...validateSimulator(content.simulator, checkLatex));
   if (checkLatex) {
     const texts = [content.plan.statement, content.plan.siblingProblem?.statement ?? "", content.plan.siblingProblem?.answer ?? "", ...mistakes.flatMap((m) => [m.mistake, m.why, m.correction])];
     for (const t of texts) for (const l of inlineMathParts(t)) {
@@ -183,6 +185,43 @@ export function validateLesson(content: LessonContent, checkLatex?: LatexChecker
     }
   }
   return problems;
+}
+
+/** Coerência do simulador da aula: parâmetros do catálogo, dentro dos limites, experimentos completos. */
+export function validateSimulator(sim: LessonSimulator, checkLatex?: LatexChecker): string[] {
+  const problems: string[] = [];
+  const spec = SIM_SPECS[sim.kind];
+  if (!spec) return [`simulator.kind "${sim.kind}" não existe no catálogo.`];
+  problems.push(...simParamProblems(sim.kind, sim.params, "simulator.params"));
+  if (!sim.title.trim()) problems.push("simulator.title está vazio.");
+  if (sim.experiments.length < 2) problems.push("simulator.experiments deve ter de 2 a 5 experimentos guiados.");
+  const ids = new Set<string>();
+  sim.experiments.forEach((ex, i) => {
+    const where = `simulator.experiments[${i}] ("${ex.title}")`;
+    if (ids.has(ex.id)) problems.push(`${where}: id repetido "${ex.id}".`);
+    ids.add(ex.id);
+    if (!ex.instruction.trim() || !ex.question.trim() || !ex.answer.trim()) problems.push(`${where}: preencha instruction, question e answer.`);
+    problems.push(...simParamProblems(sim.kind, ex.params, where));
+  });
+  if (checkLatex) {
+    const texts = [sim.title, sim.goal, ...sim.experiments.flatMap((e) => [e.title, e.instruction, e.question, e.answer]), ...sim.studentQuestions.flatMap((q) => [q.question, q.answer])];
+    for (const t of texts) for (const l of inlineMathParts(t)) {
+      const err = checkLatex(l, false);
+      if (err) problems.push(`LaTeX inline inválido no simulador: ${l} → ${err}`);
+    }
+  }
+  return problems;
+}
+
+/** Remove parâmetros desconhecidos e traz os valores para dentro dos limites. */
+export function sanitizeSimulator(sim: LessonSimulator | null | undefined): LessonSimulator | null {
+  if (!sim || !SIM_SPECS[sim.kind]) return null;
+  const fix = (params: { key: string; value: number }[]) => {
+    const keys = new Set(params.map((p) => p.key));
+    const v = simValues(sim.kind, params);
+    return Object.entries(v).filter(([k]) => keys.has(k)).map(([key, value]) => ({ key, value }));
+  };
+  return { ...sim, params: fix(sim.params), experiments: sim.experiments.map((e) => ({ ...e, params: fix(e.params) })) };
 }
 
 /**
@@ -197,6 +236,7 @@ export function sanitizeLesson(content: LessonContent): LessonContent {
     ...content,
     plan: { ...content.plan, commonMistakes: (content.plan.commonMistakes ?? []).map((m) => (ids.has(m.stepId) ? m : { ...m, stepId: "" })) },
     steps,
+    simulator: sanitizeSimulator(content.simulator),
   };
 }
 

@@ -1,5 +1,5 @@
 import { ASSIST_LABELS, type AnyScratchpad, type AssistAction, type LessonRecord, type Scratchpad } from "@qi/shared";
-import { ArrowLeft, FileDown, ListChecks, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Settings2, Shuffle, Smartphone } from "lucide-react";
+import { ArrowLeft, FileDown, FlaskConical, ListChecks, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Settings2, Shuffle, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Board, type EntryMode } from "../board/Board";
@@ -14,6 +14,7 @@ import { ControlBar, type AdvanceMode } from "../present/ControlBar";
 import { AssistMenu } from "../present/menus";
 import { ScriptPanel, type SaveState } from "../present/ScriptPanel";
 import { ScratchPaper, type ScratchControls, type ScratchState } from "../present/ScratchPaper";
+import { SimulatorOverlay, type SimControls } from "../sim/SimulatorOverlay";
 import { SettingsDrawer } from "../present/SettingsDrawer";
 import { SiblingModal } from "../present/SiblingModal";
 import { colorVars, usePresentPrefs } from "../lib/prefs";
@@ -271,7 +272,19 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
   const closeScratch = useCallback(() => setScratchState(null), []);
   const [siblingOpen, setSiblingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  overlayOpenRef.current = Boolean(scratch || siblingOpen || settingsOpen || jobAction);
+  // Simulador da aula (um por aula): cobre o quadro; o roteiro vira o roteiro da simulação.
+  const simulator = content.simulator ?? null;
+  const [simOpen, setSimOpen] = useState(false);
+  const [simExperiment, setSimExperiment] = useState<string | null>(null);
+  const simControls = useRef<SimControls | null>(null);
+  const openSim = useCallback(() => {
+    tlRef.current?.pause(); // o quadro espera enquanto a turma simula
+    setScratchState(null);
+    setSimExperiment(null);
+    setSimOpen(true);
+  }, []);
+  const closeSim = useCallback(() => setSimOpen(false), []);
+  overlayOpenRef.current = Boolean(scratch || simOpen || siblingOpen || settingsOpen || jobAction);
   useEffect(() => setScratchState(null), [index]);
 
   // Anotações privadas (salvas somente no arquivo JSON da aula)
@@ -346,6 +359,16 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
             { value: "reels", label: <><Smartphone className="size-3.5" /> <span className="hidden md:inline">Reels 9:16</span></>, title: "Quadro vertical no tamanho do Instagram Reels (1080×1920)" },
           ]}
         />
+        {simulator && (
+          <button
+            onClick={simOpen ? closeSim : openSim}
+            title={simOpen ? "Fechar o simulador (Esc)" : `Abrir o simulador: ${simulator.title}`}
+            aria-pressed={simOpen}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold tracking-tight transition-all duration-150 ease-fluid active:scale-[0.97] ${simOpen ? "bg-white/[0.08] text-fg ring-1 ring-accent/50" : "bg-accent text-navy hover:bg-accent-hover"}`}
+          >
+            <FlaskConical className="size-4" /> Simular
+          </button>
+        )}
         <AssistMenu disabled={!aiReady} reason="Configure o preparo de aulas (server/.env) para usar estes recursos." onPick={runAssist} />
         {hasSibling && (
           <IconButton label="Problema irmão" onClick={() => setSiblingOpen(true)}>
@@ -395,7 +418,10 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
               />
             )}
           </Stage>
-          {scratch && (
+          {simOpen && simulator && (
+            <SimulatorOverlay sim={simulator} controlsRef={simControls} activeExperiment={simExperiment} onExperiment={setSimExperiment} onClose={closeSim} />
+          )}
+          {scratch && !simOpen && (
             <ScratchPaper
               key={scratch.stack.map((p) => p.id).join("/")}
               stack={scratch.stack}
@@ -438,6 +464,11 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
                     }
                   : null
               }
+              sim={
+                simOpen && simulator
+                  ? { sim: simulator, active: simExperiment, onRun: (ex) => simControls.current?.runExperiment(ex), onClose: closeSim }
+                  : null
+              }
               sibling={hasSibling}
               onSibling={() => setSiblingOpen(true)}
               annotation={annotations[step.id] ?? ""}
@@ -448,7 +479,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
         )}
       </div>
 
-      <ControlBar
+      {!simOpen && <ControlBar
         index={index}
         total={steps.length}
         progress={ui.progress}
@@ -467,7 +498,7 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
         onAdvance={setAdvance}
         onRate={setRate}
         onFullscreen={toggleFullscreen}
-      />
+      />}
 
       <Modal open={Boolean(jobAction)} onClose={() => { abortRef.current?.abort(); setJobAction(null); }} label="Recurso didático">
         {jobAction && (

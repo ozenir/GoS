@@ -36,3 +36,13 @@ test("Física · 1º ano EM: 12 aulas na pasta correta", () => {
     assert.equal(LessonContent.parse(s.content).plan.subject, "Física");
   }
 });
+
+test("simulador em cada aula modelo de Física, Matemática, Química e Biologia ", () => {
+  const SIM_SUBJECTS = ["Física", "Matemática", "Química", "Biologia"];
+  for (const s of SAMPLES) {
+    const content = LessonContent.parse(s.content);
+    if (SIM_SUBJECTS.includes(content.plan.subject)) assert.ok(content.simulator, `${s.id} sem simulador`);
+    else assert.equal(content.simulator, null, `${s.id} não deveria ter simulador`);
+    if (content.simulator) assert.ok(content.simulator.experiments.length >= 3, `${s.id}: poucos experimentos`);
+  }
+});

@@ -5,10 +5,12 @@ import { checkLatex } from "../pedagogy/latex.ts";
 import { COMBUSTION_LESSON } from "./combustion.ts";
 import { PENDULUM_LESSON } from "./pendulum.ts";
 import { FISICA_EM1 } from "./fisica-em1/index.ts";
+import { SAMPLE_SIMULATORS } from "./simulators.ts";
 import { BIOLOGY_LESSON, ENGLISH_LESSON, GEOGRAPHY_LESSON, HISTORY_LESSON, MATH_LESSON, PORTUGUESE_LESSON } from "./disciplines.ts";
 
 /** Aulas modelo, uma por disciplina (ordem de exibição). */
-export const SAMPLES: { id: string; grade: Grade; depth?: Depth; content: LessonContentInput }[] = [
+type Sample = { id: string; grade: Grade; depth?: Depth; content: LessonContentInput };
+const BASE: Sample[] = [
   { id: "modelo-matematica-funcao-quadratica", grade: "em1", content: MATH_LESSON },
   { id: "exemplo-pendulo-simples", grade: "em2", content: PENDULUM_LESSON },
   { id: "exemplo-combustao-metano", grade: "em1", content: COMBUSTION_LESSON },
@@ -20,6 +22,9 @@ export const SAMPLES: { id: string; grade: Grade; depth?: Depth; content: Lesson
   // Física · 1º ano do Ensino Médio (aulas completas do sistema)
   ...FISICA_EM1.map((l) => ({ ...l, grade: "em1" as const, depth: "basic" as const })),
 ];
+
+/** Cada aula modelo recebe o seu simulador (null nas disciplinas sem simulação). */
+export const SAMPLES: Sample[] = BASE.map((s) => ({ ...s, content: { ...s.content, simulator: SAMPLE_SIMULATORS[s.id] ?? null } }));
 
 /** Registra (ou atualiza) as aulas de exemplo, preservando as anotações do professor. */
 export function seedSamples() {

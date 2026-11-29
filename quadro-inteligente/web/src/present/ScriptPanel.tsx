@@ -1,5 +1,5 @@
-import { subpadsOf, type AnyScratchpad, type CommonMistake, type Scratchpad, type ScriptSegment, type Step, type StudentQuestion } from "@qi/shared";
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, Lightbulb, Loader2, Lock, MessageCircleQuestion, Minus, NotebookPen, Plus, Shuffle, Target } from "lucide-react";
+import { subpadsOf, type AnyScratchpad, type CommonMistake, type LessonSimulator, type Scratchpad, type ScriptSegment, type SimExperiment, type Step, type StudentQuestion } from "@qi/shared";
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, Eye, FlaskConical, Lightbulb, Loader2, Lock, MessageCircleQuestion, Minus, NotebookPen, Play, Plus, Shuffle, Target } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ScriptText } from "../components/ScriptText";
 import { IconButton } from "../components/ui";
@@ -29,6 +29,14 @@ export interface ScratchView {
   onCloseAll: () => void;
 }
 
+/** Simulador aberto (o painel passa a mostrar o roteiro da simulação). */
+export interface SimView {
+  sim: LessonSimulator;
+  active: string | null;
+  onRun: (ex: SimExperiment) => void;
+  onClose: () => void;
+}
+
 interface Props {
   step: Step;
   index: number;
@@ -41,6 +49,7 @@ interface Props {
   mistakes: CommonMistake[];
   onScratch: (pad: Scratchpad) => void;
   scratch: ScratchView | null;
+  sim: SimView | null;
   sibling: boolean;
   onSibling: () => void;
   annotation: string;
@@ -135,6 +144,69 @@ function Questions({ items, defaultOpen }: { items: StudentQuestion[]; defaultOp
   );
 }
 
+/** Roteiro da simulação: experimentos guiados (montar e rodar), pergunta à turma e resposta. */
+function SimScript({ view, fontScale }: { view: SimView; fontScale: number }) {
+  const { sim } = view;
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  return (
+    <>
+      <header className="border-b border-edge px-5 pb-4 pt-4">
+        <div className="flex items-center gap-2">
+          <span className="eyebrow flex items-center gap-1.5 text-accent"><FlaskConical className="size-3.5" /> Roteiro da simulação</span>
+          <button onClick={view.onClose} className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] text-faint transition-colors hover:bg-white/[0.05] hover:text-fg" title="Esc">
+            <ArrowLeft className="size-3.5" /> Voltar à aula
+          </button>
+        </div>
+        <h2 className="mt-1.5 text-[17px] font-medium leading-snug tracking-tight text-fg"><ScriptText text={sim.title} /></h2>
+        {sim.goal && (
+          <p className="mt-1.5 flex gap-1.5 text-[12.5px] leading-snug text-faint">
+            <Target className="mt-0.5 size-3.5 shrink-0" />
+            <span><ScriptText text={sim.goal} /></span>
+          </p>
+        )}
+      </header>
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-3 py-3" style={{ fontSize: `${fontScale}rem` }}>
+        <p className="eyebrow px-1 pb-2">Experimentos guiados</p>
+        <ol className="space-y-2">
+          {sim.experiments.map((ex, i) => {
+            const on = view.active === ex.id;
+            return (
+              <li key={ex.id} className={`rounded-xl border px-3 py-2.5 transition-colors duration-200 ${on ? "border-accent/45 bg-accent/[0.07]" : "border-edge bg-white/[0.015]"}`}>
+                <div className="flex items-start gap-2.5">
+                  <span className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10.5px] tabular-nums ${on ? "bg-accent text-navy" : "bg-white/[0.07] text-muted"}`}>{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[0.92em] font-medium leading-snug text-fg"><ScriptText text={ex.title} /></p>
+                    <p className="mt-0.5 text-[0.84em] leading-relaxed text-muted"><ScriptText text={ex.instruction} /></p>
+                    {on && (
+                      <div className="animate-fade mt-2 space-y-1.5 text-[0.84em] leading-relaxed">
+                        <p className="rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-fg"><span className="font-semibold text-accent">Pergunte à turma: </span><ScriptText text={ex.question} /></p>
+                        {revealed[ex.id] ? (
+                          <p className="rounded-lg bg-ok/[0.08] px-2.5 py-1.5 text-fg"><span className="font-semibold text-ok">Resposta: </span><ScriptText text={ex.answer} /></p>
+                        ) : (
+                          <button onClick={() => setRevealed((r) => ({ ...r, [ex.id]: true }))} className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[0.95em] text-faint transition-colors hover:text-fg">
+                            <Eye className="size-3.5" /> Mostrar resposta
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    <button onClick={() => view.onRun(ex)} className={`mt-2 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors ${on ? "bg-white/[0.06] text-fg hover:bg-white/[0.1]" : "bg-accent text-navy hover:bg-accent-hover"}`}>
+                      <Play className="size-3" /> {on ? "Rodar de novo" : "Montar e rodar"}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-4 space-y-2.5">
+          <Questions items={sim.studentQuestions} defaultOpen={false} />
+          <p className="px-1 text-[11px] leading-relaxed text-faint">Espaço pausa · Enter roda · R recomeça · Esc volta à aula</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
 /** Roteiro do rascunho aberto: a fala da folha, as dúvidas e os sub-rascunhos. */
 function ScratchScript({ view, step, index, fontScale, listRef }: { view: ScratchView; step: Step; index: number; fontScale: number; listRef: RefObject<HTMLDivElement | null> }) {
   const pad = view.stack[view.stack.length - 1];
@@ -222,6 +294,13 @@ export function ScriptPanel(p: Props) {
 
   const pads = step.scratchpads ?? [];
   const unanchored = pads.filter((pad) => !pad.anchor || !step.script.some((g) => g.elements.includes(pad.anchor)));
+  if (p.sim) {
+    return (
+      <aside className="flex min-h-0 flex-col bg-panel lg:h-full">
+        <SimScript key={p.sim.sim.title} view={p.sim} fontScale={p.fontScale} />
+      </aside>
+    );
+  }
   if (p.scratch) {
     return (
       <aside className="flex min-h-0 flex-col bg-panel lg:h-full">

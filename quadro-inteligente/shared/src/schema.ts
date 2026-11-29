@@ -15,6 +15,7 @@
  *   unidades arbitrárias definidas por xRange / yRange.
  */
 import { z } from "zod";
+import { SIM_KINDS } from "./simulators.ts";
 import type { Grade } from "./catalog.ts";
 
 // ---------------------------------------------------------------------------
@@ -568,10 +569,41 @@ export const LessonPlan = z.object({
 });
 export type LessonPlan = z.infer<typeof LessonPlan>;
 
+/** Parâmetro de simulador (chave do catálogo + valor). */
+export const SimParam = z.object({ key: z.string(), value: z.number() });
+
+/** Experimento guiado: o professor clica, os controles são ajustados e a simulação roda. */
+export const SimExperiment = z.object({
+  id: Id,
+  title: z.string(),
+  /** O que o professor diz/faz ao montar o experimento. */
+  instruction: z.string(),
+  params: z.array(SimParam),
+  /** Pergunta para a turma antes (ou durante) a simulação. */
+  question: z.string(),
+  /** Resposta esperada e explicação (revelada pelo professor). */
+  answer: z.string(),
+});
+export type SimExperiment = z.infer<typeof SimExperiment>;
+
+/** Simulador da aula (um por aula), aberto pelo botão "Simular" da apresentação. */
+export const LessonSimulator = z.object({
+  kind: z.enum(SIM_KINDS),
+  title: z.string(),
+  /** Para que serve a simulação nesta aula (uma frase). */
+  goal: z.string(),
+  /** Valores com que o simulador abre (normalmente os dados do exercício). */
+  params: z.array(SimParam),
+  experiments: z.array(SimExperiment),
+  studentQuestions: z.array(StudentQuestion).default([]),
+});
+export type LessonSimulator = z.infer<typeof LessonSimulator>;
+
 /** Saída da FASE B — aula completa em etapas. */
 export const LessonContent = z.object({
   plan: LessonPlan,
   steps: z.array(Step),
+  simulator: LessonSimulator.nullable().default(null),
 });
 export type LessonContent = z.infer<typeof LessonContent>;
 
@@ -737,6 +769,9 @@ export type ProgressEvent =
 
 /** Forma de entrada (campos com padrão podem ser omitidos), usada por aulas escritas à mão. */
 export type LessonContentInput = z.input<typeof LessonContent>;
+
+/** Forma de entrada de um simulador (campos com padrão podem ser omitidos). */
+export type LessonSimulatorInput = z.input<typeof LessonSimulator>;
 
 /** Forma de entrada de um rascunho (campos com padrão podem ser omitidos). */
 export type ScratchpadInput = z.input<typeof Scratchpad>;

@@ -2,10 +2,10 @@
  * Prompts do motor pedagógico. Os textos de sistema são estáveis (sem
  * dados variáveis) para aproveitar o cache de prompt do provedor.
  */
-import type { Analysis, AssistAction, Depth, LessonContent, Step } from "@qi/shared";
+import { simCatalogText, type Analysis, type AssistAction, type Depth, type LessonContent, type Step } from "@qi/shared";
 
 /** Muda sempre que os prompts mudarem: invalida o cache local de respostas. */
-export const PROMPT_VERSION = "2026-11-28.2";
+export const PROMPT_VERSION = "2026-11-29.1";
 
 const DEPTH_TEXT: Record<Depth, string> = {
   basic:
@@ -190,8 +190,19 @@ Compatível com KaTeX. Use \\text{...} para palavras dentro de equações, \\,\\
 - commonMistakes: os 2 ou 3 EQUÍVOCOS CONCEITUAIS MAIS FREQUENTES dos alunos neste conteúdo. Cada um: { mistake (o erro como o aluno o comete), why (por que ele acontece), correction (o raciocínio correto, com nomenclatura precisa), stepId (id da etapa em que o professor deve alertar) }.
 - siblingProblem: o PROBLEMA IRMÃO — uma nova questão com o MESMO conceito fundamental e parâmetros/contexto diferentes, para o aluno praticar: { statement, data (lista dos dados), hint (dica curta, sem entregar a resposta), answer (resposta final com unidade e uma linha de justificativa) }. Confira a resposta.
 
+# Simulador da aula ("simulator")
+A aula pode ter UM simulador interativo, que o professor abre pelo botão "Simular" durante a apresentação: ele cobre o quadro e o painel lateral mostra o roteiro da simulação.
+- Só para Física, Matemática, Química e Biologia, e só quando um simulador do catálogo abaixo representa o fenômeno CENTRAL da questão. Nas demais disciplinas, ou se nenhum simulador servir, use "simulator": null. Nunca force um simulador que não tenha relação direta com a aula.
+- "kind": um dos simuladores do catálogo. "title": nome curto da simulação nesta aula. "goal": o que a turma deve perceber com ela (uma frase).
+- "params": os valores com que o simulador abre — normalmente os DADOS DA QUESTÃO (ex.: 20 m/s a 30°). Use somente as chaves do catálogo, dentro dos limites; em parâmetros de opções, use exatamente um dos valores listados. Parâmetros omitidos ficam no padrão.
+- "experiments": 3 a 5 experimentos guiados, em ordem. O 1º reproduz a questão da aula; os seguintes variam UM parâmetro de cada vez para revelar uma ideia (ex.: dobrar a velocidade, trocar o ângulo por um complementar, ir para a Lua, dobrar a massa e ver que algo não muda). Cada um: { id ("e1", "e2"...), title (curto), instruction (o que o professor diz ao montar, 1–2 frases), params (os valores daquele experimento, completos o bastante para reproduzi-lo), question (pergunta para a turma ANTES de rodar), answer (resposta esperada com o número que o simulador vai mostrar e a explicação física/matemática/química/biológica) }. Confira os números das respostas.
+- "studentQuestions": 0 a 3 dúvidas prováveis sobre a simulação, com resposta curta.
+
+Catálogo:
+${simCatalogText()}
+
 # Saída
-Retorne o objeto com "plan" e "steps". Escreva tudo em português do Brasil.`;
+Retorne o objeto com "plan", "steps" e "simulator" (ou null). Escreva tudo em português do Brasil.`;
 
 export function lessonUserText(input: {
   analysis: Analysis;

@@ -71,3 +71,31 @@ test("validação semântica encontra problemas e o saneamento remove referênci
 test("extrai LaTeX inline", () => {
   assert.deepEqual(inlineMathParts("a $x^2$ e $\\theta$"), ["x^2", "\\theta"]);
 });
+
+test("simulador: parâmetros fora do catálogo ou dos limites são apontados e saneados", async () => {
+  const { validateSimulator, sanitizeSimulator, simValues, SIM_KINDS, SIM_SPECS } = await import("../src/index.ts");
+  const sim = {
+    kind: "projectile" as const,
+    title: "Teste",
+    goal: "",
+    params: [{ key: "v0", value: 500 }, { key: "inexistente", value: 1 }],
+    experiments: [
+      { id: "e1", title: "a", instruction: "a", params: [{ key: "g", value: 7 }], question: "a", answer: "a" },
+      { id: "e2", title: "b", instruction: "b", params: [{ key: "ang", value: 45 }], question: "b", answer: "b" },
+    ],
+    studentQuestions: [],
+  };
+  const problems = validateSimulator(sim);
+  assert.ok(problems.some((p) => p.includes('"v0"')));
+  assert.ok(problems.some((p) => p.includes('"inexistente"')));
+  assert.ok(problems.some((p) => p.includes('"g"')));
+  const clean = sanitizeSimulator(sim)!;
+  assert.deepEqual(clean.params, [{ key: "v0", value: 60 }]);
+  assert.equal(clean.experiments[0].params[0].value, 9.8); // opção mais próxima
+  assert.equal(validateSimulator(clean).length, 0);
+  // todo simulador tem padrões dentro dos próprios limites
+  for (const k of SIM_KINDS) {
+    const v = simValues(k);
+    for (const p of SIM_SPECS[k].params) assert.ok(p.choices ? p.choices.some((c) => c.value === v[p.key]) : v[p.key] >= p.min && v[p.key] <= p.max, `${k}.${p.key}`);
+  }
+});
