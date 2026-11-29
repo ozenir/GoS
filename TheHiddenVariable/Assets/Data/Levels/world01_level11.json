@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level11",
+  "name": "O Que Sobra",
+  "worldId": "world01",
+  "order": 11,
+  "objective": "Descubra quanto vale o núcleo.",
+  "board": {
+    "width": 9,
+    "height": 8,
+    "rows": [
+      "####D####",
+      "#...V...#",
+      "#...=...#",
+      "#.......#",
+      "#.......#",
+      "#.X1.11.#",
+      "#...@...#",
+      "#########"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "x + 2 = 5",
+  "hiddenValues": [
+    {"variable": "x", "value": "3"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "V", "entity": {"type": "value_lock", "tag": "trava", "variable": "x"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "solved:trava"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 4, "y": 2, "leftPan": [{"x": 1, "y": 2}, {"x": 2, "y": 2}, {"x": 3, "y": 2}, {"x": 1, "y": 3}, {"x": 2, "y": 3}, {"x": 3, "y": 3}], "rightPan": [{"x": 5, "y": 2}, {"x": 6, "y": 2}, {"x": 7, "y": 2}, {"x": 5, "y": 3}, {"x": 6, "y": 3}, {"x": 7, "y": 3}], "leftCounterweight": "", "rightCounterweight": "5"}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["remove_equal_amount", "remove_from_one_side"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "O prato da direita já tem uma energia fixa.",
+      "Depois de nivelada, a balança aceita mudanças que valem para os dois lados.",
+      "Retire dos dois pratos a mesma quantidade que acompanha o núcleo."
+    ],
+    "eureka": "O que sai de um prato precisa sair do outro também.",
+    "demonstrationId": "balance_remove_leftover"
+  },
+  "efficiencyMoves": 27,
+  "skills": ["unknown_recognition", "equivalence", "inverse_operations"],
+  "solution": [ "L", "U2", "D2", "L", "U2", "R2", "D", "FACE:R", "I", "U", "L3", "FACE:U", "DROP:1", "R3", "U", "I", "OP:equilibrador:remove_equal_amount:2", "R", "U2", "FACE:L", "VAL:trava:3" ]
+}

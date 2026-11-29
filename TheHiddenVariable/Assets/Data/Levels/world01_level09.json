@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level09",
+  "name": "Juntar para Levar",
+  "worldId": "world01",
+  "order": 9,
+  "objective": "Descubra quanto pesa o núcleo.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#1...1#",
+      "#.X=..#",
+      "#.....#",
+      "#..@..#",
+      "#1...1#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 2,
+  "relation": "x = 4",
+  "hiddenValues": [
+    {"variable": "x", "value": "4"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "revealed:x"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 3, "y": 2, "leftPan": [{"x": 2, "y": 2}], "rightPan": [{"x": 4, "y": 2}], "leftCounterweight": "", "rightCounterweight": ""}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["group", "split"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "O prato direito só tem lugar para uma peça.",
+      "O inventário é pequeno, mas peças iguais podem virar uma só.",
+      "Junte os cristais no inventário (escolha um e depois outro) e solte a estrutura no prato."
+    ],
+    "eureka": "Peças iguais juntas ocupam um único espaço.",
+    "demonstrationId": "inventory_combine"
+  },
+  "efficiencyMoves": 28,
+  "skills": ["unknown_recognition", "grouping", "equivalence"],
+  "solution": [ "L2", "FACE:D", "I", "R4", "FACE:D", "I", "COMBINE:1,2", "U2", "I", "COMBINE:1,2", "D", "L4", "U", "I", "COMBINE:1,2", "D", "R3", "FACE:U", "DROP:1", "L", "FACE:U", "I" ]
+}

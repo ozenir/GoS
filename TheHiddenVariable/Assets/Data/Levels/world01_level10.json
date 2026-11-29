@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level10",
+  "name": "Partes Iguais",
+  "worldId": "world01",
+  "order": 10,
+  "objective": "Acenda as três marcas atrás da parede.",
+  "board": {
+    "width": 7,
+    "height": 8,
+    "rows": [
+      "#######",
+      "#p#p#p#",
+      "#######",
+      "#1.%.1#",
+      "#.....D",
+      "#1....#",
+      "#1.@.1#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "",
+  "hiddenValues": [],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "1", "entity": {"type": "unit", "value": "1"}},
+    {"symbol": "p", "entity": {"type": "plate"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "plates"}}
+  ],
+  "entities": [
+    {"type": "divider", "tag": "divisor", "x": 3, "y": 3, "inputs": [{"x": 3, "y": 4}], "outputs": [{"x": 1, "y": 1}, {"x": 3, "y": 1}, {"x": 5, "y": 1}]}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["group", "split", "divide"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "Atrás da parede há três marcas fora de alcance.",
+      "A máquina reparte o que recebe em partes iguais, uma para cada marca.",
+      "Junte uma quantidade de cristais que possa ser repartida igualmente em três e coloque-a na entrada."
+    ],
+    "eureka": "Se uma quantidade não se reparte igualmente, a máquina não funciona.",
+    "demonstrationId": "divider_equal_parts"
+  },
+  "efficiencyMoves": 13,
+  "skills": ["grouping", "division"],
+  "solution": [ "L", "I", "U", "FACE:L", "I", "COMBINE:1,2", "U2", "FACE:L", "I", "COMBINE:1,2", "D", "FACE:R", "DROP:1", "U", "FACE:R", "I" ]
+}

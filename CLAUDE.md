@@ -32,10 +32,10 @@ Não releia o PDF do GDD: o `GDD.md` já o resume.
 - Ao mudar o código Unity, conferir se compila (não há editor Unity aqui).
 
 ## Estado atual (atualize ao fim de cada etapa)
-- ✅ Esqueleto completo, 53 testes passando, PR em rascunho #3 (branch `claude/dreamy-hopper-g43kun`).
+- ✅ Esqueleto completo, 83 testes passando, PR em rascunho #3 (branch `claude/dreamy-hopper-g43kun`).
 - ⏳ Ainda não aberto na Unity real (o usuário vai rodar o Setup no Mac).
-- Fases existentes: world01 01 (placa), 02 (agrupador), 07 (equilibrador 2x+4=12).
-- **Próximo:** desenhar as 15 fases do Mundo 01 "The Beginning" (reconhecimento: incógnitas, quantidades iguais, comparação, padrões).
+- ✅ Mundo 01 completo: 15 fases com `solution` (mapa em `LevelDesign.md`, seção "Mundo 01").
+- **Próximo:** testar as fases na Unity real (Setup ▸ reimportar fases) e ajustar ritmo/dicas; depois Mundo 02 "The Assembly".
 
 ## Decisões tomadas
 - Câmera 2.5D inclinada (configurável em GameConfig). UI Toolkit. O JSON é a fonte da verdade, e o LevelDefinition (SO) só o embrulha.

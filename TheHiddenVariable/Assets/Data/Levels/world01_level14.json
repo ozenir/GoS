@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level14",
+  "name": "Três Iguais",
+  "worldId": "world01",
+  "order": 14,
+  "objective": "Descubra quanto vale cada núcleo.",
+  "board": {
+    "width": 9,
+    "height": 8,
+    "rows": [
+      "####D####",
+      "#...V...#",
+      "#...=...#",
+      "#.......#",
+      "#XXX..Y.#",
+      "#.......#",
+      "#...@...#",
+      "#########"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "3x = 9",
+  "hiddenValues": [
+    {"variable": "x", "value": "3"},
+    {"variable": "y", "value": "2"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "Y", "entity": {"type": "unknown_core", "variable": "y"}},
+    {"symbol": "V", "entity": {"type": "value_lock", "tag": "trava", "variable": "x"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "solved:trava"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 4, "y": 2, "leftPan": [{"x": 1, "y": 2}, {"x": 2, "y": 2}, {"x": 3, "y": 2}, {"x": 1, "y": 3}, {"x": 2, "y": 3}, {"x": 3, "y": 3}], "rightPan": [{"x": 5, "y": 2}, {"x": 6, "y": 2}, {"x": 7, "y": 2}, {"x": 5, "y": 3}, {"x": 6, "y": 3}, {"x": 7, "y": 3}], "leftCounterweight": "", "rightCounterweight": "9"}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": ["divide_both_sides", "divide_one_side", "remove_equal_amount"], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "Três núcleos iguais e uma energia fixa do outro lado.",
+      "A balança nivelada aceita repartir os dois lados em partes iguais.",
+      "Com a balança nivelada, divida os dois lados por três."
+    ],
+    "eureka": "Se repartir um lado, reparta o outro pelo mesmo número.",
+    "demonstrationId": "balance_divide_three"
+  },
+  "efficiencyMoves": 19,
+  "skills": ["unknown_recognition", "equivalence", "division"],
+  "solution": [ "L3", "U2", "D", "R", "U", "D", "R", "U", "R", "U", "I", "OP:equilibrador:divide_both_sides:3", "R", "U2", "FACE:L", "VAL:trava:3" ]
+}

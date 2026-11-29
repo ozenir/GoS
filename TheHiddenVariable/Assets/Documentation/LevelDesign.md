@@ -106,3 +106,26 @@ Espaços do inventário começam em **1** no script (como no teclado).
 - [ ] `efficiencyMoves` ≥ movimentos da solução
 - [ ] `skills` treinadas (alimentam o perfil de domínio)
 - [ ] Sem notação algébrica visível ao jogador (textos falam de objetos, não de "x")
+
+## Mundo 01 "The Beginning": mapa das fases
+
+Curva: cada fase apresenta **uma** ideia nova; a 07 (referência do GDD) é o primeiro pico, e a 15 junta tudo.
+Os testes em `ShippedLevelsTests` também conferem que algumas lições não têm atalho (ex.: a 10 rejeita juntar os 5 cristais).
+
+| # | Nome | Ideia nova | Relação interna |
+|---|---|---|---|
+| 01 | Primeiros Passos | empurrar bloco até a placa | — |
+| 02 | Iguais se Reconhecem | agrupador une núcleos iguais | — |
+| 03 | Carregar e Soltar | pegar/soltar (cristais presos em cantos), 3 placas | — |
+| 04 | Nem Todos São Iguais | símbolos diferentes não se agrupam | — |
+| 05 | O Prato Mais Pesado | balança compara e revela ao nivelar | x = 3 |
+| 06 | O Símbolo Certo | trava de valor; escolher o núcleo do símbolo pedido | y = 4 |
+| 07 | A Câmara dos Dois Núcleos | retirar dos dois lados e dividir | 2x + 4 = 12 |
+| 08 | Dois por Um | quantidade de peças ≠ valor | y = 2x |
+| 09 | Juntar para Levar | combinar no inventário (2 espaços, prato de 1 célula) | x = 4 |
+| 10 | Partes Iguais | divisor: só reparte o que divide igualmente | — |
+| 11 | O Que Sobra | contrapeso fixo; retirar o que sobra | x + 2 = 5 |
+| 12 | A Engrenagem que Repete | multiplicador copia o conjunto inteiro | x = 6 |
+| 13 | O Anel que Dobra | portal transforma o que atravessa | x = 4 |
+| 14 | Três Iguais | dividir os dois lados por 3 | 3x = 9 |
+| 15 | O Arquivo se Abre | síntese: passagem por placa + montar + retirar + dividir | 2x + 3 = 11 |

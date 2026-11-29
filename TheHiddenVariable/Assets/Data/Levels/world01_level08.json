@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level08",
+  "name": "Dois por Um",
+  "worldId": "world01",
+  "order": 8,
+  "objective": "Equilibre a balança.",
+  "board": {
+    "width": 7,
+    "height": 7,
+    "rows": [
+      "###D###",
+      "#..=..#",
+      "#.Y...#",
+      "#.....#",
+      "#X..XX#",
+      "#..@..#",
+      "#######"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "y = 2x",
+  "hiddenValues": [
+    {"variable": "x", "value": "2"},
+    {"variable": "y", "value": "4"}
+  ],
+  "legend": [
+    {"symbol": "@", "entity": {"type": "player", "facing": "U"}},
+    {"symbol": "X", "entity": {"type": "unknown_core", "variable": "x"}},
+    {"symbol": "Y", "entity": {"type": "unknown_core", "variable": "y"}},
+    {"symbol": "D", "entity": {"type": "gate", "tag": "porta", "condition": "activated:equilibrador"}}
+  ],
+  "entities": [
+    {"type": "balance", "tag": "equilibrador", "x": 3, "y": 1, "leftPan": [{"x": 1, "y": 1}, {"x": 2, "y": 1}, {"x": 1, "y": 2}, {"x": 2, "y": 2}], "rightPan": [{"x": 4, "y": 1}, {"x": 5, "y": 1}, {"x": 4, "y": 2}, {"x": 5, "y": 2}], "leftCounterweight": "", "rightCounterweight": ""}
+  ],
+  "goals": [
+    {"type": "open_gate", "target": "porta"}
+  ],
+  "rules": {"allowedOperations": [], "allowDrag": false, "chainPush": false},
+  "hints": {
+    "steps": [
+      "O núcleo do prato esquerdo tem outro símbolo.",
+      "Quantos núcleos iguais pesam o mesmo que ele?",
+      "Coloque núcleos no prato vazio até a balança nivelar e ative-a."
+    ],
+    "eureka": "Quantidade de peças não é o mesmo que valor: um núcleo pode valer tanto quanto dois.",
+    "demonstrationId": "balance_two_for_one"
+  },
+  "efficiencyMoves": 12,
+  "skills": ["unknown_recognition", "equivalence"],
+  "solution": [ "R", "U2", "D2", "R", "U2", "L2", "U", "I" ]
+}
