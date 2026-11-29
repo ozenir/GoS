@@ -64,7 +64,15 @@ Abra o **Terminal** (⌘ + Espaço, digite “Terminal”) e cole:
 curl -fsSL https://raw.githubusercontent.com/ozenir/GoS/claude/admiring-franklin-3al4ux/quadro-inteligente/scripts/mac/instalar.sh | bash
 ```
 
-O instalador instala o Node.js se faltar (pede a senha do Mac), baixa o sistema para `~/QuadroInteligente` e cria o aplicativo **Quadro Inteligente** (com ícone) em `~/Applications`, com um atalho na Mesa. A cada clique no ícone, ele baixa a versão mais recente, instala o que for preciso e abre o navegador. As aulas salvas e a chave da API (`server/.env`) são preservadas nas atualizações. Para encerrar, feche a janela do Terminal. Para ter o ícone na Dock, arraste-o para lá.
+O instalador instala o Node.js se faltar (pede a senha do Mac), baixa o sistema para `~/QuadroInteligente` e cria o aplicativo **Quadro Inteligente** (com ícone) em `~/Applications`, com um atalho na Mesa. Para tê-lo na Dock, arraste-o para lá.
+
+Como o ícone funciona:
+
+- O sistema roda **em segundo plano**, no endereço http://127.0.0.1:8787, sem depender de nenhuma janela do Terminal.
+- Se ele já está rodando e não há versão nova, o clique só abre o navegador.
+- Se há versão nova no GitHub (ou o sistema não está rodando), abre-se uma janela do Terminal que baixa a atualização, instala o que for preciso, reinicia o sistema e abre o navegador. Essa janela pode ser fechada no fim.
+- Aulas salvas e a chave da API (`server/.env`) são preservadas nas atualizações. Na primeira vez, o Terminal pede a chave (dá para pular e colocar depois em `server/.env`).
+- Para encerrar o sistema: `bash ~/QuadroInteligente/scripts/mac/iniciar.command --parar` (ele também para ao desligar o Mac). Registro do servidor: `~/QuadroInteligente/quadro.log`.
 
 ## Iniciar com clique duplo
 

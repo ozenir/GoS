@@ -10,106 +10,149 @@
 #   3. cria o aplicativo "Quadro Inteligente" (com ícone) em ~/Applications e um atalho na Mesa;
 #   4. abre o sistema.
 #
-# Com --atualizar, só baixa a versão mais recente (usado pelo ícone a cada abertura).
+# Modos usados pelo ícone:
+#   --verificar   sai com 0 se há versão nova no GitHub (1 se não há ou se está sem internet)
+#   --atualizar   baixa a versão nova, se houver; sai com 10 quando atualizou
+#
+# Todo o script fica dentro de main(): o bash lê a função inteira antes de executar,
+# então a atualização pode substituir este arquivo enquanto ele roda.
 
-set -u
-tmp=""
-REPO="ozenir/GoS"
-DEFAULT_BRANCH="claude/admiring-franklin-3al4ux"
-DEST="${QI_DIR:-$HOME/QuadroInteligente}"
-MARKER="$DEST/.atualizacao-automatica"
-APP="$HOME/Applications/Quadro Inteligente.app"
-MODE="${1:-instalar}"
+main() {
+  set -u
+  REPO="ozenir/GoS"
+  DEFAULT_BRANCH="claude/admiring-franklin-3al4ux"
+  DEST="${QI_DIR:-$HOME/QuadroInteligente}"
+  MARKER="$DEST/.atualizacao-automatica"
+  VERSION_FILE="$DEST/.versao"
+  APP="$HOME/Applications/Quadro Inteligente.app"
+  MODE="${1:-instalar}"
+  tmp=""
+  trap 'rm -rf "$tmp"' EXIT
 
-BRANCH="${QI_BRANCH:-}"
-if [ -z "$BRANCH" ] && [ -f "$MARKER" ]; then BRANCH="$(head -n 1 "$MARKER" | tr -d '[:space:]')"; fi
-BRANCH="${BRANCH:-$DEFAULT_BRANCH}"
+  BRANCH="${QI_BRANCH:-}"
+  if [ -z "$BRANCH" ] && [ -f "$MARKER" ]; then BRANCH="$(head -n 1 "$MARKER" | tr -d '[:space:]')"; fi
+  BRANCH="${BRANCH:-$DEFAULT_BRANCH}"
 
-say() { printf '  %s\n' "$*"; }
-fail() {
-  printf '\n  %s\n\n' "$*" >&2
-  if [ "$MODE" = "--atualizar" ]; then exit 0; fi # sem internet: segue com a versão instalada
-  exit 1
+  case "$MODE" in
+    --verificar)
+      local remote
+      remote="$(remote_version)" || return 1
+      [ "$remote" != "$(cat "$VERSION_FILE" 2>/dev/null)" ]
+      return
+      ;;
+    --atualizar)
+      atualizar
+      return
+      ;;
+  esac
+  instalar
 }
 
-# --- 1. Baixa a versão mais recente e copia por cima da instalação -----------------
+say() { printf '  %s\n' "$*"; }
+
+# Commit mais recente da branch no GitHub (só o identificador; rápido).
+remote_version() {
+  local sha
+  sha="$(curl -fsS -m 8 -H "Accept: application/vnd.github.sha" \
+    "https://api.github.com/repos/$REPO/commits/${BRANCH//\//%2F}" 2>/dev/null | head -c 40)"
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 1
+  echo "$sha"
+}
+
+# Baixa a versão mais recente e copia por cima da instalação. 10 = atualizou, 0 = já estava em dia, 1 = falhou.
 atualizar() {
-  tmp="$(mktemp -d)" || fail "Não foi possível criar uma pasta temporária."
-  trap 'rm -rf "$tmp"' EXIT
-  say "Baixando a versão mais recente ($BRANCH)..."
+  local remote top src before
+  remote="$(remote_version)"
+  if [ -n "$remote" ] && [ "$remote" = "$(cat "$VERSION_FILE" 2>/dev/null)" ] && [ -f "$DEST/package.json" ]; then
+    say "Você já está na versão mais recente."
+    return 0
+  fi
+  tmp="$(mktemp -d)" || return 1
+  say "Baixando a versão mais recente..."
   if ! curl -fsSL --retry 2 --connect-timeout 10 \
       "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" -o "$tmp/qi.tar.gz"; then
-    fail "Não foi possível baixar a atualização (sem internet?). Usando a versão já instalada."
+    say "Não foi possível baixar a atualização (sem internet?)."
+    return 1
   fi
-  local top="GoS-${BRANCH//\//-}"
+  top="GoS-${BRANCH//\//-}"
   mkdir -p "$tmp/src"
   if ! tar -xzf "$tmp/qi.tar.gz" -C "$tmp/src" "$top/quadro-inteligente" 2>/dev/null; then
-    fail "O arquivo baixado não contém o Quadro Inteligente."
+    say "O arquivo baixado não contém o Quadro Inteligente."
+    return 1
   fi
-  local src="$tmp/src/$top/quadro-inteligente"
+  src="$tmp/src/$top/quadro-inteligente"
   mkdir -p "$DEST"
-  local before=""
+  before=""
   [ -f "$DEST/package-lock.json" ] && before="$(shasum "$DEST/package-lock.json" | cut -d' ' -f1)"
   # Copia por cima (preservando as datas, para não reinstalar dependências à toa)...
-  cp -Rp "$src/." "$DEST/" || fail "Falha ao copiar os arquivos para $DEST."
+  cp -Rp "$src/." "$DEST/" || { say "Falha ao copiar os arquivos para $DEST."; return 1; }
   # ...e apaga arquivos que saíram do projeto, sem tocar no que é de cada computador:
-  # dependências, chave da API (server/.env) e aulas salvas.
+  # dependências, versão compilada, chave da API (server/.env) e aulas salvas.
   find "$DEST" \( -name node_modules -o -name dist -o -path "$DEST/server/aulas-salvas" -o -path "$DEST/server/data" \) -prune \
-    -o -type f ! -path "$DEST/server/.env" ! -path "$MARKER" ! -name '*.log' -print |
+    -o -type f ! -path "$DEST/server/.env" ! -path "$MARKER" ! -path "$VERSION_FILE" ! -path "$DEST/.compilado" ! -name '*.log' -print |
     while IFS= read -r f; do
       [ -e "$src/${f#"$DEST"/}" ] || rm -f "$f"
     done
-  # Se as dependências mudaram, força o "npm install" na próxima abertura.
+  # Se as dependências mudaram, força o "npm install".
   if [ "$before" != "$(shasum "$DEST/package-lock.json" | cut -d' ' -f1)" ]; then touch "$DEST/package-lock.json"; fi
-  chmod +x "$DEST/Quadro Inteligente.command" "$DEST/scripts/mac/"*.sh 2>/dev/null
+  chmod +x "$DEST/Quadro Inteligente.command" "$DEST/scripts/mac/"*.sh "$DEST/scripts/mac/"*.command 2>/dev/null
   echo "$BRANCH" > "$MARKER"
+  # Sem o identificador (API fora do ar), grava o horário: a próxima verificação baixa de novo.
+  echo "${remote:-baixado-em-$(date +%s)}" > "$VERSION_FILE"
   say "Versão atualizada em $DEST"
+  return 10
 }
 
-if [ "$MODE" = "--atualizar" ]; then
-  atualizar
-  exit 0
-fi
-
-echo ""
-say "Quadro Inteligente - instalação no Mac"
-say "-----------------------------------------"
-
-# --- 2. Node.js 22.13 ou mais novo --------------------------------------------------
 node_ok() {
   command -v node >/dev/null 2>&1 || return 1
   local maj min
   IFS=. read -r maj min _ <<< "$(node -v | tr -d v)"
   [ "$maj" -gt 22 ] || { [ "$maj" -eq 22 ] && [ "$min" -ge 13 ]; }
 }
-export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
-if ! node_ok; then
-  say "Instalando o Node.js 22 (o Mac vai pedir a sua senha)..."
-  pkg="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -oE 'node-v22\.[0-9]+\.[0-9]+\.pkg' | head -n 1)"
-  [ -n "$pkg" ] || fail "Não consegui encontrar o instalador do Node.js. Instale a versão LTS em https://nodejs.org e rode o comando de novo."
-  curl -fL --progress-bar "https://nodejs.org/dist/latest-v22.x/$pkg" -o "/tmp/$pkg" || fail "Falha ao baixar o Node.js."
-  sudo installer -pkg "/tmp/$pkg" -target / < /dev/tty || fail "A instalação do Node.js não foi concluída."
-  rm -f "/tmp/$pkg"
-  hash -r
-  node_ok || fail "O Node.js foi instalado, mas não foi encontrado. Feche o Terminal, abra de novo e rode o comando outra vez."
-fi
-say "Node.js $(node -v) ok"
 
-# --- 3. Código mais recente -----------------------------------------------------------
-atualizar
+instalar() {
+  echo ""
+  say "Quadro Inteligente - instalação no Mac"
+  say "-----------------------------------------"
 
-# --- 4. Aplicativo com ícone + atalho na Mesa ----------------------------------------
-say "Criando o ícone \"Quadro Inteligente\"..."
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$DEST/scripts/mac/QuadroInteligente.icns" "$APP/Contents/Resources/QuadroInteligente.icns"
-cat > "$APP/Contents/MacOS/QuadroInteligente" <<EOF
+  # 1. Node.js 22.13 ou mais novo
+  export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+  if ! node_ok; then
+    say "Instalando o Node.js 22 (o Mac vai pedir a sua senha)..."
+    local pkg
+    pkg="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -oE 'node-v22\.[0-9]+\.[0-9]+\.pkg' | head -n 1)"
+    if [ -z "$pkg" ]; then say "Não encontrei o instalador do Node.js. Instale a versão LTS em https://nodejs.org e rode o comando de novo."; return 1; fi
+    curl -fL --progress-bar "https://nodejs.org/dist/latest-v22.x/$pkg" -o "/tmp/$pkg" || { say "Falha ao baixar o Node.js."; return 1; }
+    sudo installer -pkg "/tmp/$pkg" -target / < /dev/tty || { say "A instalação do Node.js não foi concluída."; return 1; }
+    rm -f "/tmp/$pkg"
+    hash -r
+    node_ok || { say "O Node.js foi instalado, mas não foi encontrado. Feche o Terminal, abra de novo e rode o comando outra vez."; return 1; }
+  fi
+  say "Node.js $(node -v) ok"
+
+  # 2. Código mais recente (reinstalar sempre baixa de novo)
+  rm -f "$VERSION_FILE"
+  atualizar
+  [ $? -eq 1 ] && return 1
+
+  # 3. Aplicativo com ícone + atalho na Mesa
+  say "Criando o ícone \"Quadro Inteligente\"..."
+  rm -rf "$APP"
+  mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+  cp "$DEST/scripts/mac/QuadroInteligente.icns" "$APP/Contents/Resources/QuadroInteligente.icns"
+  cat > "$APP/Contents/MacOS/QuadroInteligente" <<EOF
 #!/bin/bash
-# Abre o Terminal, atualiza para a versão mais recente e inicia o Quadro Inteligente.
-open -a Terminal "$DEST/Quadro Inteligente.command"
+# Sistema já rodando e sem versão nova: só traz o navegador para a frente.
+# Caso contrário, abre o Terminal para atualizar e iniciar (ele fecha sozinho no fim).
+DEST="$DEST"
+if curl -fs -m 2 -o /dev/null http://127.0.0.1:8787/api/health && ! bash "\$DEST/scripts/mac/instalar.sh" --verificar; then
+  open "http://127.0.0.1:8787"
+else
+  open -a Terminal "\$DEST/scripts/mac/iniciar.command"
+fi
 EOF
-chmod +x "$APP/Contents/MacOS/QuadroInteligente"
-cat > "$APP/Contents/Info.plist" <<'EOF'
+  chmod +x "$APP/Contents/MacOS/QuadroInteligente"
+  cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -120,27 +163,28 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleExecutable</key><string>QuadroInteligente</string>
   <key>CFBundleIconFile</key><string>QuadroInteligente</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>10.13</string>
   <key>LSUIElement</key><true/>
 </dict>
 </plist>
 EOF
-xattr -cr "$APP" 2>/dev/null
-touch "$APP"
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" >/dev/null 2>&1
-# Atalho na Mesa (Desktop)
-if [ -d "$HOME/Desktop" ]; then
-  rm -f "$HOME/Desktop/Quadro Inteligente"
-  ln -s "$APP" "$HOME/Desktop/Quadro Inteligente"
-fi
+  xattr -cr "$APP" 2>/dev/null
+  touch "$APP"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" >/dev/null 2>&1
+  if [ -d "$HOME/Desktop" ]; then
+    rm -f "$HOME/Desktop/Quadro Inteligente"
+    ln -s "$APP" "$HOME/Desktop/Quadro Inteligente"
+  fi
 
-echo ""
-say "Pronto! Para abrir o sistema, clique duas vezes em \"Quadro Inteligente\" na Mesa"
-say "(ou procure \"Quadro Inteligente\" no Spotlight / Launchpad)."
-say "Cada abertura baixa a versão mais recente antes de iniciar."
-say "Dica: arraste o ícone para a Dock para tê-lo sempre à mão."
-echo ""
-say "Abrindo agora..."
-open -a Terminal "$DEST/Quadro Inteligente.command"
+  echo ""
+  say "Pronto! Para abrir o sistema, clique duas vezes em \"Quadro Inteligente\" na Mesa"
+  say "(ou procure \"Quadro Inteligente\" no Spotlight / Launchpad). Dica: arraste o ícone para a Dock."
+  echo ""
+
+  # 4. Primeira abertura aqui mesmo (prepara, inicia em segundo plano e abre o navegador)
+  QI_SEM_ATUALIZAR=1 bash "$DEST/scripts/mac/iniciar.command" < /dev/tty
+}
+
+main "$@"; exit $?

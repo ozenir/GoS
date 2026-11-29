@@ -6,12 +6,10 @@ echo ""
 echo "  Quadro Inteligente"
 echo "  -----------------------------------------"
 
-# Instalado pelo scripts/mac/instalar.sh: baixa a versão mais recente antes de iniciar
-# e recomeça com o lançador novo (cópias do Git não são tocadas).
-if [ -f .atualizacao-automatica ] && [ -z "${QI_ATUALIZADO:-}" ]; then
-  QI_DIR="$(pwd)" bash scripts/mac/instalar.sh --atualizar
-  export QI_ATUALIZADO=1
-  exec bash "$(pwd)/Quadro Inteligente.command"
+# Instalado pelo scripts/mac/instalar.sh: usa o lançador novo, que atualiza e roda em
+# segundo plano (cópias do Git continuam no modo de desenvolvimento abaixo).
+if [ -f .atualizacao-automatica ]; then
+  exec bash "$(pwd)/scripts/mac/iniciar.command"
 fi
 
 if ! command -v node >/dev/null 2>&1; then
