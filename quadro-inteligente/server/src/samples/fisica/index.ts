@@ -54,6 +54,8 @@ import { F_KEPLER } from "./leis-de-kepler.ts";
 import { FQ_KEPLER } from "./questoes/leis-de-kepler.ts";
 import { F_INTRO_CINEMATICA } from "./introducao-cinematica.ts";
 import { FQ_INTRO_CINEMATICA } from "./questoes/introducao-cinematica.ts";
+import { F_ANALISE_GRAFICA } from "./analise-grafica.ts";
+import { FQ_ANALISE_GRAFICA } from "./questoes/analise-grafica.ts";
 
 
 type Fonte = { src: string; content: LessonContentInput; icon: LessonIcon };
@@ -82,6 +84,7 @@ const HIDROSTATICA = A("fisica-em1-hidrostatica", F1_HIDROSTATICA, F1Q_HIDROSTAT
 const EMPUXO = A("fisica-em1-empuxo", F1_EMPUXO, F1Q_EMPUXO, "empuxo");
 // aulas escritas já por fundamento (sem id antigo: `src` é o próprio id)
 const KEPLER = A("fisica-leis-de-kepler", F_KEPLER, FQ_KEPLER, "kepler");
+const GRAFICOS = A("fisica-analise-grafica", F_ANALISE_GRAFICA, FQ_ANALISE_GRAFICA, "graficos");
 const INTRO = A("fisica-introducao-a-cinematica", F_INTRO_CINEMATICA, FQ_INTRO_CINEMATICA, "cinematica");
 
 /**
@@ -92,6 +95,7 @@ const FUNDAMENTOS: Record<string, { partes: ReturnType<typeof A>[]; titulo?: str
   "introducao-a-cinematica": { partes: [INTRO] },
   "movimento-retilineo-uniforme": { partes: [MU] },
   "movimento-retilineo-uniformemente-variado": { partes: [MUV] },
+  "analise-grafica": { partes: [GRAFICOS] },
   "cinematica-vetorial": { partes: [VETORES] },
   lancamentos: { partes: [QUEDA, OBLIQUO], titulo: "Lançamentos: queda livre, lançamento vertical e oblíquo", tema: "Lançamentos — queda livre, lançamento vertical e lançamento oblíquo" },
   "movimento-circular": { partes: [MCU] },

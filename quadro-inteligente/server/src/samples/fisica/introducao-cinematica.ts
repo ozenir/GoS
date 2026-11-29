@@ -71,7 +71,7 @@ export const F_INTRO_CINEMATICA: LessonContentInput = {
       NOTE("s2-r", "definition", "Referencial", "Corpo (ou sistema de eixos) em relação ao qual se descreve a posição dos outros. Um corpo está em movimento em relação a um referencial quando sua posição em relação a ele muda com o tempo."),
       ROWW("s2-row", [
         [1.3, [
-          DIAG("s2-f", [-0.4, 8.4], [-0.8, 3.2], [
+          DIAG("s2-f", [-0.4, 8.4], [-0.8, 3.8], [
             sg([0, 0], [8, 0], "gray", "none", "", false, "bold"),
             block([3, 1.1], 1.0, "data", "ônibus"),
             pt([3, 1.6], "variable", "passageiro"),
