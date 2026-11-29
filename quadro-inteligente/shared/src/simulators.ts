@@ -35,6 +35,14 @@ export const SIM_KINDS = [
   "pendulum",
   "collision",
   "orbit",
+  "vectors",
+  "pulleys",
+  "curve",
+  "spring",
+  "knot",
+  "lever",
+  "pressure",
+  "buoyancy",
   "quadratic",
   "stoichiometry",
   "photosynthesis",
@@ -220,6 +228,108 @@ export const SIM_SPECS: Record<SimKind, SimSpec> = {
       "Satélite em órbita circular da Terra com raio escolhido, comparado com órbitas de referência (Estação Espacial, GPS, geoestacionária e Lua). Mostra o período (3ª lei de Kepler, T² ∝ r³), a velocidade orbital, a altitude, a gravidade naquela altura e a constante T²/r³. Use em gravitação universal, satélites e leis de Kepler.",
     params: [
       { key: "r", label: "Raio da órbita", symbol: "r", unit: "mil km", min: 6.6, max: 400, step: 0.1, default: 42.2, color: C.white, log: true },
+    ],
+  },
+  vectors: {
+    kind: "vectors",
+    title: "Soma e decomposição de vetores",
+    subject: "Física",
+    description:
+      "Dois vetores A e B, com módulos e direções (ângulo com o eixo x) escolhidos. Mostra as componentes x e y de cada um, a regra do polígono (B levado para a ponta de A) e do paralelogramo, e a resultante (soma ou diferença) com módulo e direção. Use em vetores, composição de velocidades e decomposição de forças.",
+    params: [
+      { key: "a", label: "Módulo de A", symbol: "A", unit: "", min: 0, max: 10, step: 0.5, default: 4, color: C.gold },
+      { key: "angA", label: "Direção de A", symbol: "α", unit: "°", min: -180, max: 180, step: 5, default: 0, color: C.gold },
+      { key: "b", label: "Módulo de B", symbol: "B", unit: "", min: 0, max: 10, step: 0.5, default: 3, color: C.cyan },
+      { key: "angB", label: "Direção de B", symbol: "β", unit: "°", min: -180, max: 180, step: 5, default: 90, color: C.cyan },
+      { key: "op", label: "Operação", symbol: "", unit: "", min: 0, max: 1, step: 1, default: 0, color: C.coral, choices: [{ value: 0, label: "A + B" }, { value: 1, label: "A − B" }] },
+    ],
+  },
+  pulleys: {
+    kind: "pulleys",
+    title: "Polias e talhas",
+    subject: "Física",
+    description:
+      "Carga erguida com velocidade constante por uma polia fixa e n polias móveis em série (cada móvel divide a força por 2). Mostra a força que a pessoa faz, a tração em cada trecho de corda, quanto de corda é puxado e o trabalho (igual a mgh: a polia não economiza energia). Use em polias, máquinas simples e trabalho.",
+    params: [
+      { key: "n", label: "Polias móveis", symbol: "n", unit: "", min: 0, max: 4, step: 1, default: 2, color: C.lilac },
+      { key: "m", label: "Massa da carga", symbol: "m", unit: "kg", min: 1, max: 200, step: 1, default: 40, color: C.white },
+      { key: "h", label: "Altura a subir", symbol: "h", unit: "m", min: 0.5, max: 5, step: 0.5, default: 2, color: C.mint },
+      { key: "g", label: "Gravidade", symbol: "g", unit: "m/s²", min: 1.6, max: 24.8, step: 0.1, default: 10, color: C.periwinkle, choices: G_CHOICES },
+    ],
+  },
+  curve: {
+    kind: "curve",
+    title: "Carro na curva",
+    subject: "Física",
+    description:
+      "Carro numa curva plana de raio R, visto de cima. Compara a força centrípeta necessária (mv²/R) com o atrito estático máximo (μmg) e mostra se o carro faz a curva ou derrapa pela tangente; calcula a velocidade máxima √(μgR). Use em força centrípeta, curvas e atrito.",
+    params: [
+      { key: "v", label: "Velocidade", symbol: "v", unit: "km/h", min: 10, max: 180, step: 1, default: 72, color: C.cyan },
+      { key: "R", label: "Raio da curva", symbol: "R", unit: "m", min: 10, max: 400, step: 5, default: 80, color: C.white },
+      { key: "mu", label: "Coeficiente de atrito", symbol: "μ", unit: "", min: 0.05, max: 1.2, step: 0.05, default: 0.6, color: C.coral },
+      { key: "m", label: "Massa do carro", symbol: "m", unit: "kg", min: 500, max: 3000, step: 50, default: 1000, color: C.sand },
+    ],
+  },
+  spring: {
+    kind: "spring",
+    title: "Lançador de mola",
+    subject: "Física",
+    description:
+      "Mola de constante k comprimida de x lança um bloco de massa m num trilho sem atrito. Mostra a força elástica kx, a energia potencial elástica kx²/2 virando energia cinética (barras de energia) e a velocidade de lançamento x√(k/m). Use em lei de Hooke, energia potencial elástica e conservação da energia.",
+    params: [
+      { key: "k", label: "Constante elástica", symbol: "k", unit: "N/m", min: 10, max: 2000, step: 10, default: 400, color: C.lilac },
+      { key: "x", label: "Compressão", symbol: "x", unit: "cm", min: 1, max: 40, step: 1, default: 10, color: C.orange },
+      { key: "m", label: "Massa do bloco", symbol: "m", unit: "kg", min: 0.05, max: 5, step: 0.05, default: 0.5, color: C.white },
+    ],
+  },
+  knot: {
+    kind: "knot",
+    title: "Equilíbrio de um ponto",
+    subject: "Física",
+    description:
+      "Um peso P pendurado num nó preso ao teto por dois fios, que fazem ângulos α e β com a horizontal. Calcula as trações T₁ e T₂, mostra as forças no nó e o triângulo fechado de forças (resultante nula). Use em equilíbrio do ponto material, decomposição de forças e trações em cordas.",
+    params: [
+      { key: "P", label: "Peso pendurado", symbol: "P", unit: "N", min: 10, max: 1000, step: 10, default: 100, color: C.white },
+      { key: "alpha", label: "Ângulo do fio 1 (esquerda)", symbol: "α", unit: "°", min: 5, max: 85, step: 1, default: 30, color: C.gold },
+      { key: "beta", label: "Ângulo do fio 2 (direita)", symbol: "β", unit: "°", min: 5, max: 85, step: 1, default: 60, color: C.cyan },
+    ],
+  },
+  lever: {
+    kind: "lever",
+    title: "Alavanca e momento de uma força",
+    subject: "Física",
+    description:
+      "Barra de 4 m apoiada no meio, com uma massa de cada lado a distâncias escolhidas. Calcula os momentos (força × braço) de cada lado, diz se a barra fica em equilíbrio ou gira para o lado de maior momento e mostra a força no apoio. Use em momento de uma força, alavancas e equilíbrio do corpo extenso.",
+    params: [
+      { key: "m1", label: "Massa à esquerda", symbol: "m₁", unit: "kg", min: 0, max: 20, step: 0.5, default: 6, color: C.gold },
+      { key: "d1", label: "Distância ao apoio (esquerda)", symbol: "d₁", unit: "m", min: 0, max: 2, step: 0.1, default: 1, color: C.gold },
+      { key: "m2", label: "Massa à direita", symbol: "m₂", unit: "kg", min: 0, max: 20, step: 0.5, default: 3, color: C.cyan },
+      { key: "d2", label: "Distância ao apoio (direita)", symbol: "d₂", unit: "m", min: 0, max: 2, step: 0.1, default: 2, color: C.cyan },
+    ],
+  },
+  pressure: {
+    kind: "pressure",
+    title: "Pressão hidrostática e prensa hidráulica",
+    subject: "Física",
+    description:
+      "À esquerda, um tanque com líquido escolhido e um mergulhador na profundidade h: pressão hidrostática ρgh e pressão total (Stevin). À direita, uma prensa hidráulica com razão de áreas A₂/A₁: a força F₁ no êmbolo menor vira F₂ = F₁·A₂/A₁, mas o êmbolo maior sobe menos (Pascal). Use em pressão, Stevin, Pascal e vasos comunicantes.",
+    params: [
+      { key: "rho", label: "Líquido", symbol: "ρ", unit: "kg/m³", min: 800, max: 13600, step: 1, default: 1000, color: C.sky, choices: [{ value: 800, label: "Óleo (800)" }, { value: 1000, label: "Água (1000)" }, { value: 1030, label: "Água do mar (1030)" }, { value: 13600, label: "Mercúrio (13600)" }] },
+      { key: "h", label: "Profundidade", symbol: "h", unit: "m", min: 0, max: 50, step: 0.5, default: 10, color: C.mint },
+      { key: "ratio", label: "Razão de áreas A₂/A₁", symbol: "A₂/A₁", unit: "", min: 1, max: 100, step: 1, default: 10, color: C.lilac },
+      { key: "F1", label: "Força no êmbolo menor", symbol: "F₁", unit: "N", min: 10, max: 500, step: 10, default: 100, color: C.gold },
+    ],
+  },
+  buoyancy: {
+    kind: "buoyancy",
+    title: "Empuxo e flutuação",
+    subject: "Física",
+    description:
+      "Um bloco de volume V e densidade escolhida é solto num tanque com um líquido. Calcula o peso, o empuxo máximo (ρ_líq·V·g), diz se afunda ou flutua, a fração submersa (ρ_corpo/ρ_líq) e o peso aparente quando afunda. Use em empuxo, princípio de Arquimedes, densidade e flutuação.",
+    params: [
+      { key: "V", label: "Volume do bloco", symbol: "V", unit: "L", min: 0.1, max: 10, step: 0.1, default: 2, color: C.white },
+      { key: "rhoC", label: "Densidade do bloco", symbol: "ρ_c", unit: "g/cm³", min: 0.1, max: 12, step: 0.05, default: 0.6, color: C.gold },
+      { key: "rhoL", label: "Líquido", symbol: "ρ_L", unit: "g/cm³", min: 0.8, max: 13.6, step: 0.01, default: 1, color: C.sky, choices: [{ value: 0.8, label: "Óleo (0,80)" }, { value: 1, label: "Água (1,00)" }, { value: 1.03, label: "Água do mar (1,03)" }, { value: 13.6, label: "Mercúrio (13,6)" }] },
     ],
   },
   quadratic: {

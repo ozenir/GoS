@@ -67,6 +67,9 @@ function normalize(raw: Partial<LessonRecord> & { id: string }): LessonRecord {
 }
 
 const index = new Map<string, LessonRecord>();
+/** Ordem de exibição das aulas do sistema (a ordem do currículo); as demais vêm por id. */
+let sampleOrder = new Map<string, number>();
+const sampleRank = (id: string) => sampleOrder.get(id) ?? Number.MAX_SAFE_INTEGER;
 
 function load() {
   for (const f of fs.readdirSync(DIR)) {
@@ -97,6 +100,11 @@ export type LessonPatch = Partial<
 >;
 
 export const lessons = {
+  /** Define a ordem das aulas do sistema na biblioteca (chamado pelo registro das aulas modelo). */
+  setSampleOrder(ids: string[]) {
+    sampleOrder = new Map(ids.map((id, i) => [id, i]));
+  },
+
   isValidId: (id: string) => ID_RE.test(id),
 
   create(input: {
@@ -130,7 +138,7 @@ export const lessons = {
 
   list(): LessonSummary[] {
     return [...index.values()]
-      .sort((a, b) => Number(a.sample) - Number(b.sample) || (a.sample ? a.id.localeCompare(b.id) : b.updatedAt.localeCompare(a.updatedAt)))
+      .sort((a, b) => Number(a.sample) - Number(b.sample) || (a.sample ? sampleRank(a.id) - sampleRank(b.id) || a.id.localeCompare(b.id) : b.updatedAt.localeCompare(a.updatedAt)))
       .map(({ analysis: _a, content, annotations: _n, ...rest }) => ({ ...rest, stepCount: content?.steps.length ?? 0 }));
   },
 

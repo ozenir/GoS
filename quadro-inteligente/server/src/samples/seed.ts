@@ -28,6 +28,7 @@ export const SAMPLES: Sample[] = BASE.map((s) => ({ ...s, content: { ...s.conten
 
 /** Registra (ou atualiza) as aulas de exemplo, preservando as anotações do professor. */
 export function seedSamples() {
+  lessons.setSampleOrder(SAMPLES.map((s) => s.id));
   for (const s of SAMPLES) {
     const content = LessonContent.parse(s.content);
     const problems = validateLesson(content, checkLatex);

@@ -14,6 +14,14 @@ import { quadratic } from "./modules/quadratic";
 import { speedScale } from "./modules/speedScale";
 import { stoichiometry } from "./modules/stoichiometry";
 import { work } from "./modules/work";
+import { vectors } from "./modules/vectors";
+import { pulleys } from "./modules/pulleys";
+import { curve } from "./modules/curve";
+import { spring } from "./modules/spring";
+import { knot } from "./modules/knot";
+import { lever } from "./modules/lever";
+import { pressure } from "./modules/pressure";
+import { buoyancy } from "./modules/buoyancy";
 
 export const SIM_MODULES: Record<SimKind, SimModule> = {
   speed_scale: speedScale,
@@ -27,6 +35,14 @@ export const SIM_MODULES: Record<SimKind, SimModule> = {
   pendulum,
   collision,
   orbit,
+  vectors,
+  pulleys,
+  curve,
+  spring,
+  knot,
+  lever,
+  pressure,
+  buoyancy,
   quadratic,
   stoichiometry,
   photosynthesis,
