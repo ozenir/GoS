@@ -22,6 +22,10 @@ import { F1_VETORES } from "./vetores.ts";
 import { F1_POLIAS } from "./polias.ts";
 import { F1_CENTRIPETA } from "./forca-centripeta.ts";
 import { F1_ELASTICA } from "./forca-elastica.ts";
+import { F1_EQUILIBRIO_PONTO } from "./equilibrio-ponto.ts";
+import { F1_MOMENTO_ALAVANCAS } from "./momento-alavancas.ts";
+import { F1_HIDROSTATICA } from "./hidrostatica.ts";
+import { F1_EMPUXO } from "./empuxo.ts";
 import { F1Q_GRANDEZAS } from "./questoes/01-grandezas.ts";
 import { F1Q_MU } from "./questoes/02-movimento-uniforme.ts";
 import { F1Q_MUV } from "./questoes/03-muv.ts";
@@ -64,4 +68,8 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-11-quantidade-de-movimento-questoes", content: F1Q_MOMENTO },
   { id: "fisica-em1-12-gravitacao-kepler", content: F1_GRAVITACAO },
   { id: "fisica-em1-12-gravitacao-kepler-questoes", content: F1Q_GRAVITACAO },
+  { id: "fisica-em1-equilibrio-ponto", content: F1_EQUILIBRIO_PONTO },
+  { id: "fisica-em1-momento-alavancas", content: F1_MOMENTO_ALAVANCAS },
+  { id: "fisica-em1-hidrostatica", content: F1_HIDROSTATICA },
+  { id: "fisica-em1-empuxo", content: F1_EMPUXO },
 ];
