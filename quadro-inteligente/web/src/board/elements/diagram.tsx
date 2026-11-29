@@ -11,7 +11,7 @@ const WIDTH = { sm: 0.38, md: 0.55, lg: 0.78, full: 1 } as const;
 const LABEL_SIZE = { sm: "0.8em", md: "0.95em", lg: "1.15em", xl: "1.35em" } as const;
 
 interface Label { x: number; y: number; dir: [number, number]; text: string; ink: string; size?: string }
-interface Layer { ink: string; specs: R.PathSpec[]; fillOpacity?: number; highlight?: boolean; fillInk?: string; weight?: string; labels: Label[] }
+interface Layer { ink: string; specs: R.PathSpec[]; fillOpacity?: number; highlight?: boolean; fillInk?: string; weight?: string; labels: Label[]; region?: boolean }
 
 const unit = (v: number[]) => {
   const L = Math.hypot(v[0], v[1]) || 1;
@@ -36,7 +36,9 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
 
   const layers: Layer[] = el.shapes.map((s: Shape, i) => {
     const seed = seed0 + i * 7;
-    const L: Layer = { ink: s.ink, specs: [], labels: [] };
+    // formas fechadas: outros rótulos evitam ficar dentro delas
+    const region = s.kind === "rect" || s.kind === "circle" || s.kind === "body" || (s.kind === "polygon" && s.closed);
+    const L: Layer = { ink: s.ink, specs: [], labels: [], region };
     const label = (at: number[], dir: [number, number], text: string, size?: string) => {
       if (text) L.labels.push({ ...(() => { const [x, y] = pct(at); return { x, y }; })(), dir, text, ink: s.ink, size });
     };
@@ -223,7 +225,7 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
       <div ref={boxRef} className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
         {layers.map((l, i) => (
           <Fragment key={i}>
-            <svg className={`qi-svg ink-${l.ink} absolute inset-0 h-full w-full`} viewBox={`0 0 ${W} ${H}`}>
+            <svg className={`qi-svg ink-${l.ink} absolute inset-0 h-full w-full`} viewBox={`0 0 ${W} ${H}`} data-layer={i} data-region={l.region ? "1" : undefined}>
               {l.specs.filter((s) => s.kind === "stroke").map((s, k) => (
                 <path key={k} d={s.d} className={`qi-stroke ${l.weight ?? ""}`} data-u="stroke" pathLength={1} />
               ))}
@@ -234,7 +236,7 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
               </g>
             </svg>
             {l.labels.map((lb, k) => (
-              <div key={`l${k}`} className="pointer-events-none absolute inset-0" style={{ fontSize: lb.size ?? "0.95em" }}>
+              <div key={`l${k}`} className="pointer-events-none absolute inset-0" style={{ fontSize: lb.size ?? "0.95em" }} data-layer={i}>
                 <OverlayLabel x={lb.x} y={lb.y} dir={lb.dir} className={`ink-${lb.ink}`}>
                   <Rich text={lb.text} />
                 </OverlayLabel>

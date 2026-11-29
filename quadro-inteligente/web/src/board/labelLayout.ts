@@ -50,6 +50,21 @@ export function layoutLabels(box: HTMLElement) {
     return { l: (r.left - base.left) / scale, t: (r.top - base.top) / scale, r: (r.right - base.left) / scale, b: (r.bottom - base.top) / scale };
   };
   const pts = obstaclePoints(box, base, scale);
+  // áreas de formas fechadas (blocos, círculos, polígonos), por camada
+  const regions: { layer: string; r: Box }[] = [];
+  box.querySelectorAll<SVGSVGElement>("svg[data-region]").forEach((svg) => {
+    let u: Box | null = null;
+    svg.querySelectorAll<SVGGraphicsElement>("path").forEach((p) => {
+      const ctm = p.getScreenCTM();
+      if (!ctm) return;
+      const bb = p.getBBox();
+      const xs = [bb.x, bb.x + bb.width].map((x) => (ctm.a * x + ctm.e - base.left) / scale);
+      const ys = [bb.y, bb.y + bb.height].map((y) => (ctm.d * y + ctm.f - base.top) / scale);
+      const r = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+      u = u ? { l: Math.min(u.l, r.l), t: Math.min(u.t, r.t), r: Math.max(u.r, r.r), b: Math.max(u.b, r.b) } : r;
+    });
+    if (u) regions.push({ layer: svg.dataset.layer ?? "", r: u });
+  });
   const placed: Box[] = [];
   // rótulos fixos (marcas dos eixos) entram como obstáculos
   labels.filter((l) => l.dataset.fixed).forEach((l) => placed.push(rectOf(l)));
@@ -60,6 +75,9 @@ export function layoutLabels(box: HTMLElement) {
     const em = parseFloat(getComputedStyle(l).fontSize) || 16;
     const ax = (parseFloat(l.style.left) / 100) * W, ay = (parseFloat(l.style.top) / 100) * H;
     const dir = (l.dataset.dir ?? "0,0").split(",").map(Number) as [number, number];
+    // rótulos centrados (nome da forma) podem ficar dentro de formas; os demais evitam o interior das formas de outras camadas
+    const layer = l.closest<HTMLElement>("[data-layer]")?.dataset.layer;
+    const avoid = dir[0] || dir[1] ? regions.filter((g) => g.layer !== layer) : [];
     const cands: [number, number][] = [[(nat.l + nat.r) / 2, (nat.t + nat.b) / 2]];
     const order = [dir, ...DIRS.filter(([x, y]) => x !== dir[0] || y !== dir[1])];
     for (const g of GAPS) for (const [dx, dy] of order) {
@@ -75,6 +93,9 @@ export function layoutLabels(box: HTMLElement) {
       for (const [x, y] of pts) if (x > inner.l && x < inner.r && y > inner.t && y < inner.b) hits++;
       let over = 0;
       for (const q of placed) over += area(r, q);
+      let inside = 0;
+      for (const g of avoid) inside += area(r, g.r);
+      over += inside * 0.15;
       const outX = Math.max(0, -r.l) + Math.max(0, r.r - W);
       const outY = Math.max(0, -r.t) + Math.max(0, r.b - H);
       const score = hits * 3 + (over / (w * h)) * 60 + (outX / em) * 10 + (outY / em) * 1.5 + (Math.hypot(cx - ncx, cy - ncy) / em) * 1.2;
@@ -86,18 +107,16 @@ export function layoutLabels(box: HTMLElement) {
     placed.push({ l: best[0] - w / 2, t: best[1] - h / 2, r: best[0] + w / 2, b: best[1] + h / 2 });
   }
 
-  // o que ainda sai da figura vira margem (nada invade o elemento vizinho)
+  // o que ainda sai da área do desenho vira espaço reservado: margem em cima/embaixo da área
+  // (entre o desenho, o elemento de cima e a legenda) e recuo nas laterais da figura
+  let top = 0, bottom = 0, left = 0, right = 0;
+  for (const q of placed) { top = Math.max(top, -q.t); bottom = Math.max(bottom, q.b - H); left = Math.max(left, -q.l); right = Math.max(right, q.r - W); }
+  const px = (v: number) => (v > 0.5 ? `${Math.ceil(v + 3)}px` : "");
+  if (box.style.marginTop !== px(top)) box.style.marginTop = px(top);
+  if (box.style.marginBottom !== px(bottom)) box.style.marginBottom = px(bottom);
   if (figure) {
-    let top = 0, bottom = 0, left = 0, right = 0;
-    for (const q of placed) { top = Math.max(top, -q.t); bottom = Math.max(bottom, q.b - H); left = Math.max(left, -q.l); right = Math.max(right, q.r - W); }
-    const set = (prop: "marginTop" | "marginBottom" | "paddingLeft" | "paddingRight", v: number) => {
-      const px = v > 0.5 ? `${Math.ceil(v + 2)}px` : "";
-      if (figure.style[prop] !== px) figure.style[prop] = px;
-    };
-    set("marginTop", top);
-    set("marginBottom", bottom);
-    set("paddingLeft", left);
-    set("paddingRight", right);
+    if (figure.style.paddingLeft !== px(left)) figure.style.paddingLeft = px(left);
+    if (figure.style.paddingRight !== px(right)) figure.style.paddingRight = px(right);
   }
 }
 
