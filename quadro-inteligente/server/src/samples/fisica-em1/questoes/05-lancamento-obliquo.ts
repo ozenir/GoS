@@ -143,10 +143,10 @@ export const F1Q_OBLIQUO: LessonContentInput = {
       figura: DIAG("q3-fig", [-1, 9], [-1.2, 5.6], [
         sg([-0.5, -0.6], [8.5, -0.6], "ink", "none", "praia", false, "bold"),
         { kind: "rect", from: [1, 0.5], to: [7, 4.5], ink: "gray", fill: "none", dashed: true, label: "" },
-        pt([1, 0.5], "ink", "1"), pt([1, 4.5], "ink", "2"), pt([7, 4.5], "ink", "3"), pt([7, 0.5], "ink", "4"),
-        vc([8.6, 2.5], [6.9, 2.5], "red", "correnteza"),
-        vc([1, 2], [1.9, 3.3], "data", "$v_n$"),
-        lbl([0.6, 2.5], "800 m", "gray", "left", "sm"), lbl([4, 4.8], "400 m", "gray", "above", "sm"),
+        pt([7, 0.5], "ink", "1"), pt([7, 4.5], "ink", "2"), pt([1, 4.5], "ink", "3"), pt([1, 0.5], "ink", "4"),
+        vc([7.3, 2.5], [8.8, 2.5], "red", "correnteza"),
+        vc([7, 2], [6.1, 3.3], "data", "$v_n$"),
+        lbl([7.4, 1.3], "800 m", "gray", "right", "sm"), lbl([4, 4.8], "400 m", "gray", "above", "sm"),
       ], "md", "circuito anti-horário: 1 → 2 → 3 → 4 → 1"),
       leitura: [
         "ENEM 2024. Quatro lados, quatro situações de velocidade relativa: dois perpendiculares à correnteza, um contra e um a favor.",

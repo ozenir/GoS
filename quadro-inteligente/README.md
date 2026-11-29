@@ -49,6 +49,25 @@ A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnolog
 | 11 | Impulso, quantidade de movimento e colisões | EM13CNT101 | impulso com força variável; atrito desprezível no choque |
 | 12 | Gravitação universal e leis de Kepler | EM13CNT204 | teste da Lua ($g/60^2$); distância ao centro; dedução de $T^2 \propto r^3$; raiz cúbica em notação científica |
 
+### Questões resolvidas (ENEM e ITA)
+
+Logo depois de cada aula, na mesma pasta, vem a aula **"Questões resolvidas"** do tema: 6 questões de provas aplicadas — 1 de aquecimento, 3 no nível do ENEM e 2 no nível do ITA —, cada uma em duas etapas (enunciado com leitura guiada; resolução com gabarito e um **macete** em destaque), com dúvidas prováveis, rascunhos nas passagens mais difíceis e um simulador com experimentos ligados às questões. A fonte de cada questão (prova, ano e número) aparece no quadro e nas notas do professor; quando o original depende de figura ou tem alternativas em forma de gráfico, a questão é marcada como "adaptada" e o gabarito oficial é indicado. Os arquivos ficam em `server/src/samples/fisica-em1/questoes/`.
+
+| Aula | Aquecimento | Nível ENEM | Nível ITA |
+|---|---|---|---|
+| 1. Grandezas e unidades | ENEM 2026 (radar) | ENEM 2018, 2026, 2021 | ITA 2026, ITA 2027 |
+| 2. Movimento uniforme | ENEM 2023 (eco) | ENEM 2023, 2025, 2019 | ITA 2025, ITA 2020 |
+| 3. MUV | ENEM 2012 (metrô) | ENEM 2020, 2017, 2016 | ITA 2023, ITA 2020 |
+| 4. Queda livre | ENEM 2021 (resistência do ar) | ENEM 2023, 2011, 2013 | ITA 2024 (2 questões) |
+| 5. Lançamentos | ENEM 2020 (bolinha na mesa) | ENEM 2025, 2024, 2022 | ITA 2026, ITA 2027 |
+| 6. Movimento circular | ENEM 2019 (foguete) | ENEM 2016, 2018, 2009 | ITA 2027, ITA 2024 |
+| 7. Leis de Newton | ENEM 2014 (Galileu) | ENEM 2019, 2023, 2016 | ITA 2027, ITA 2018 |
+| 8. Atrito e plano inclinado | ENEM 2013 (atrito nos pés) | ENEM 2023, 2025, 2012 | ITA 2017 (2 questões) |
+| 9. Trabalho e potência | ENEM 2015 (Usain Bolt) | ENEM 2015, 2016, 2026 | ITA 2021, ITA 2026 |
+| 10. Conservação da energia | ENEM 2012 (carrinho de corda) | ENEM 2018, 2022, 2015 | ITA 2022, ITA 2025 |
+| 11. Impulso e colisões | ENEM 2024 (zona de deformação) | ENEM 2022, 2019, 2026 | ITA 2022, ITA 2018 |
+| 12. Gravitação | ENEM 2022 (buraco negro) | ENEM 2009, 2014, 2013 | ITA 2025, ITA 2024 |
+
 ### Simuladores
 
 | Simulador | Aulas modelo |

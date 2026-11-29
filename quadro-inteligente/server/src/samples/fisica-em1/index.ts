@@ -1,7 +1,9 @@
 /**
  * Física · Ensino Médio 1º ano — aulas prontas do sistema, na ordem do
  * currículo (conteúdos da BNCC, Ciências da Natureza e suas Tecnologias).
- * São gravadas na pasta Física › 1º ano EM da biblioteca.
+ * São gravadas na pasta Física › 1º ano EM da biblioteca. Logo depois de
+ * cada aula vem a sua lista de questões resolvidas (pasta questoes/):
+ * 1 aquecimento, 3 questões de ENEM e 2 de ITA, de provas aplicadas.
  */
 import type { LessonContentInput } from "@qi/shared";
 import { F1_GRANDEZAS } from "./01-grandezas.ts";
@@ -25,6 +27,9 @@ import { F1Q_MCU } from "./questoes/06-mcu.ts";
 import { F1Q_NEWTON } from "./questoes/07-leis-de-newton.ts";
 import { F1Q_ATRITO } from "./questoes/08-atrito-plano-inclinado.ts";
 import { F1Q_TRABALHO } from "./questoes/09-trabalho-energia.ts";
+import { F1Q_ENERGIA } from "./questoes/10-conservacao-energia.ts";
+import { F1Q_MOMENTO } from "./questoes/11-quantidade-de-movimento.ts";
+import { F1Q_GRAVITACAO } from "./questoes/12-gravitacao.ts";
 
 export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
@@ -46,6 +51,9 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-09-trabalho-energia-potencia", content: F1_TRABALHO },
   { id: "fisica-em1-09-trabalho-energia-potencia-questoes", content: F1Q_TRABALHO },
   { id: "fisica-em1-10-conservacao-energia", content: F1_ENERGIA },
+  { id: "fisica-em1-10-conservacao-energia-questoes", content: F1Q_ENERGIA },
   { id: "fisica-em1-11-quantidade-de-movimento", content: F1_MOMENTO },
+  { id: "fisica-em1-11-quantidade-de-movimento-questoes", content: F1Q_MOMENTO },
   { id: "fisica-em1-12-gravitacao-kepler", content: F1_GRAVITACAO },
+  { id: "fisica-em1-12-gravitacao-kepler-questoes", content: F1Q_GRAVITACAO },
 ];
