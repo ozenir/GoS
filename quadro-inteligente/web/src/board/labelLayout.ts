@@ -11,7 +11,7 @@ import { useLayoutEffect, type RefObject } from "react";
 interface Box { l: number; t: number; r: number; b: number }
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, -1], [0, 1], [0.8, -0.8], [-0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]];
-const GAPS = [0.2, 0.55, 1.0, 1.6];
+const GAPS = [0.2, 0.55, 1.0, 1.6, 2.3];
 
 function area(a: Box, b: Box) {
   return Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
@@ -88,7 +88,7 @@ export function layoutLabels(box: HTMLElement) {
     let best = cands[0], bestScore = Infinity;
     for (const [cx, cy] of cands) {
       const r: Box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-      const inner: Box = { l: r.l + 1.5, t: r.t + 1.5, r: r.r - 1.5, b: r.b - 1.5 };
+      const inner: Box = { l: r.l - 1, t: r.t - 1, r: r.r + 1, b: r.b + 1 };
       let hits = 0;
       for (const [x, y] of pts) if (x > inner.l && x < inner.r && y > inner.t && y < inner.b) hits++;
       let over = 0;
@@ -98,7 +98,7 @@ export function layoutLabels(box: HTMLElement) {
       over += inside * 0.15;
       const outX = Math.max(0, -r.l) + Math.max(0, r.r - W);
       const outY = Math.max(0, -r.t) + Math.max(0, r.b - H);
-      const score = hits * 3 + (over / (w * h)) * 60 + (outX / em) * 10 + (outY / em) * 1.5 + (Math.hypot(cx - ncx, cy - ncy) / em) * 1.2;
+      const score = hits * 5 + (over / (w * h)) * 60 + (outX / em) * 10 + (outY / em) * 1.5 + (Math.hypot(cx - ncx, cy - ncy) / em) * 1.2;
       if (score < bestScore - 1e-6) { bestScore = score; best = [cx, cy]; }
       if (score === 0) break;
     }

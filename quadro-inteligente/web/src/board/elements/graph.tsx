@@ -55,6 +55,7 @@ export function GraphBlock({ el }: { el: GraphEl }) {
       const b = Math.min(x1, Math.max(f.domain[0], f.domain[1]));
       let d = "";
       let last: [number, number] | null = null;
+      const inside: [number, number][] = [];
       let pen = false;
       const N = 260;
       const yLimit = (y1 - y0) * 4;
@@ -67,9 +68,11 @@ export function GraphBlock({ el }: { el: GraphEl }) {
         }
         d += `${pen ? "L" : "M"}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`;
         pen = true;
-        if (y >= y0 && y <= y1) last = [x, y];
+        if (y >= y0 && y <= y1) { last = [x, y]; inside.push([x, y]); }
       }
-      return { f, d, last, ok: Boolean(fn) };
+      // rótulo ancorado dentro da curva (≈ 80% do trecho visível), longe dos cantos dos eixos
+      const labelAt = inside.length ? inside[Math.floor((inside.length - 1) * 0.8)] : last;
+      return { f, d, last: labelAt, ok: Boolean(fn) };
     });
     return { xTicks, yTicks, axisX, axisY, fns };
   }, [el, x0, x1, y0, y1]);
