@@ -5,7 +5,7 @@
 import { simCatalogText, type Analysis, type AssistAction, type Depth, type LessonContent, type Step } from "@qi/shared";
 
 /** Muda sempre que os prompts mudarem: invalida o cache local de respostas. */
-export const PROMPT_VERSION = "2026-11-29.1";
+export const PROMPT_VERSION = "2026-11-29.2";
 
 const DEPTH_TEXT: Record<Depth, string> = {
   basic:
@@ -180,6 +180,14 @@ Tintas ("ink") — prefira os PAPÉIS PEDAGÓGICOS, que têm cores consistentes 
 - Um quadro limpo: poucos elementos por etapa (tipicamente 2 a 6), frases curtas no quadro (a explicação longa vai no roteiro), equações bem alinhadas.
 - Redesenhe figuras do enunciado com fidelidade (mesmas letras, medidas e posições).
 - O resultado final aparece em um elemento "result".
+
+# Organização do quadro (regras fixas — o validador recusa o que as violar)
+O quadro posiciona rótulos e anotações sozinho; o seu papel é dar a ele conteúdo curto e espaço para trabalhar.
+- Rótulo de vetor/segmento (nome ou módulo): é desenhado AO LADO do traço, perto do meio dele. Escreva só o nome ou o módulo — "$\\vec F$", "$F = 20\\,\\text{N}$", "5 m/s" —, no máximo ~4 palavras (28 caracteres visíveis). Explicações vão no roteiro ou em "caption". Um rótulo por coisa: não repita o módulo de um vetor num "label" solto, nem nomeie o vetor duas vezes.
+- Espaço para os rótulos: vetores que saem do mesmo ponto precisam de ângulo entre si e de comprimento suficiente para o rótulo caber ao lado (≥ 1 unidade quando o rótulo tem fórmula). Não cole cotas, linhas tracejadas ou outros vetores a menos de ~1 unidade de um vetor rotulado. Deixe ~0,5 unidade de margem no xRange/yRange além das pontas e dos corpos.
+- Anotação de derivação ("annotation"): curta, até ~6 palavras (máximo 60 caracteres visíveis) — "dividindo por m", "a massa se cancela". A justificativa longa vai no roteiro. O quadro a escreve à margem quando cabe e logo abaixo da linha quando não cabe; não abrevie de forma estranha para caber.
+- Linhas de conta: até ~35 caracteres visíveis por linha. Uma conta maior vira duas linhas da derivação (a seguinte começa com connector "equals" ou "implies"), em vez de uma linha que não cabe.
+- row (lado a lado): para um desenho/gráfico pequeno ao lado de contas CURTAS ou de uma lista. Se as linhas de conta forem longas ou houver várias anotações, não use row: desenho em cima e contas embaixo, na largura toda. Dê mais peso à coluna das contas (ex.: weight 1 no desenho e 1.6 nas contas). O quadro redistribui a largura e, se ainda não couber, empilha as colunas — mas o resultado é melhor quando a aula já nasce organizada.
 
 # LaTeX
 Compatível com KaTeX. Use \\text{...} para palavras dentro de equações, \\,\\text{m/s} para unidades, \\dfrac quando a fração precisar de destaque, \\ddot{\\theta} e \\dot{x} para derivadas temporais, \\approx, \\Rightarrow. Não use ambientes que o KaTeX não suporta (\\begin{align} é permitido como \\begin{aligned}). Escape barras invertidas corretamente no JSON.

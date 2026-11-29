@@ -3,7 +3,7 @@ import { useId, useMemo, useRef } from "react";
 import { useLabelLayout } from "../labelLayout";
 import { Rich } from "../Rich";
 import { arrowHead, dashedLine, line, seedFrom, type PathSpec } from "../rough";
-import { OverlayLabel, Paths } from "../util";
+import { figureWidth, OverlayLabel, Paths } from "../util";
 import { useBoard } from "../context";
 
 const DIMS = { wide: [600, 380], square: [600, 560], tall: [520, 680] } as const;
@@ -92,7 +92,7 @@ export function GraphBlock({ el }: { el: GraphEl }) {
   const maxH = format === "reels" ? 17 : 13.5;
 
   return (
-    <figure className="max-w-full" style={{ width: `min(${width * 100}%, ${(maxH * W) / H}em)` }}>
+    <figure className="max-w-full" style={{ width: `min(${figureWidth(width)}, ${(maxH * W) / H}em)` }}>
       <div ref={boxRef} className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
         <svg className="qi-svg absolute inset-0 h-full w-full" viewBox={`0 0 ${W} ${H}`}>
           <defs>

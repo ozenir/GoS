@@ -80,3 +80,61 @@ export function OverlayLabel({ x, y, dir, children, className = "", fixed = fals
     </div>
   );
 }
+
+/**
+ * Largura natural (sem quebra de linha nem encolhimento) de um elemento, em px de layout.
+ * Não depende da largura disponível: é a base das regras de organização (linhas lado a lado,
+ * anotações ao lado ou embaixo), que assim não oscilam ao redimensionar.
+ */
+export function naturalWidth(el: HTMLElement) {
+  const prev = el.style.width;
+  el.style.width = "max-content";
+  const w = el.offsetWidth;
+  el.style.width = prev;
+  return w;
+}
+
+/** Fórmula mais larga que o espaço: reduz só aquela linha (até 60%), em vez de cortá-la. */
+export function fitMathToWidth(display: HTMLElement) {
+  display.style.fontSize = "";
+  const avail = display.clientWidth;
+  const need = display.scrollWidth;
+  // o KaTeX deixa sobras de poucos px (setas de vetor, raízes, \ce) que não são conteúdo cortado
+  const slack = 0.3 * (parseFloat(getComputedStyle(display).fontSize) || 16);
+  if (avail > 0 && need > avail + slack) display.style.fontSize = `${Math.max(0.6, (avail - 1) / need).toFixed(3)}em`;
+}
+
+/**
+ * Equações dentro de `ref`: publica a largura mínima de que o bloco precisa (data-need-min,
+ * lido pela linha lado a lado) e encolhe as fórmulas que ainda assim não couberem.
+ */
+export function useFitMath(ref: RefObject<HTMLElement | null>, extra: (root: HTMLElement) => number = () => 0) {
+  const fn = useRef(extra);
+  fn.current = extra;
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const run = () => {
+      const maths = [...root.querySelectorAll<HTMLElement>(".qi-display")];
+      maths.forEach((d) => (d.style.fontSize = ""));
+      const need = Math.max(0, ...maths.map(naturalWidth)) + fn.current(root);
+      root.dataset.needMin = String(Math.ceil(need));
+      root.dataset.needIdeal = String(Math.ceil(need));
+      maths.forEach(fitMathToWidth);
+    };
+    run();
+    const ro = new ResizeObserver(run);
+    ro.observe(root);
+    document.fonts?.ready.then(run).catch(() => {});
+    return () => ro.disconnect();
+  });
+}
+
+/**
+ * Largura de uma figura (diagrama, gráfico, molécula) como fração da coluna. Numa linha lado a
+ * lado que cedeu espaço de uma coluna de desenho para as contas, a coluna informa em --qi-col-w
+ * a largura que teria pelos pesos pedidos: a figura mantém esse tamanho enquanto couber.
+ */
+export function figureWidth(frac: number) {
+  return `max(${frac * 100}%, min(100%, calc(var(--qi-col-w, 0px) * ${frac})))`;
+}

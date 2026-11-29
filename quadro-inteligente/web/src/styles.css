@@ -167,6 +167,8 @@ html { scroll-behavior: smooth; }
 .qi-board .katex { font-size: 1.08em; color: inherit; }
 .qi-board .qi-display .katex-display { margin: 0; }
 .qi-board .qi-display { overflow-x: auto; overflow-y: hidden; }
+/* derivação com anotações embaixo: contas à esquerda, para cada anotação ficar logo sob a sua linha */
+.qi-board .qi-der-below .qi-display .katex-display > .katex { text-align: left; }
 
 /* Matemática manuscrita: letras e números na fonte de escrita à mão,
    mantendo a estrutura tipográfica (frações, raízes, índices) do KaTeX. */

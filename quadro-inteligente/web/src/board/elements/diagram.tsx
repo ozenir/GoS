@@ -3,7 +3,7 @@ import { Fragment, useRef } from "react";
 import { useLabelLayout } from "../labelLayout";
 import { Rich } from "../Rich";
 import * as R from "../rough";
-import { OverlayLabel, Paths } from "../util";
+import { figureWidth, OverlayLabel, Paths } from "../util";
 import { useBoard } from "../context";
 
 const S = 100; // unidades do SVG por unidade do diagrama
@@ -222,7 +222,7 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
   const maxH = format === "reels" ? 19 : 14;
   const width = format === "reels" ? Math.max(WIDTH[el.width], 0.8) : WIDTH[el.width];
   return (
-    <figure className="max-w-full" style={{ width: `min(${width * 100}%, ${maxH * aspect}em)` }}>
+    <figure className="max-w-full" style={{ width: `min(${figureWidth(width)}, ${maxH * aspect}em)` }}>
       <div ref={boxRef} className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
         {layers.map((l, i) => (
           <Fragment key={i}>

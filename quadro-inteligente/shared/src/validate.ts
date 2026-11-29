@@ -63,6 +63,14 @@ function latexOf(el: LeafEl | BoardEl): { latex: string[]; inline: string[] } {
   return { latex, inline };
 }
 
+/** Caracteres que aparecem no quadro (comandos LaTeX, chaves e espaços não contam). */
+export function visibleLength(text: string): number {
+  return text.replace(/\$[^$]*\$/g, (m) => m.replace(/\\[a-zA-Z]+|[{}$\\^_ ]/g, "")).replace(/\s+/g, " ").trim().length;
+}
+
+/** Limites das regras de organização do quadro (ver prompt "Organização do quadro"). */
+export const LAYOUT_LIMITS = { annotation: 60, shapeLabel: 28 } as const;
+
 export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[] {
   const problems: string[] = [];
   const ids = new Set<string>();
@@ -132,6 +140,16 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
         el.bonds.forEach((b) => {
           if (!atomIds.has(b.from) || !atomIds.has(b.to)) problems.push(`${where}: molécula "${el.id}" tem ligação com átomo inexistente (${b.from}–${b.to}).`);
         });
+      }
+      if (el.type === "derivation") {
+        for (const l of el.lines) {
+          if (visibleLength(l.annotation) > LAYOUT_LIMITS.annotation) problems.push(`${where}: derivação "${el.id}", anotação longa demais ("${l.annotation}"): até ~6 palavras (${LAYOUT_LIMITS.annotation} caracteres); a justificativa completa vai no roteiro.`);
+        }
+      }
+      if (el.type === "diagram") {
+        for (const sh of el.shapes) {
+          if ((sh.kind === "vector" || sh.kind === "segment") && visibleLength(sh.label) > LAYOUT_LIMITS.shapeLabel) problems.push(`${where}: diagrama "${el.id}", rótulo de ${sh.kind === "vector" ? "vetor" : "segmento"} longo demais ("${sh.label}"): só o nome ou o módulo (até ${LAYOUT_LIMITS.shapeLabel} caracteres); explicações vão no roteiro ou na legenda.`);
+        }
       }
       if (el.type === "row" && el.columns.length < 2) problems.push(`${where}: linha "${el.id}" precisa de pelo menos 2 colunas.`);
       if (checkLatex) {

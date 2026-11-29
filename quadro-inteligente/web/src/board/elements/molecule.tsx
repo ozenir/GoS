@@ -2,7 +2,7 @@ import type { MoleculeEl } from "@qi/shared";
 import { Fragment } from "react";
 import { HandText, Rich } from "../Rich";
 import * as R from "../rough";
-import { OverlayLabel, Paths } from "../util";
+import { figureWidth, OverlayLabel, Paths } from "../util";
 import { useBoard } from "../context";
 
 const S = 100;
@@ -65,7 +65,7 @@ export function MoleculeBlock({ el }: { el: MoleculeEl }) {
   const width = format === "reels" ? Math.max(WIDTH[el.width], 0.55) : WIDTH[el.width];
   const maxH = format === "reels" ? 12 : 9;
   return (
-    <figure className="max-w-full" style={{ width: `min(${width * 100}%, ${(maxH * W) / H}em)` }}>
+    <figure className="max-w-full" style={{ width: `min(${figureWidth(width)}, ${(maxH * W) / H}em)` }}>
       <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
         {bonds.map((b, i) => (
           <svg key={i} className={`qi-svg ink-${b.ink} absolute inset-0 h-full w-full`} viewBox={`0 0 ${W} ${H}`}>

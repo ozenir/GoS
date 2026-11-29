@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { compileExpression, checkExpression } from "../src/mathExpr.ts";
 import { toProviderJsonSchema } from "../src/jsonSchema.ts";
 import { Analysis, LessonContent, type Step } from "../src/schema.ts";
-import { validateSteps, sanitizeSteps, inlineMathParts } from "../src/validate.ts";
+import { validateSteps, sanitizeSteps, inlineMathParts, visibleLength } from "../src/validate.ts";
 
 test("expressões: precedência, implícita, funções e constantes", () => {
   const f = compileExpression("2x^2 - 3*sin(pi/2) + |x - 4|");
@@ -66,6 +66,30 @@ test("validação semântica encontra problemas e o saneamento remove referênci
   const clean = sanitizeSteps(steps);
   assert.deepEqual(clean[0].script[0].elements, ["a"]);
   assert.equal(clean[0].board.some((e) => e.type === "connector"), false);
+});
+
+test("organização do quadro: anotações e rótulos de vetor longos demais são apontados", () => {
+  assert.equal(visibleLength("$F = 20\\,\\text{N}$"), 6);
+  assert.equal(visibleLength("a massa some!"), 13);
+  const long = "o atrito estático faz o papel da resultante centrípeta nesta curva plana";
+  const steps: Step[] = [
+    baseStep({
+      board: [
+        { id: "d", type: "derivation", layout: "vertical", size: "md", lines: [
+          { latex: "a = b", ink: "ink", connector: "none", annotation: "dividindo por m" },
+          { latex: "b = c", ink: "ink", connector: "implies", annotation: long },
+        ] },
+        { id: "g", type: "diagram", width: "sm", xRange: [0, 2], yRange: [0, 2], caption: "", shapes: [
+          { kind: "vector", from: [0, 0], to: [1, 0], ink: "red", label: "$F = 20\\,\\text{N}$" },
+          { kind: "vector", from: [0, 0], to: [0, 1], ink: "red", label: "força que a mesa faz sobre o bloco, para cima" },
+        ] },
+      ],
+      script: [{ text: "oi", elements: ["d", "g"] }],
+    }),
+  ];
+  const problems = validateSteps(steps);
+  assert.equal(problems.filter((p) => p.includes("anotação longa")).length, 1);
+  assert.equal(problems.filter((p) => p.includes("rótulo de vetor longo")).length, 1);
 });
 
 test("extrai LaTeX inline", () => {
