@@ -17,6 +17,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ErrorBox, formatCost } from "../components/JobProgress";
 import { Badge, Button, Field, inputCls, Modal, Spinner } from "../components/ui";
 import { api } from "../lib/api";
+import { LessonIcon } from "../components/LessonIcon";
 
 const STATUS: Record<LessonSummary["status"], { label: string; tone: "neutral" | "accent" | "ok" | "warn" | "bad" }> = {
   uploaded: { label: "Aguardando", tone: "neutral" },
@@ -101,9 +102,13 @@ function Row({ l, onChanged, onMove, showPath }: { l: LessonSummary; onChanged: 
   };
   return (
     <li className="group flex items-center gap-4 border-b border-edge px-4 py-3 transition-colors last:border-0 hover:bg-white/[0.02]">
-      <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-edge bg-[#f7f3e8]">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-edge bg-[#f7f3e8]" title={l.icon === "questoes" ? "Lista de questões" : undefined}>
+        {l.hasImage ? (
+          <img src={api.imageUrl(l.id)} alt="" className="h-full w-full object-cover object-top" loading="lazy" />
+        ) : (
+          l.icon && <LessonIcon name={l.icon} className="absolute inset-[3px] top-[5px]" />
+        )}
         <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: colorOf(subjectFolder(l.subject)) }} />
-        {l.hasImage && <img src={api.imageUrl(l.id)} alt="" className="h-full w-full object-cover object-top" loading="lazy" />}
       </div>
       <div className="min-w-0 flex-1">
         {editing ? (

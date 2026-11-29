@@ -722,6 +722,8 @@ export interface LessonRecord {
   error: string;
   /** Aulas de exemplo empacotadas com o sistema (não geradas por IA). */
   sample: boolean;
+  /** Ícone da capa na biblioteca (nome de LESSON_ICONS; "" = sem ícone). */
+  icon: string;
   /** Perfil de modelos usado nesta aula. */
   quality: Quality;
   /** Enunciado digitado (aulas criadas sem foto). */
@@ -733,6 +735,14 @@ export interface LessonRecord {
   /** Consumo acumulado da API nesta aula. */
   usage: UsageInfo;
 }
+
+/** Ícones desenhados para a capa das aulas na biblioteca. */
+export const LESSON_ICONS = [
+  "grandezas", "movimento-uniforme", "muv", "queda-livre", "vetores", "lancamento", "mcu", "newton", "plano-inclinado",
+  "polias", "centripeta", "trabalho", "energia", "mola", "colisao", "orbita", "equilibrio", "alavanca", "pressao", "empuxo",
+  "questoes", "parabola", "pendulo", "chama", "folha", "mapa", "engrenagem", "crase", "balao",
+] as const;
+export type LessonIcon = (typeof LESSON_ICONS)[number];
 
 export type LessonSummary = Omit<LessonRecord, "analysis" | "content" | "annotations"> & {
   stepCount: number;

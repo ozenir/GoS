@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LessonContent, allPads, validateLesson } from "@qi/shared";
+import { LESSON_ICONS, LessonContent, allPads, validateLesson } from "@qi/shared";
 import { checkLatex } from "../src/pedagogy/latex.ts";
 
 // seed.ts importa o armazenamento: usa uma pasta temporária, nunca as aulas reais.
@@ -42,6 +42,15 @@ test("Física · 1º ano EM: 20 aulas em ordem de currículo, cada uma seguida d
   for (const [antes, depois] of [["04-queda-livre", "vetores"], ["vetores", "05-lancamento-obliquo"], ["08-atrito-plano-inclinado", "polias"], ["10-conservacao-energia", "forca-elastica"], ["12-gravitacao-kepler", "equilibrio-ponto"], ["hidrostatica", "empuxo"]]) {
     assert.ok(pos(antes) >= 0 && pos(antes) < pos(depois), `${antes} antes de ${depois}`);
   }
+});
+
+test("cada aula modelo tem capa: ícone do tema; listas de questões com o caderno", () => {
+  for (const s of SAMPLES) {
+    assert.ok(s.icon && (LESSON_ICONS as readonly string[]).includes(s.icon), `${s.id} sem ícone válido`);
+    if (s.id.endsWith("-questoes")) assert.equal(s.icon, "questoes", s.id);
+  }
+  const temas = SAMPLES.filter((s) => s.id.startsWith("fisica-em1-") && !s.id.endsWith("-questoes")).map((s) => s.icon);
+  assert.equal(new Set(temas).size, temas.length, "cada aula de Física com um ícone diferente");
 });
 
 test("biblioteca lista as aulas do sistema na ordem de SAMPLES", async () => {

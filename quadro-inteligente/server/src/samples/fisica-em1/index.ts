@@ -5,7 +5,7 @@
  * cada aula vem a sua lista de questões resolvidas (pasta questoes/):
  * 1 aquecimento, 3 questões de ENEM e 2 de ITA, de provas aplicadas.
  */
-import type { LessonContentInput } from "@qi/shared";
+import type { LessonContentInput, LessonIcon } from "@qi/shared";
 import { F1_GRANDEZAS } from "./01-grandezas.ts";
 import { F1_MU } from "./02-movimento-uniforme.ts";
 import { F1_MUV } from "./03-muv.ts";
@@ -47,7 +47,7 @@ import { F1Q_MOMENTO_ALAVANCAS } from "./questoes/momento-alavancas.ts";
 import { F1Q_HIDROSTATICA } from "./questoes/hidrostatica.ts";
 import { F1Q_EMPUXO } from "./questoes/empuxo.ts";
 
-export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
+const AULAS: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
   { id: "fisica-em1-01-grandezas-unidades-questoes", content: F1Q_GRANDEZAS },
   { id: "fisica-em1-02-movimento-uniforme", content: F1_MU },
@@ -89,3 +89,33 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-empuxo", content: F1_EMPUXO },
   { id: "fisica-em1-empuxo-questoes", content: F1Q_EMPUXO },
 ];
+
+/** Ícone da capa de cada aula na biblioteca; as listas de questões usam o caderno com lápis. */
+const ICONES: Record<string, LessonIcon> = {
+  "fisica-em1-01-grandezas-unidades": "grandezas",
+  "fisica-em1-02-movimento-uniforme": "movimento-uniforme",
+  "fisica-em1-03-muv": "muv",
+  "fisica-em1-04-queda-livre": "queda-livre",
+  "fisica-em1-vetores": "vetores",
+  "fisica-em1-05-lancamento-obliquo": "lancamento",
+  "fisica-em1-06-movimento-circular": "mcu",
+  "fisica-em1-07-leis-de-newton": "newton",
+  "fisica-em1-08-atrito-plano-inclinado": "plano-inclinado",
+  "fisica-em1-polias": "polias",
+  "fisica-em1-forca-centripeta": "centripeta",
+  "fisica-em1-09-trabalho-energia-potencia": "trabalho",
+  "fisica-em1-10-conservacao-energia": "energia",
+  "fisica-em1-forca-elastica": "mola",
+  "fisica-em1-11-quantidade-de-movimento": "colisao",
+  "fisica-em1-12-gravitacao-kepler": "orbita",
+  "fisica-em1-equilibrio-ponto": "equilibrio",
+  "fisica-em1-momento-alavancas": "alavanca",
+  "fisica-em1-hidrostatica": "pressao",
+  "fisica-em1-empuxo": "empuxo",
+};
+
+export const FISICA_EM1: { id: string; icon: LessonIcon; content: LessonContentInput }[] = AULAS.map((a) => {
+  const icon = a.id.endsWith("-questoes") ? "questoes" : ICONES[a.id];
+  if (!icon) throw new Error(`Aula sem ícone: ${a.id}`);
+  return { ...a, icon };
+});

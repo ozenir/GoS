@@ -1,4 +1,4 @@
-import { LessonContent, validateLesson, type Depth, type Grade, type LessonContentInput } from "@qi/shared";
+import { LessonContent, validateLesson, type Depth, type Grade, type LessonContentInput, type LessonIcon } from "@qi/shared";
 import { config } from "../config.ts";
 import { lessons } from "../store.ts";
 import { checkLatex } from "../pedagogy/latex.ts";
@@ -9,16 +9,16 @@ import { SAMPLE_SIMULATORS } from "./simulators.ts";
 import { BIOLOGY_LESSON, ENGLISH_LESSON, GEOGRAPHY_LESSON, HISTORY_LESSON, MATH_LESSON, PORTUGUESE_LESSON } from "./disciplines.ts";
 
 /** Aulas modelo, uma por disciplina (ordem de exibição). */
-type Sample = { id: string; grade: Grade; depth?: Depth; content: LessonContentInput };
+type Sample = { id: string; grade: Grade; depth?: Depth; icon?: LessonIcon; content: LessonContentInput };
 const BASE: Sample[] = [
-  { id: "modelo-matematica-funcao-quadratica", grade: "em1", content: MATH_LESSON },
-  { id: "exemplo-pendulo-simples", grade: "em2", content: PENDULUM_LESSON },
-  { id: "exemplo-combustao-metano", grade: "em1", content: COMBUSTION_LESSON },
-  { id: "modelo-biologia-fotossintese", grade: "fund2", content: BIOLOGY_LESSON },
-  { id: "modelo-geografia-escala", grade: "fund2", content: GEOGRAPHY_LESSON },
-  { id: "modelo-historia-revolucao-industrial", grade: "fund2", content: HISTORY_LESSON },
-  { id: "modelo-portugues-crase", grade: "fund2", content: PORTUGUESE_LESSON },
-  { id: "modelo-ingles-present-perfect", grade: "fund2", content: ENGLISH_LESSON },
+  { id: "modelo-matematica-funcao-quadratica", grade: "em1", icon: "parabola", content: MATH_LESSON },
+  { id: "exemplo-pendulo-simples", grade: "em2", icon: "pendulo", content: PENDULUM_LESSON },
+  { id: "exemplo-combustao-metano", grade: "em1", icon: "chama", content: COMBUSTION_LESSON },
+  { id: "modelo-biologia-fotossintese", grade: "fund2", icon: "folha", content: BIOLOGY_LESSON },
+  { id: "modelo-geografia-escala", grade: "fund2", icon: "mapa", content: GEOGRAPHY_LESSON },
+  { id: "modelo-historia-revolucao-industrial", grade: "fund2", icon: "engrenagem", content: HISTORY_LESSON },
+  { id: "modelo-portugues-crase", grade: "fund2", icon: "crase", content: PORTUGUESE_LESSON },
+  { id: "modelo-ingles-present-perfect", grade: "fund2", icon: "balao", content: ENGLISH_LESSON },
   // Física · 1º ano do Ensino Médio (aulas completas do sistema)
   ...FISICA_EM1.map((l) => ({ ...l, grade: "em1" as const, depth: "basic" as const })),
 ];
@@ -36,6 +36,6 @@ export function seedSamples() {
     if (!lessons.get(s.id)) {
       lessons.create({ id: s.id, subject: content.plan.subject, level: content.plan.level, grade: s.grade, depth: s.depth ?? "intermediate", teacherNotes: "", hasImage: false, sample: true, quality: config.ai.defaultQuality });
     }
-    lessons.update(s.id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject, level: content.plan.level, grade: s.grade });
+    lessons.update(s.id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject, level: content.plan.level, grade: s.grade, icon: s.icon ?? "" });
   }
 }

@@ -58,6 +58,7 @@ function normalize(raw: Partial<LessonRecord> & { id: string }): LessonRecord {
     content: content?.success ? content.data : (raw.content ?? null),
     error: raw.error ?? "",
     sample: raw.sample ?? false,
+    icon: raw.icon ?? "",
     quality: raw.quality ?? config.ai.defaultQuality,
     sourceText: raw.sourceText ?? "",
     imageHash: raw.imageHash ?? "",
@@ -96,7 +97,7 @@ function newId() {
 }
 
 export type LessonPatch = Partial<
-  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage">
+  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage" | "icon">
 >;
 
 export const lessons = {

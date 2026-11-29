@@ -57,7 +57,7 @@ A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnolog
 | 19 | Hidrostática: pressão, Stevin e Pascal | EM13CNT101, EM13CNT301 | peso da coluna $\rho A h g$; a prensa multiplica força, não energia |
 | 20 | Empuxo e princípio de Arquimedes | EM13CNT101, EM13CNT301 | empuxo pela diferença de pressões; vale para qualquer forma |
 
-As aulas aparecem na biblioteca nessa ordem (definida em `server/src/samples/fisica-em1/index.ts`), cada uma seguida da sua lista de questões.
+As aulas aparecem na biblioteca nessa ordem (definida em `server/src/samples/fisica-em1/index.ts`), cada uma seguida da sua lista de questões. Na biblioteca, cada aula tem uma capa desenhada com o símbolo do tema (régua, bolinhas igualmente espaçadas do MU, parábola do lançamento, polia, mola, gangorra, tanque com pressão...), e as listas de questões têm um caderno com lápis. Os desenhos ficam em `web/src/components/LessonIcon.tsx`; o ícone de cada aula modelo é definido em `server/src/samples/seed.ts` e `fisica-em1/index.ts`.
 
 ### Questões resolvidas (ENEM e ITA)
 
