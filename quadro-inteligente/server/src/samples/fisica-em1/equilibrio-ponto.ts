@@ -18,7 +18,7 @@ export const F1_EQUILIBRIO_PONTO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Aplicar a condição de equilíbrio $\\sum \\vec F = \\vec 0$ a um ponto, decompondo as forças em eixos, e explicar por que trações crescem muito quando os fios ficam quase horizontais (BNCC EM13CNT204).",
-    prerequisites: ["Aula 7: leis de Newton", "Aula de vetores: decomposição", "Seno e cosseno"],
+    prerequisites: ["Aula 8: leis de Newton", "Aula de vetores: decomposição", "Seno e cosseno"],
     finalAnswer: "(a) $T_1 = 100\\,\\text{N}$ e $T_2 \\approx 173\\,\\text{N}$; (b) $200\\,\\text{N}$ em cada cabo; (c) $T = P/(2\\sin\\theta)$ cresce sem limite quando $\\theta \\to 0$.",
     estimatedMinutes: 30,
     commonMistakes: [

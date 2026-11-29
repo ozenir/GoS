@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 11: impulso, quantidade de movimento e colisões.
+ * Física · 1º ano EM — Questões da Aula 15: impulso, quantidade de movimento e colisões.
  * ENEM 2024 (Q91), ENEM 2022 (Q105), ENEM 2019 (Q111), ENEM 2026 (Q111), ITA 2022 (Q2) e ITA 2018 (Q11).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_MOMENTO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Usar o teorema do impulso ($F\\,\\Delta t = \\Delta Q$), a conservação da quantidade de movimento e o coeficiente de restituição para analisar colisões (BNCC EM13CNT101).",
-    prerequisites: ["Aula 11: impulso e quantidade de movimento", "Aula 10: energia", "Aula 4: queda livre"],
+    prerequisites: ["Aula 15: impulso e quantidade de movimento", "Aula 13: energia", "Aula 4: queda livre"],
     finalAnswer: "1-B; 2-A; 3-A (2 tijolos); 4-E (16 MeV); 5-D (11); 6-E (7/5).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_MOMENTO: LessonContentInput = {
       ["ita", "ITA 2022", "colisão no ar com restituição"],
       ["ita", "ITA 2018", "colisão elástica entre massas em órbita"],
     ], [
-      "Hoje, as questões da Aula 11. O ENEM adora segurança no trânsito: cinto, airbag, zona de deformação. E todas se explicam com o impulso: $F\\,\\Delta t = \\Delta Q$.",
+      "Hoje, as questões da Aula 15. O ENEM adora segurança no trânsito: cinto, airbag, zona de deformação. E todas se explicam com o impulso: $F\\,\\Delta t = \\Delta Q$.",
       "Depois vêm as colisões: a quantidade de movimento do sistema se conserva; a energia, só nas elásticas.",
       "Em toda colisão, escolha um sentido positivo e escreva as velocidades com sinal. Metade dos erros vem daí.",
     ]),

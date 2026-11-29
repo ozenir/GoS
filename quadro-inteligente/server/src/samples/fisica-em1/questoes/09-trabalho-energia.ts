@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 9: trabalho, energia cinética e potência.
+ * Física · 1º ano EM — Questões da Aula 12: trabalho, energia cinética e potência.
  * ENEM 2015 (Q64 e Q49), ENEM 2016 (Q47), ENEM 2026 (Q119), ITA 2021 (Q2) e ITA 2026 (Q15).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_TRABALHO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Usar $W = \\Delta E_c$, $P = E/\\Delta t$ e o rendimento $\\eta = P_{\\text{útil}}/P_{\\text{total}}$ em situações reais, e calcular a energia dissipada por forças de módulo constante (BNCC EM13CNT101 e EM13CNT106).",
-    prerequisites: ["Aula 9: trabalho, energia cinética e potência", "Aula 3: MUV"],
+    prerequisites: ["Aula 12: trabalho, energia cinética e potência", "Aula 3: MUV"],
     finalAnswer: "1-B ($6{,}5 \\times 10^{3}\\,\\text{J}$); 2-D (33 s); 3-C (116,96 MW); 4-D (3,0%); 5-D ($5{,}3 \\times 10^{2}\\,\\text{N}$); 6-D (37,5 m; 355 J).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_TRABALHO: LessonContentInput = {
       ["ita", "ITA 2021", "o esforço da locomotiva"],
       ["ita", "ITA 2026", "lançamento com ar e plataforma com mola"],
     ], [
-      "Hoje, as questões da Aula 9. Energia é a moeda da física: trabalho é a energia transferida por uma força, e potência é a rapidez dessa transferência.",
+      "Hoje, as questões da Aula 12. Energia é a moeda da física: trabalho é a energia transferida por uma força, e potência é a rapidez dessa transferência.",
       "O ENEM gosta de potência e rendimento em situações reais — atletas, carros, usinas, eletrodomésticos. O ITA, de forças dissipativas.",
       "Três fórmulas resolvem a lista: $W = \\Delta E_c$, $P = E/\\Delta t$ e $\\eta = P_{\\text{útil}}/P_{\\text{total}}$.",
     ]),

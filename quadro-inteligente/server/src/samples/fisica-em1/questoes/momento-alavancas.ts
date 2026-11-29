@@ -100,7 +100,7 @@ export const F1Q_MOMENTO_ALAVANCAS: LessonContentInput = {
         { kind: "rect", from: [0, 0], to: [8, 0.35], ink: "ink", fill: "none", dashed: false, label: "" },
         ...[1, 2, 3, 4, 5, 6, 7].map((x) => sg([x, 0], [x, 0.35], "gray", "none", "", false, "thin")),
         poly([[3, 0], [2.6, -0.7], [3.4, -0.7]], "ink", "none", "apoio"),
-        sg([0.2, 0], [0.2, -1.1], "ink"), { kind: "body", shape: "block", at: [0.2, -1.5], size: 0.8, ink: "data", label: "5 kg" },
+        sg([0.2, 0], [0.2, -1.1], "ink"), { kind: "rect", from: [-0.25, -2.1], to: [0.65, -1.1], ink: "data", fill: "none", dashed: false, label: "5 kg" },
         pt([4, 0.18], "variable", "CM"), vc([4, 0.18], [4, -1.2], "variable", "$P_b$"),
         sg([0.2, 1.0], [3, 1.0], "gray", "both", "3 partes", false, "thin"), sg([3, 1.0], [4, 1.0], "gray", "both", "1", false, "thin"),
       ], "md", "o peso da barra age no meio dela, a 1 parte do apoio"),
@@ -233,9 +233,9 @@ export const F1Q_MOMENTO_ALAVANCAS: LessonContentInput = {
       figura: DIAG("q6-fig", [-3.4, 3.4], [-1, 1.4], [
         sg([-3, 0], [3, 0], "ink", "none", "", false, "bold"),
         poly([[0, 0], [-0.3, -0.6], [0.3, -0.6]], "ink"),
-        { kind: "body", shape: "ball", at: [-2.4, 0.35], size: 0.7, ink: "data", label: "$A$" },
-        { kind: "body", shape: "ball", at: [1.6, 0.45], size: 0.9, ink: "variable", label: "$B$" },
-        vc([-2.0, 0.9], [-1.3, 0.9], "data", "$v_A$"), vc([1.1, 1.1], [0.5, 1.1], "variable", "$v_B$"),
+        { kind: "body", shape: "ball", at: [-2.4, 0.2], size: 0.35, ink: "data", label: "$A$" },
+        { kind: "body", shape: "ball", at: [1.6, 0.27], size: 0.5, ink: "variable", label: "$B$" },
+        vc([-2.2, 0.8], [-1.4, 0.8], "data", "$v_A$"), vc([1.3, 0.9], [0.5, 0.9], "variable", "$v_B$"),
       ], "sm", "os discos rolam em direção ao apoio"),
       leitura: [
         "ITA 2018. \"O tempo todo\" é a expressão-chave: o equilíbrio vale para qualquer instante $t$, não só para o início.",

@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 9: trabalho, energia cinética e potência.
+ * Física · 1º ano EM — Aula 12: trabalho, energia cinética e potência.
  * Trabalho de uma força, teorema trabalho–energia cinética (demonstrado
  * a partir da 2ª lei e de Torricelli), potência média e P = F·v.
  * BNCC: EM13CNT101 (transformações e conservação de energia) e EM13CNT106 (uso de energia).

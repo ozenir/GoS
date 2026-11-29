@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 10: energia potencial e conservação da energia mecânica.
+ * Física · 1º ano EM — Questões da Aula 13: energia potencial e conservação da energia mecânica.
  * ENEM 2012 (Q50), ENEM 2018 (Q131), ENEM 2022 (Q112), ENEM 2015 (Q70), ITA 2022 (Q4) e ITA 2025 (Q14).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_ENERGIA: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Aplicar a conservação da energia mecânica com energias potenciais gravitacional e elástica e combiná-la com a dinâmica do movimento circular (BNCC EM13CNT101).",
-    prerequisites: ["Aula 10: conservação da energia mecânica", "Aula 6: movimento circular", "Aula 7: leis de Newton"],
+    prerequisites: ["Aula 13: conservação da energia mecânica", "Aula 7: movimento circular", "Aula 8: leis de Newton"],
     finalAnswer: "1-E; 2-B; 3-D (450 N); 4-B (1/2); 5-A ($mg(1 + 2H/R)$); 6-A ($\\tfrac12\\sqrt{2a_0\\ell + 4gR}$).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_ENERGIA: LessonContentInput = {
       ["ita", "ITA 2022", "a normal no fim do escorregador"],
       ["ita", "ITA 2025", "trilho, looping e colisão"],
     ], [
-      "Hoje, as questões da Aula 10. Sem atrito, a energia mecânica só muda de forma: cinética, potencial gravitacional, potencial elástica.",
+      "Hoje, as questões da Aula 13. Sem atrito, a energia mecânica só muda de forma: cinética, potencial gravitacional, potencial elástica.",
       "O ENEM explora as conversões e as proporções; o ITA junta a energia com a força centrípeta, que diz quanto a pista ou a corda precisa puxar.",
       "Receita: energia para achar a velocidade; Newton com a centrípeta para achar a força.",
     ]),
@@ -178,7 +178,7 @@ export const F1Q_ENERGIA: LessonContentInput = {
         DER("q4-d", [
           ["F = k\\,x \\Rightarrow x = \\dfrac{F}{k}", "none", "mesma força"],
           ["E_{el} = \\dfrac{k x^2}{2} = \\dfrac{F^2}{2k} \\propto \\dfrac{1}{k}", "implies", "a mole guarda mais energia", "intermediate"],
-          ["v^2 \\propto E_{el} \\propto \\dfrac1k;\\quad D = \\dfrac{v^2 \\sin 2\\theta}{g} \\propto v^2", "implies", "Aula 5"],
+          ["v^2 \\propto E_{el} \\propto \\dfrac1k;\\quad D = \\dfrac{v^2 \\sin 2\\theta}{g} \\propto v^2", "implies", "Aula 6"],
           ["\\dfrac{D_d}{D_m} = \\dfrac{k_m}{k_d} = \\dfrac12", "therefore", "", "intermediate"],
         ]),
       ],
@@ -246,7 +246,7 @@ export const F1Q_ENERGIA: LessonContentInput = {
           ["\\text{AB (MUV): } v_B^2 = 2a_0\\ell", "none", "Torricelli"],
           ["\\text{BC (energia): } \\dfrac{v_B^2}{2} + g\\,2R = \\dfrac{v_C^2}{2} \\Rightarrow v_C^2 = 2a_0\\ell + 4gR", "none", "desce $2R$", "intermediate"],
           ["\\text{CD (MU): } v_D = v_C", "none", ""],
-          ["\\text{D: } m v_D = 2m\\,u \\Rightarrow u = \\dfrac{v_D}{2} = \\dfrac12\\sqrt{2a_0\\ell + 4gR}", "therefore", "quantidade de movimento (Aula 11)", "intermediate"],
+          ["\\text{D: } m v_D = 2m\\,u \\Rightarrow u = \\dfrac{v_D}{2} = \\dfrac12\\sqrt{2a_0\\ell + 4gR}", "therefore", "quantidade de movimento (Aula 15)", "intermediate"],
         ]),
       ],
       fala: [

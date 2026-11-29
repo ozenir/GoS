@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 8: força normal, atrito e plano inclinado.
+ * Física · 1º ano EM — Aula 9: força normal, atrito e plano inclinado.
  * Decomposição do peso, 2ª lei por eixos, coeficiente de atrito e
  * verificação por casos-limite.
  * BNCC: EM13CNT204 (previsão de movimentos) e EM13CNT301 (modelos).

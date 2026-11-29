@@ -18,7 +18,7 @@ export const F1_POLIAS: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Aplicar a 2ª lei de Newton a blocos ligados por fios e polias ideais e explicar por que polias móveis reduzem a força sem economizar trabalho (BNCC EM13CNT204 e EM13CNT101).",
-    prerequisites: ["Aula 7: leis de Newton", "Aula 9: trabalho"],
+    prerequisites: ["Aula 8: leis de Newton", "Aula 12: trabalho"],
     finalAnswer: "(a) $a = 2{,}5\\,\\text{m/s}^2$; (b) $T = 15\\,\\text{N}$; (c) $F = 200\\,\\text{N}$ e $6{,}0\\,\\text{m}$ de corda (trabalho $1\\,200\\,\\text{J} = mgh$).",
     estimatedMinutes: 30,
     commonMistakes: [
@@ -83,7 +83,7 @@ export const F1_POLIAS: LessonContentInput = {
         ["B: \\; P_B - T = m_B\\,a", "none", "B desce: o peso vence"],
       ]),
     ], [
-      ["O método é o da Aula 7: separar os corpos. Em A agem o peso e a normal, que se anulam, e a tração, para a direita. Em B, o peso para baixo e a tração para cima.", ["s2-row"]],
+      ["O método é o da Aula 8: separar os corpos. Em A agem o peso e a normal, que se anulam, e a tração, para a direita. Em B, o peso para baixo e a tração para cima.", ["s2-row"]],
       ["Escrevo a segunda lei para cada um, no sentido do movimento. Em A, só a tração acelera. Em B, o peso menos a tração. Duas equações, duas incógnitas: $a$ e $T$.", ["s2-d"]],
     ], {
       pads: [

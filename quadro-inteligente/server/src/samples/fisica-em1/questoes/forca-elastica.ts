@@ -18,7 +18,7 @@ export const F1Q_ELASTICA: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Aplicar a lei de Hooke e a energia potencial elástica em situações de prova, inclusive associações de molas e referenciais acelerados (BNCC EM13CNT101 e EM13CNT204).",
-    prerequisites: ["Aula de força elástica e energia potencial elástica", "Aula 10: conservação da energia"],
+    prerequisites: ["Aula de força elástica e energia potencial elástica", "Aula 13: conservação da energia"],
     finalAnswer: "1-E; 2-B; 3-A ($C_2 = 972\\,C_1$); 4-B (1/2); 5-C; 6-C.",
     estimatedMinutes: 45,
     commonMistakes: [

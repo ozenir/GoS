@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 7: as três leis de Newton.
+ * Física · 1º ano EM — Aula 8: as três leis de Newton.
  * Inércia, princípio fundamental da dinâmica, ação e reação,
  * diagramas de corpo livre e sistemas de blocos em contato.
  * BNCC: EM13CNT204 e EM13CNT101 (interações e previsão de movimentos).

@@ -17,7 +17,7 @@ export const F1Q_POLIAS: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Resolver problemas de polias, engrenagens e corpos ligados, contando ramos de corda, usando a 2ª lei em sistemas acelerados e a 3ª lei entre corpos (BNCC EM13CNT204).",
-    prerequisites: ["Aula de polias e blocos ligados", "Aula 7: leis de Newton", "Aula 3: MUV"],
+    prerequisites: ["Aula de polias e blocos ligados", "Aula 8: leis de Newton", "Aula 3: MUV"],
     finalAnswer: "1-D (2); 2-B (6 polias); 3-B (2 rpm); 4-A; 5: $t = \\sqrt{2nH/((n-1)g)}$ (B no original); 6-E.",
     estimatedMinutes: 45,
     commonMistakes: [

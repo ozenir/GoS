@@ -44,6 +44,8 @@ import { F1Q_CENTRIPETA } from "./questoes/forca-centripeta.ts";
 import { F1Q_ELASTICA } from "./questoes/forca-elastica.ts";
 import { F1Q_EQUILIBRIO_PONTO } from "./questoes/equilibrio-ponto.ts";
 import { F1Q_MOMENTO_ALAVANCAS } from "./questoes/momento-alavancas.ts";
+import { F1Q_HIDROSTATICA } from "./questoes/hidrostatica.ts";
+import { F1Q_EMPUXO } from "./questoes/empuxo.ts";
 
 export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
@@ -83,5 +85,7 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-momento-alavancas", content: F1_MOMENTO_ALAVANCAS },
   { id: "fisica-em1-momento-alavancas-questoes", content: F1Q_MOMENTO_ALAVANCAS },
   { id: "fisica-em1-hidrostatica", content: F1_HIDROSTATICA },
+  { id: "fisica-em1-hidrostatica-questoes", content: F1Q_HIDROSTATICA },
   { id: "fisica-em1-empuxo", content: F1_EMPUXO },
+  { id: "fisica-em1-empuxo-questoes", content: F1Q_EMPUXO },
 ];

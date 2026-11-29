@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 6: movimento circular uniforme.
+ * Física · 1º ano EM — Questões da Aula 7: movimento circular uniforme.
  * ENEM 2019 (Q109), ENEM 2016 (Q66), ENEM 2018 (Q122), ENEM 2009 (Q17), ITA 2027 (Q16) e ITA 2024 (Q4).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_MCU: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Usar $v = \\omega R$, as regras de transmissão (mesmo eixo: mesmo $\\omega$; correia ou dentes: mesmo $v$) e $a_c = v^2/R = \\omega^2 R$ em questões de prova (BNCC EM13CNT204).",
-    prerequisites: ["Aula 6: movimento circular uniforme", "Aula 2: velocidade média"],
+    prerequisites: ["Aula 7: movimento circular uniforme", "Aula 2: velocidade média"],
     finalAnswer: "1-B; 2-B (2 rpm); 3-A; 4-E (≈ 6 400 m); 5-B (I e III); 6-B (0,98).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_MCU: LessonContentInput = {
       ["ita", "ITA 2027", "o bloco e o pêndulo na plataforma"],
       ["ita", "ITA 2024", "por que lançar foguetes no equador"],
     ], [
-      "Hoje, as questões da Aula 6. O movimento circular aparece em engrenagens, rodas, curvas e no próprio planeta girando.",
+      "Hoje, as questões da Aula 7. O movimento circular aparece em engrenagens, rodas, curvas e no próprio planeta girando.",
       "Duas regras resolvem quase tudo: no mesmo eixo, a mesma velocidade angular; em contato, a mesma velocidade na borda. E a aceleração centrípeta, $v^2/R$.",
       "As duas questões do ITA mostram que a Terra girando e uma plataforma girando são o mesmo problema.",
     ]),

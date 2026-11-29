@@ -228,7 +228,7 @@ export const F1Q_MUV: LessonContentInput = {
         "9 metros: alternativa C. A alternativa E, 18 m, é de quem dobra a aceleração.",
         "Macete: em qualquer coisa que pende ou escoa dentro de um veículo acelerado, $\\operatorname{tg}\\theta = a/g$.",
       ],
-      notas: "Adaptada: no original a geometria das hastes e dos líquidos está numa figura; a resolução oficial usa $\\operatorname{tg}\\theta = (80 - 76)/20 = 0{,}2$ e o gabarito é C (9,0 m). A justificativa de tg θ = a/g usa a 2ª lei de Newton (Aula 7).",
+      notas: "Adaptada: no original a geometria das hastes e dos líquidos está numa figura; a resolução oficial usa $\\operatorname{tg}\\theta = (80 - 76)/20 = 0{,}2$ e o gabarito é C (9,0 m). A justificativa de tg θ = a/g usa a 2ª lei de Newton (Aula 8).",
       pads: [
         pad("q5-r1", "Por que tg θ = a/g?", "Resultado usado sem demonstração; antecipa a 2ª lei de Newton.", {
           anchor: "q5-d",
@@ -269,7 +269,7 @@ export const F1Q_MUV: LessonContentInput = {
           ["D = 2h_0(1 + r + r^2 + \\dots) = \\dfrac{2h_0}{1 - r} = \\dfrac{h_0 (P + F)}{F}", "implies", "série geométrica"],
           ["D = \\dfrac{P\\,V_0^2}{2g\\,F}", "therefore", "", "intermediate"],
         ]),
-        T("q6-atalho", "Atalho de energia (Aula 9): no fim a esfera está parada no solo; toda a energia cinética inicial foi gasta pela força $F$ ao longo de $D$: $F\\,D = \\dfrac{1}{2}\\dfrac{P}{g}V_0^2 \\Rightarrow D = \\dfrac{PV_0^2}{2gF}$.", "note", "intermediate"),
+        T("q6-atalho", "Atalho de energia (Aula 12): no fim a esfera está parada no solo; toda a energia cinética inicial foi gasta pela força $F$ ao longo de $D$: $F\\,D = \\dfrac{1}{2}\\dfrac{P}{g}V_0^2 \\Rightarrow D = \\dfrac{PV_0^2}{2gF}$.", "note", "intermediate"),
       ],
       fala: [
         ["Pelo MUV: a aceleração de subida é maior que $g$ e a de descida, menor. Torricelli na subida dá a altura $h_0$; na descida, a velocidade de volta ao chão. Com choque elástico, a esfera sobe de novo com essa velocidade, e cada altura é a anterior vezes a razão $r = (P - F)/(P + F)$. Cada altura é percorrida duas vezes; somando a série geométrica, a distância total dá $PV_0^2/(2gF)$.", ["q6-d"]],
@@ -293,7 +293,7 @@ export const F1Q_MUV: LessonContentInput = {
       "força dissipativa constante: distância total = energia ÷ força",
     ], [
       "Reunindo: o MUV de prova é quase sempre em etapas e quase sempre resolvido por Torricelli.",
-      "Guarde também as formas dos gráficos, o acelerômetro de líquido e o atalho de energia — que vamos estudar de verdade na Aula 9.",
+      "Guarde também as formas dos gráficos, o acelerômetro de líquido e o atalho de energia — que vamos estudar de verdade na Aula 12.",
     ]),
   ],
   simulator: {

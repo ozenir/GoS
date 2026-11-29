@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 11: impulso, quantidade de movimento e colisões.
+ * Física · 1º ano EM — Aula 15: impulso, quantidade de movimento e colisões.
  * Teorema do impulso (a partir da 2ª lei), conservação da quantidade de
  * movimento (a partir da 3ª lei) e energia nas colisões.
  * BNCC: EM13CNT101 (conservação da quantidade de movimento e da energia).

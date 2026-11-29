@@ -18,7 +18,7 @@ export const F1_EMPUXO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Explicar a origem do empuxo pela diferença de pressão, aplicar $E = \\rho_L V_{sub} g$, prever se um corpo afunda ou flutua comparando densidades e calcular fração submersa e peso aparente (BNCC EM13CNT101).",
-    prerequisites: ["Aula de hidrostática: pressão e Stevin", "Aula 7: leis de Newton", "Densidade"],
+    prerequisites: ["Aula de hidrostática: pressão e Stevin", "Aula 8: leis de Newton", "Densidade"],
     finalAnswer: "(a) $P = 12\\,\\text{N}$, $E_{\\max} = 20\\,\\text{N}$; (b) flutua, com $60\\%$ do volume submerso; (c) $50\\,\\text{N}$ no ar e $30\\,\\text{N}$ na água.",
     estimatedMinutes: 30,
     commonMistakes: [

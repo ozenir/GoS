@@ -18,7 +18,7 @@ export const F1_MOMENTO_ALAVANCAS: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Calcular o momento de uma força, aplicar as duas condições de equilíbrio do corpo extenso ($\\sum \\vec F = \\vec 0$ e $\\sum M = 0$) e reconhecer o funcionamento das alavancas (BNCC EM13CNT204).",
-    prerequisites: ["Aula de equilíbrio do ponto material", "Aula 7: leis de Newton"],
+    prerequisites: ["Aula de equilíbrio do ponto material", "Aula 8: leis de Newton"],
     finalAnswer: "(a) $1{,}2\\,\\text{m}$; (b) $700\\,\\text{N}$; (c) $100\\,\\text{N}$.",
     estimatedMinutes: 30,
     commonMistakes: [

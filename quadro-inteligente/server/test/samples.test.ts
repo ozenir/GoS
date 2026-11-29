@@ -28,16 +28,28 @@ for (const s of SAMPLES) {
   });
 }
 
-test("Física · 1º ano EM: 12 aulas, cada uma seguida da sua lista de questões, na pasta correta", () => {
+test("Física · 1º ano EM: 20 aulas em ordem de currículo, cada uma seguida da sua lista de questões", () => {
   const f = SAMPLES.filter((s) => s.id.startsWith("fisica-em1-"));
-  assert.equal(f.length, 24);
+  assert.equal(f.length, 40);
   for (const s of f) {
     assert.equal(s.grade, "em1");
     assert.equal(LessonContent.parse(s.content).plan.subject, "Física");
   }
-  // A biblioteca ordena as aulas do sistema pelo id: cada lista vem logo depois da sua aula.
-  const ids = f.map((s) => s.id).sort((a, b) => a.localeCompare(b));
+  // A ordem da biblioteca é a ordem de SAMPLES: cada lista vem logo depois da sua aula.
+  const ids = f.map((s) => s.id);
   for (let i = 0; i < ids.length; i += 2) assert.equal(ids[i + 1], `${ids[i]}-questoes`);
+  const pos = (id: string) => ids.indexOf(`fisica-em1-${id}`);
+  for (const [antes, depois] of [["04-queda-livre", "vetores"], ["vetores", "05-lancamento-obliquo"], ["08-atrito-plano-inclinado", "polias"], ["10-conservacao-energia", "forca-elastica"], ["12-gravitacao-kepler", "equilibrio-ponto"], ["hidrostatica", "empuxo"]]) {
+    assert.ok(pos(antes) >= 0 && pos(antes) < pos(depois), `${antes} antes de ${depois}`);
+  }
+});
+
+test("biblioteca lista as aulas do sistema na ordem de SAMPLES", async () => {
+  const { seedSamples } = await import("../src/samples/seed.ts");
+  const { lessons } = await import("../src/store.ts");
+  seedSamples();
+  const listed = lessons.list().filter((l) => l.sample).map((l) => l.id);
+  assert.deepEqual(listed, SAMPLES.map((s) => s.id));
 });
 
 test("listas de questões: 6 questões (1 aquecimento, 3 ENEM, 2 ITA), cada uma com enunciado, resolução e macete", () => {

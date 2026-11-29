@@ -18,7 +18,7 @@ export const F1_HIDROSTATICA: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Calcular pressões, aplicar o teorema de Stevin ($p = p_0 + \\rho g h$) e o princípio de Pascal à prensa hidráulica, reconhecendo que ela multiplica força mas não energia (BNCC EM13CNT101).",
-    prerequisites: ["Aula 7: leis de Newton", "Aula 9: trabalho", "Notação científica"],
+    prerequisites: ["Aula 8: leis de Newton", "Aula 12: trabalho", "Notação científica"],
     finalAnswer: "(a) $2{,}0 \\times 10^{4}\\,\\text{Pa}$; (b) $3{,}0 \\times 10^{5}\\,\\text{Pa} = 3\\,\\text{atm}$; (c) $300\\,\\text{N}$.",
     estimatedMinutes: 30,
     commonMistakes: [

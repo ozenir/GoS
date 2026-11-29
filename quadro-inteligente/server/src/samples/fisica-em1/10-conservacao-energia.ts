@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 10: energia potencial gravitacional e
+ * Física · 1º ano EM — Aula 13: energia potencial gravitacional e
  * conservação da energia mecânica; energia dissipada pelo atrito.
  * BNCC: EM13CNT101 (transformações e conservação de energia).
  */

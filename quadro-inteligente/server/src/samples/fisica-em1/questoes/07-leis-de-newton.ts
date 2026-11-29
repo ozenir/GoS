@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 7: leis de Newton.
+ * Física · 1º ano EM — Questões da Aula 8: leis de Newton.
  * ENEM 2014 (Q67), ENEM 2019 (Q106), ENEM 2023 (Q109), ENEM 2016 (Q82), ITA 2027 (Q18) e ITA 2018 (Q16).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_NEWTON: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Isolar corpos, desenhar as forças e aplicar $\\vec F_R = m\\vec a$ em equilíbrio, em polias, em molas e no movimento circular (BNCC EM13CNT204).",
-    prerequisites: ["Aula 7: leis de Newton", "Aula 6: movimento circular", "Decomposição de vetores"],
+    prerequisites: ["Aula 8: leis de Newton", "Aula 7: movimento circular", "Decomposição de vetores"],
     finalAnswer: "1-A; 2-D ($2{,}4 \\times 10^{3}\\,\\text{N}$); 3-D (2); 4-B (6 polias móveis); 5-A ($\\Omega > \\sqrt{g/R}$); 6-A (2).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_NEWTON: LessonContentInput = {
       ["ita", "ITA 2027", "a miçanga no aro que gira"],
       ["ita", "ITA 2018", "massas entre três molas"],
     ], [
-      "Hoje, as questões da Aula 7. As três leis aparecem de formas diferentes: a inércia em Galileu, o equilíbrio no slackline e nas polias, a segunda lei no aro que gira.",
+      "Hoje, as questões da Aula 8. As três leis aparecem de formas diferentes: a inércia em Galileu, o equilíbrio no slackline e nas polias, a segunda lei no aro que gira.",
       "O método é sempre o mesmo, do ENEM ao ITA: isole o corpo, desenhe todas as forças, escolha eixos e escreva $F_R = ma$ em cada um.",
       "Se o corpo está em equilíbrio ou com velocidade constante, a resultante é zero. Se gira, a resultante aponta para o centro.",
     ]),
@@ -103,7 +103,7 @@ export const F1Q_NEWTON: LessonContentInput = {
         "Qual a força que a fita exerce em cada uma das árvores por causa da presença da atleta?",
       ],
       alternativas: ["$4{,}0 \\times 10^{2}\\,\\text{N}$", "$4{,}1 \\times 10^{2}\\,\\text{N}$", "$8{,}0 \\times 10^{2}\\,\\text{N}$", "$2{,}4 \\times 10^{3}\\,\\text{N}$", "$4{,}7 \\times 10^{3}\\,\\text{N}$"],
-      figura: DIAG("q2-fig", [-5.4, 5.4], [-1.6, 1.4], [
+      figura: DIAG("q2-fig", [-5.4, 5.4], [-2.0, 1.4], [
         sg([-5, 0.8], [0, 0], "ink"), sg([0, 0], [5, 0.8], "ink"),
         pt([0, 0], "ink", ""),
         vc([0, 0], [-2.4, 0.38], "data", "$T$"), vc([0, 0], [2.4, 0.38], "data", "$T$"),

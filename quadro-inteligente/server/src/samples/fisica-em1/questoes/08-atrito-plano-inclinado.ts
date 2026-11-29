@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 8: atrito e plano inclinado.
+ * Física · 1º ano EM — Questões da Aula 9: atrito e plano inclinado.
  * ENEM 2013 (Q76), ENEM 2023 (Q114), ENEM 2025 (Q108), ENEM 2012 (Q78), ITA 2017 (Q3 e Q5).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_ATRITO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Determinar o sentido do atrito pela tendência de deslizamento, distinguir atrito estático (até $\\mu_e N$) e cinético ($\\mu_c N$, constante) e aplicá-los com a 2ª lei (BNCC EM13CNT204).",
-    prerequisites: ["Aula 8: plano inclinado com atrito", "Aula 7: leis de Newton", "Aula 3: MUV"],
+    prerequisites: ["Aula 9: plano inclinado com atrito", "Aula 8: leis de Newton", "Aula 3: MUV"],
     finalAnswer: "1-C; 2-A (aceleração: $T_1 = 0$, $T_2 = 200\\,\\text{N}$; frenagem: $T_1 = 600\\,\\text{N}$, $T_2 = 0$); 3-C; 4-A; 5-D; 6-B.",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_ATRITO: LessonContentInput = {
       ["ita", "ITA 2017", "o bloco que escorrega no vagão"],
       ["ita", "ITA 2017", "atrito nas rodas de um carro"],
     ], [
-      "Hoje, as questões da Aula 8. O atrito confunde porque às vezes freia e às vezes empurra, e porque o estático muda de valor conforme a necessidade.",
+      "Hoje, as questões da Aula 9. O atrito confunde porque às vezes freia e às vezes empurra, e porque o estático muda de valor conforme a necessidade.",
       "Duas perguntas resolvem cada questão: para que lado a superfície tende a escorregar? E está escorregando ou não?",
       "Se escorrega, atrito cinético, constante, $\\mu_c N$. Se não escorrega, atrito estático: o necessário, até $\\mu_e N$.",
     ]),
@@ -275,12 +275,12 @@ export const F1Q_ATRITO: LessonContentInput = {
       ],
       notas: "O atrito nas rodas livres é pequeno (só o necessário para aumentar a rotação delas); o resultado do conjunto é para a frente.",
       pads: [
-        pad("q6-r1", "Por que o atrito na roda livre aponta para trás?", "A justificativa usa rotação, que vai além da Aula 8; aqui ela é apresentada de forma intuitiva.", {
+        pad("q6-r1", "Por que o atrito na roda livre aponta para trás?", "A justificativa usa rotação, que vai além da Aula 9; aqui ela é apresentada de forma intuitiva.", {
           anchor: "q6-d",
           elements: [
             T("q6-r1-q", "Queremos mostrar: numa roda livre puxada pelo eixo com aceleração para a frente, o atrito do chão aponta para trás."),
             DER("q6-r1-d", [
-              ["\\text{rolar sem escorregar: } v_{\\text{eixo}} = \\omega R", "none", "Aula 6"],
+              ["\\text{rolar sem escorregar: } v_{\\text{eixo}} = \\omega R", "none", "Aula 7"],
               ["\\text{o eixo acelera} \\Rightarrow \\omega \\text{ precisa crescer}", "implies", ""],
               ["\\text{a única força fora do eixo é o atrito no chão: para girar mais rápido (sentido horário), ele aponta para trás}", "implies", ""],
               ["\\text{sem atrito (gelo): a roda deslizaria sem girar mais rápido}", "therefore", "", "result"],

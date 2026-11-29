@@ -18,7 +18,7 @@ export const F1Q_EQUILIBRIO_PONTO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Resolver problemas de equilíbrio isolando o ponto (ou o corpo), desenhando todas as forças e impondo $\\sum F_x = 0$ e $\\sum F_y = 0$; reconhecer quando a resultante não é nula (BNCC EM13CNT204).",
-    prerequisites: ["Aula de equilíbrio do ponto material", "Aula de vetores: decomposição", "Aula 7: leis de Newton"],
+    prerequisites: ["Aula de equilíbrio do ponto material", "Aula de vetores: decomposição", "Aula 8: leis de Newton"],
     finalAnswer: "1-E; 2-D ($\\approx 2{,}4 \\times 10^{3}$ N); 3: $P$ no CM, $N$ e $f_e$ na ponta de apoio (E no original); 4-A; 5-C ($8{,}0 \\times 10^{2}$ kg); 6: $L_{\\min} = 2Fl\\sqrt{1+\\beta\\Delta T}/\\sqrt{4F^2 - m^2g^2}$ (E no original).",
     estimatedMinutes: 45,
     commonMistakes: [
@@ -96,7 +96,7 @@ export const F1Q_EQUILIBRIO_PONTO: LessonContentInput = {
         "Qual a força que a fita exerce em cada uma das árvores por causa da presença da atleta?",
       ],
       alternativas: ["$4{,}0 \\times 10^{2}\\,\\text{N}$", "$4{,}1 \\times 10^{2}\\,\\text{N}$", "$8{,}0 \\times 10^{2}\\,\\text{N}$", "$2{,}4 \\times 10^{3}\\,\\text{N}$", "$4{,}7 \\times 10^{3}\\,\\text{N}$"],
-      figura: DIAG("q2-fig", [-5.4, 5.4], [-1.6, 1.4], [
+      figura: DIAG("q2-fig", [-5.4, 5.4], [-2.0, 1.4], [
         sg([-5, 0.8], [0, 0], "ink"), sg([0, 0], [5, 0.8], "ink"),
         pt([0, 0], "ink", ""),
         vc([0, 0], [-2.4, 0.38], "data", "$T$"), vc([0, 0], [2.4, 0.38], "data", "$T$"),
@@ -239,8 +239,9 @@ export const F1Q_EQUILIBRIO_PONTO: LessonContentInput = {
       figura: DIAG("q6-fig", [-2.4, 2.4], [-3.2, 1.8], [
         sg([-1.6, 0], [0, 1.4], "ink"), sg([0, 1.4], [1.6, 0], "ink"),
         pt([0, 1.4], "ink", "pino"),
-        { kind: "rect", from: [-1.6, -3], to: [1.6, 0], ink: "variable", fill: "none", dashed: false, label: "$l$" },
-        vc([0, -1.5], [0, -2.7], "red", "$mg$"),
+        { kind: "rect", from: [-1.6, -3], to: [1.6, 0], ink: "variable", fill: "none", dashed: false, label: "" },
+        { kind: "label", at: [1.95, -1.5], text: "$l$", ink: "variable", size: "md", anchor: "center" },
+        vc([0, -1.5], [0, -2.7], "red", ""), { kind: "label", at: [0.45, -2.3], text: "$mg$", ink: "red", size: "md", anchor: "center" },
         { kind: "angle", vertex: [0, 1.4], from: [0, 0.4], to: [-0.6, 0.875], radius: 0.7, label: "$\\alpha$", ink: "variable", arrow: false, right: false },
       ], "sm", "cada metade da corda mede L/2"),
       leitura: [

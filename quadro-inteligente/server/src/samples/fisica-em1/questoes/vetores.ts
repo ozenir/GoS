@@ -109,7 +109,7 @@ export const F1Q_VETORES: LessonContentInput = {
       ],
       resolucao: [
         DER("q2-d", [
-          ["\\vec Q_{\\text{depois}} = \\vec Q_{\\text{carro}} + \\vec Q_{\\text{van}}", "none", "conservação (Aula 11)"],
+          ["\\vec Q_{\\text{depois}} = \\vec Q_{\\text{carro}} + \\vec Q_{\\text{van}}", "none", "conservação (Aula 15)"],
           ["45^\\circ \\Rightarrow Q_x = Q_y \\Rightarrow m\\,v_c = 2m \\cdot 40", "implies", "componentes iguais", "intermediate"],
           ["v_c = 80\\,\\text{km/h}", "therefore", "", "intermediate"],
         ]),
@@ -123,7 +123,7 @@ export const F1Q_VETORES: LessonContentInput = {
         "80 km/h: alternativa E. Perícias de trânsito usam exatamente esse raciocínio.",
         "Macete: $45^\\circ$ é a assinatura de componentes iguais.",
       ],
-      notas: "Na prova, as alternativas aparecem como imagens; os valores são 20, 20√2, 40, 40√2 e 80. A conservação da quantidade de movimento é tema da Aula 11.",
+      notas: "Na prova, as alternativas aparecem como imagens; os valores são 20, 20√2, 40, 40√2 e 80. A conservação da quantidade de movimento é tema da Aula 15.",
     }),
 
     ...questao({

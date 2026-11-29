@@ -18,7 +18,7 @@ export const F1_ELASTICA: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Aplicar a lei de Hooke, calcular a energia potencial elástica como a área sob o gráfico $F \\times x$ e usá-la na conservação da energia; obter a constante equivalente de molas em série e em paralelo (BNCC EM13CNT101).",
-    prerequisites: ["Aula 7: leis de Newton", "Aula 10: conservação da energia mecânica", "Área de triângulo"],
+    prerequisites: ["Aula 8: leis de Newton", "Aula 13: conservação da energia mecânica", "Área de triângulo"],
     finalAnswer: "(a) $40\\,\\text{N}$; (b) $5{,}0\\,\\text{cm}$; (c) $2{,}0\\,\\text{J}$ e $\\approx 2{,}8\\,\\text{m/s}$; (d) série: $200\\,\\text{N/m}$; paralelo: $800\\,\\text{N/m}$.",
     estimatedMinutes: 30,
     commonMistakes: [

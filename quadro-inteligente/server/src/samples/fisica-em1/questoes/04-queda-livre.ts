@@ -191,7 +191,7 @@ export const F1Q_QUEDA: LessonContentInput = {
         "Para baixo diminuindo até zero; em $T_A$, para cima e intensa; depois de novo até zero: alternativa B.",
         "Macete: o sentido da resultante é o da aceleração, não o da velocidade. Logo após abrir o paraquedas, ele desce, mas a resultante é para cima.",
       ],
-      notas: "Adaptada: no original as alternativas são gráficos de força resultante × tempo; a descrição B corresponde ao gabarito oficial (B). A questão antecipa a 2ª lei de Newton (Aula 7).",
+      notas: "Adaptada: no original as alternativas são gráficos de força resultante × tempo; a descrição B corresponde ao gabarito oficial (B). A questão antecipa a 2ª lei de Newton (Aula 8).",
     }),
 
     ...questao({

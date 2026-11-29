@@ -40,52 +40,82 @@ A BNCC organiza o Ensino Médio por área (Ciências da Natureza e suas Tecnolog
 | 2 | Movimento uniforme e encontro de móveis | EM13CNT204, EM13CNT301 | função horária para todo $t$; inclinação = velocidade; área sob $v \times t$ = deslocamento |
 | 3 | MUV: aceleração, funções horárias e Torricelli | EM13CNT204 | área sob $v \times t$ com velocidade variável (fatias); área do trapézio; fatoração de Torricelli; $(a-b)(a+b)$ |
 | 4 | Queda livre e lançamento vertical | EM13CNT204 | independência da massa (Galileu); $v = 0$ mas $a = -g$ no topo; simetria subida–descida; completar quadrado |
-| 5 | Lançamento oblíquo | EM13CNT204 | decomposição de vetores; $\sin 30^\circ$ e $\cos 30^\circ$; independência dos movimentos; $\sin 2\theta = 2\sin\theta\cos\theta$ |
-| 6 | Movimento circular uniforme | EM13CNT204 | $v = \omega R$; radiano; $a_c = v^2/R$ por triângulos semelhantes |
-| 7 | Leis de Newton | EM13CNT204, EM13CNT101 | inércia (rampas de Galileu); $F = ma$ a partir de dados; forças internas se cancelam |
-| 8 | Plano inclinado com atrito | EM13CNT204 | $f_{at} = \mu N$ (dados); ângulo da decomposição; soma dos ângulos do triângulo |
-| 9 | Trabalho, energia cinética e potência | EM13CNT101, EM13CNT106 | fator $\cos\theta$; Torricelli pelo gráfico; $P = Fv$ |
-| 10 | Energia potencial e conservação da energia mecânica | EM13CNT101 | trabalho do peso independe do caminho; $\cos(90^\circ - \theta) = \sin\theta$; a normal não trabalha |
-| 11 | Impulso, quantidade de movimento e colisões | EM13CNT101 | impulso com força variável; atrito desprezível no choque |
-| 12 | Gravitação universal e leis de Kepler | EM13CNT204 | teste da Lua ($g/60^2$); distância ao centro; dedução de $T^2 \propto r^3$; raiz cúbica em notação científica |
+| 5 | Vetores: soma, decomposição e travessia de um rio | EM13CNT204, EM13CNT301 | componente $A\cos\theta$ pelo triângulo retângulo; a correnteza não muda o tempo de travessia |
+| 6 | Lançamento oblíquo | EM13CNT204 | decomposição de vetores; $\sin 30^\circ$ e $\cos 30^\circ$; independência dos movimentos; $\sin 2\theta = 2\sin\theta\cos\theta$ |
+| 7 | Movimento circular uniforme | EM13CNT204 | $v = \omega R$; radiano; $a_c = v^2/R$ por triângulos semelhantes |
+| 8 | Leis de Newton | EM13CNT204, EM13CNT101 | inércia (rampas de Galileu); $F = ma$ a partir de dados; forças internas se cancelam |
+| 9 | Plano inclinado com atrito | EM13CNT204 | $f_{at} = \mu N$ (dados); ângulo da decomposição; soma dos ângulos do triângulo |
+| 10 | Polias e blocos ligados por fios | EM13CNT204, EM13CNT101 | tração igual nos dois lados da polia ideal; a corda puxada dobra na polia móvel |
+| 11 | Força centrípeta: curvas, lombadas e looping | EM13CNT204 | atrito estático na curva; velocidade mínima no topo do looping |
+| 12 | Trabalho, energia cinética e potência | EM13CNT101, EM13CNT106 | fator $\cos\theta$; Torricelli pelo gráfico; $P = Fv$ |
+| 13 | Energia potencial e conservação da energia mecânica | EM13CNT101 | trabalho do peso independe do caminho; $\cos(90^\circ - \theta) = \sin\theta$; a normal não trabalha |
+| 14 | Força elástica e energia potencial elástica | EM13CNT101, EM13CNT204 | trabalho = área do gráfico $F \times x$; molas em série $1/k = 1/k_1 + 1/k_2$ |
+| 15 | Impulso, quantidade de movimento e colisões | EM13CNT101 | impulso com força variável; atrito desprezível no choque |
+| 16 | Gravitação universal e leis de Kepler | EM13CNT204 | teste da Lua ($g/60^2$); distância ao centro; dedução de $T^2 \propto r^3$; raiz cúbica em notação científica |
+| 17 | Equilíbrio do ponto material: trações em fios | EM13CNT204, EM13CNT301 | decomposição em eixos; triângulo de forças; fios quase horizontais |
+| 18 | Momento de uma força, alavancas e corpo extenso | EM13CNT204, EM13CNT301 | $M = F d$ com braço perpendicular; o polo pode ser qualquer ponto |
+| 19 | Hidrostática: pressão, Stevin e Pascal | EM13CNT101, EM13CNT301 | peso da coluna $\rho A h g$; a prensa multiplica força, não energia |
+| 20 | Empuxo e princípio de Arquimedes | EM13CNT101, EM13CNT301 | empuxo pela diferença de pressões; vale para qualquer forma |
+
+As aulas aparecem na biblioteca nessa ordem (definida em `server/src/samples/fisica-em1/index.ts`), cada uma seguida da sua lista de questões.
 
 ### Questões resolvidas (ENEM e ITA)
 
 Logo depois de cada aula, na mesma pasta, vem a aula **"Questões resolvidas"** do tema: 6 questões de provas aplicadas — 1 de aquecimento, 3 no nível do ENEM e 2 no nível do ITA —, cada uma em duas etapas (enunciado com leitura guiada; resolução com gabarito e um **macete** em destaque), com dúvidas prováveis, rascunhos nas passagens mais difíceis e um simulador com experimentos ligados às questões. A fonte de cada questão (prova, ano e número) aparece no quadro e nas notas do professor; quando o original depende de figura ou tem alternativas em forma de gráfico, a questão é marcada como "adaptada" e o gabarito oficial é indicado. Os arquivos ficam em `server/src/samples/fisica-em1/questoes/`.
 
-| Aula | Aquecimento | Nível ENEM | Nível ITA |
-|---|---|---|---|
-| 1. Grandezas e unidades | ENEM 2026 (radar) | ENEM 2018, 2026, 2021 | ITA 2026, ITA 2027 |
-| 2. Movimento uniforme | ENEM 2023 (eco) | ENEM 2023, 2025, 2019 | ITA 2025, ITA 2020 |
-| 3. MUV | ENEM 2012 (metrô) | ENEM 2020, 2017, 2016 | ITA 2023, ITA 2020 |
-| 4. Queda livre | ENEM 2021 (resistência do ar) | ENEM 2023, 2011, 2013 | ITA 2024 (2 questões) |
-| 5. Lançamentos | ENEM 2020 (bolinha na mesa) | ENEM 2025, 2024, 2022 | ITA 2026, ITA 2027 |
-| 6. Movimento circular | ENEM 2019 (foguete) | ENEM 2016, 2018, 2009 | ITA 2027, ITA 2024 |
-| 7. Leis de Newton | ENEM 2014 (Galileu) | ENEM 2019, 2023, 2016 | ITA 2027, ITA 2018 |
-| 8. Atrito e plano inclinado | ENEM 2013 (atrito nos pés) | ENEM 2023, 2025, 2012 | ITA 2017 (2 questões) |
-| 9. Trabalho e potência | ENEM 2015 (Usain Bolt) | ENEM 2015, 2016, 2026 | ITA 2021, ITA 2026 |
-| 10. Conservação da energia | ENEM 2012 (carrinho de corda) | ENEM 2018, 2022, 2015 | ITA 2022, ITA 2025 |
-| 11. Impulso e colisões | ENEM 2024 (zona de deformação) | ENEM 2022, 2019, 2026 | ITA 2022, ITA 2018 |
-| 12. Gravitação | ENEM 2022 (buraco negro) | ENEM 2009, 2014, 2013 | ITA 2025, ITA 2024 |
+| # | Aula | Aquecimento | Nível ENEM | Nível ITA |
+|---|---|---|---|---|
+| 1 | Grandezas e unidades | ENEM 2026 (radar) | ENEM 2018, 2026, 2021 | ITA 2026, ITA 2027 |
+| 2 | Movimento uniforme | ENEM 2023 (eco) | ENEM 2023, 2025, 2019 | ITA 2025, ITA 2020 |
+| 3 | MUV | ENEM 2012 (metrô) | ENEM 2020, 2017, 2016 | ITA 2023, ITA 2020 |
+| 4 | Queda livre | ENEM 2021 (resistência do ar) | ENEM 2023, 2011, 2013 | ITA 2024 (2 questões) |
+| 5 | Vetores | ENEM 2016 2ª aplic. (motos nas rampas) | ENEM 2021 PPL, 2014*, 2025* | ITA 2013, ITA 2011 |
+| 6 | Lançamentos | ENEM 2020 (bolinha na mesa) | ENEM 2025, 2024, 2022 | ITA 2026, ITA 2027 |
+| 7 | Movimento circular | ENEM 2019 (foguete) | ENEM 2016, 2018, 2009 | ITA 2027, ITA 2024 |
+| 8 | Leis de Newton | ENEM 2014 (Galileu) | ENEM 2019, 2023, 2016 | ITA 2027, ITA 2018 |
+| 9 | Atrito e plano inclinado | ENEM 2013 (atrito nos pés) | ENEM 2023, 2025, 2012 | ITA 2017 (2 questões) |
+| 10 | Polias e blocos ligados | ENEM 2023* (academia) | ENEM 2016*, 2016*, 2021 PPL | ITA 2011, ITA 2012 |
+| 11 | Força centrípeta | ENEM 2016 2ª aplic. (asteroide) | ENEM 2020 digital, 2022*, 2009* | ITA 2016, ITA 2012 |
+| 12 | Trabalho e potência | ENEM 2015 (Usain Bolt) | ENEM 2015, 2016, 2026 | ITA 2021, ITA 2026 |
+| 13 | Conservação da energia | ENEM 2012 (carrinho de corda) | ENEM 2018, 2022, 2015 | ITA 2022, ITA 2025 |
+| 14 | Força elástica | ENEM 2012* (carrinho de corda) | ENEM 2024 PPL, 2019 PPL, 2015* | ITA 2012, ITA 2017 |
+| 15 | Impulso e colisões | ENEM 2024 (zona de deformação) | ENEM 2022, 2019, 2026 | ITA 2022, ITA 2018 |
+| 16 | Gravitação | ENEM 2022 (buraco negro) | ENEM 2009, 2014, 2013 | ITA 2025, ITA 2024 |
+| 17 | Equilíbrio do ponto material | ENEM 2024 PPL (o que é força) | ENEM 2019*, 2022, 2023* | ITA 2016, ITA 2010 |
+| 18 | Momento e alavancas | ENEM 2018 (pinça) | ENEM 2015, 2024, 2021 PPL* | ITA 2013, ITA 2018 |
+| 19 | Hidrostática | ENEM 2010 (seringa) | ENEM 2025, 2013, 2015 | ITA 2026, ITA 2015 |
+| 20 | Empuxo | ENEM 2010 (escultura na piscina) | ENEM 2011, 2012, 2017 2ª aplic. | ITA 2025, ITA 2016 |
+
+\* questão que também aparece na lista de outra aula, com outro foco (a abertura da lista avisa). Para os temas novos (vetores, polias, estática, hidrostática), o ENEM regular tem poucas questões; por isso entram também a reaplicação (PPL), a 2ª aplicação, a edição digital e provas mais antigas do ITA (2010 a 2016).
 
 ### Simuladores
 
 | Simulador | Aulas modelo |
 |---|---|
-| Régua de velocidades e ordens de grandeza | Física 1 |
-| Movimento retilíneo (MU, MUV, encontro, gráficos s × t e v × t) | Física 2 e 3 |
-| Lançamento oblíquo, horizontal e vertical (vários planetas, alvo) | Física 4 e 5 |
-| Movimento circular uniforme | Física 6 |
-| Leis de Newton: blocos encostados (ação e reação) | Física 7 |
-| Plano inclinado com atrito | Física 8 |
-| Trabalho, energia cinética e potência | Física 9 |
-| Conservação da energia (rampa de skate) | Física 10 |
-| Colisões e quantidade de movimento | Física 11 |
-| Órbitas e leis de Kepler | Física 12 |
+| Régua de velocidades e ordens de grandeza | Grandezas e unidades |
+| Movimento retilíneo (MU, MUV, encontro, gráficos s × t e v × t) | Movimento uniforme, MUV |
+| Soma e decomposição de vetores (resultante, componentes, diferença) | Vetores |
+| Lançamento oblíquo, horizontal e vertical (vários planetas, alvo) | Queda livre, lançamentos |
+| Movimento circular uniforme | Movimento circular |
+| Leis de Newton: blocos encostados (ação e reação) | Leis de Newton |
+| Plano inclinado com atrito | Atrito e plano inclinado |
+| Talha com polias móveis (força, corda puxada, vários planetas) | Polias e blocos ligados |
+| Carro na curva (atrito necessário × disponível, derrapagem) | Força centrípeta |
+| Trabalho, energia cinética e potência | Trabalho e potência |
+| Conservação da energia (rampa de skate) | Conservação da energia |
+| Lançador de mola (lei de Hooke, energia elástica, velocidade de saída) | Força elástica |
+| Colisões e quantidade de movimento | Impulso e colisões |
+| Órbitas e leis de Kepler | Gravitação |
+| Nó com dois fios (trações e triângulo de forças) | Equilíbrio do ponto material |
+| Gangorra (momentos, equilíbrio e giro) | Momento e alavancas |
+| Pressão na profundidade e prensa hidráulica | Hidrostática |
+| Bloco no líquido (peso, empuxo, fração submersa, peso aparente) | Empuxo |
 | Pêndulo simples (integração numérica) | Pêndulo simples |
 | Função quadrática | Matemática |
 | Reações químicas com moléculas (balanceamento, limitante) | Química |
 | Fotossíntese e fatores limitantes | Biologia |
+
+Cada lista de questões usa o simulador da sua aula, com experimentos montados a partir das questões.
 
 O catálogo fica em `shared/src/simulators.ts` (parâmetros, limites e cores) e os desenhos em `web/src/sim/modules/`. Os simuladores das aulas modelo estão em `server/src/samples/simulators.ts`.
 

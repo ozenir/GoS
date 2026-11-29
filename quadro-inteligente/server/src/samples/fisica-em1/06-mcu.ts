@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 6: movimento circular uniforme (MCU).
+ * Física · 1º ano EM — Aula 7: movimento circular uniforme (MCU).
  * Período, frequência, radiano, velocidade angular, v = ωR e
  * aceleração centrípeta (demonstração por triângulos semelhantes).
  * BNCC: EM13CNT204 (movimentos de objetos; base para órbitas).

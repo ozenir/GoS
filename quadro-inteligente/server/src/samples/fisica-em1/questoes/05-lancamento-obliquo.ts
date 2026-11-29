@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 5: lançamento oblíquo e composição de movimentos.
+ * Física · 1º ano EM — Questões da Aula 6: lançamento oblíquo e composição de movimentos.
  * ENEM 2020 (Q113), ENEM 2025 (Q126), ENEM 2024 (Q119), ENEM 2022 (Q100), ITA 2026 (Q14) e ITA 2027 (Q15).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_OBLIQUO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Decompor movimentos em direções independentes, somar e subtrair vetores velocidade e resolver lançamentos horizontais e oblíquos de prova (BNCC EM13CNT204).",
-    prerequisites: ["Aula 5: lançamento oblíquo", "Aula 4: queda livre", "Vetores e Pitágoras"],
+    prerequisites: ["Aula 6: lançamento oblíquo", "Aula 4: queda livre", "Vetores e Pitágoras"],
     finalAnswer: "1-D; 2-D (170 km/h L, 220 km/h N, 11 km/h para cima); 3-B (65 min); 4-B (2,25 m); 5-A; 6: rebatida a 0,50 m e apanhada 1,5 s após o lançamento (E no original).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_OBLIQUO: LessonContentInput = {
       ["ita", "ITA 2026", "o canhão e a esfera em queda"],
       ["ita", "ITA 2027", "a bola rebatida"],
     ], [
-      "Hoje, as questões da Aula 5. A ideia central de todas é a de Galileu: movimentos em direções perpendiculares são independentes.",
+      "Hoje, as questões da Aula 6. A ideia central de todas é a de Galileu: movimentos em direções perpendiculares são independentes.",
       "No ENEM ela aparece com vento, correnteza e mangueira; no ITA, com projéteis que se encontram e uma bola que muda de trajetória no meio do caminho.",
       "Método: separe em eixos, resolva cada eixo como se o outro não existisse e junte no fim.",
     ]),

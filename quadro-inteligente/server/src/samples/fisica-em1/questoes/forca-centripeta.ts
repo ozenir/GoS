@@ -18,7 +18,7 @@ export const F1Q_CENTRIPETA: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Identificar a resultante centrípeta em curvas, pêndulos e cones e combiná-la com energia e equilíbrio de momentos (BNCC EM13CNT204).",
-    prerequisites: ["Aula de força centrípeta", "Aula 6: movimento circular", "Aula de momento de uma força (para o ITA)"],
+    prerequisites: ["Aula de força centrípeta", "Aula 7: movimento circular", "Aula de momento de uma força (para o ITA)"],
     finalAnswer: "1-E; 2-B; 3-D (450 N); 4-E (≈ 6 400 m); 5-C (16,0 m/s); 6: $T = 2\\pi\\sqrt{d/(g\\,\\operatorname{tg}\\theta)}$ (C no original).",
     estimatedMinutes: 45,
     commonMistakes: [

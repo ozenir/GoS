@@ -105,7 +105,7 @@ export const F1_QUEDA: LessonContentInput = {
               "As duas conclusões não podem ser verdadeiras: a hipótese inicial é falsa.",
             ], "number", "ink"),
             DER("s2-r1-d", [
-              ["a = \\dfrac{F}{m} = \\dfrac{P}{m} = \\dfrac{m\\,g}{m}", "none", "2ª lei de Newton (aula 7) com o peso $P = mg$"],
+              ["a = \\dfrac{F}{m} = \\dfrac{P}{m} = \\dfrac{m\\,g}{m}", "none", "2ª lei de Newton (aula 8) com o peso $P = mg$"],
               ["a = g", "implies", "a massa se cancela", "result"],
             ]),
             T("s2-r1-c", "Teste real: em 1971, na Lua (sem ar), o astronauta David Scott soltou um martelo e uma pena — chegaram juntos ao chão ✓", "note", "intermediate"),

@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 5: vetores e lançamento oblíquo.
+ * Física · 1º ano EM — Aula 6: vetores e lançamento oblíquo.
  * Decomposição de vetores, princípio da independência dos movimentos
  * (Galileu), tempo de voo, alcance, altura máxima e o ângulo de 45°.
  * BNCC: EM13CNT204 (movimentos de objetos na Terra).

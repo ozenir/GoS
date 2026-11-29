@@ -18,7 +18,7 @@ export const F1_CENTRIPETA: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Identificar qual força (ou combinação de forças) faz o papel de resultante centrípeta e aplicar $F_{cp} = mv^2/R$ em curvas, lombadas e loopings (BNCC EM13CNT204).",
-    prerequisites: ["Aula 6: movimento circular uniforme", "Aula 7: leis de Newton", "Aula 8: atrito"],
+    prerequisites: ["Aula 7: movimento circular uniforme", "Aula 8: leis de Newton", "Aula 9: atrito"],
     finalAnswer: "(a) $20\\,\\text{m/s} = 72\\,\\text{km/h}$; (b) $2\\,000\\,\\text{N}$; (c) $20\\,\\text{m/s}$; (d) $2{,}0 \\times 10^{4}\\,\\text{N}$ (o dobro do peso).",
     estimatedMinutes: 30,
     commonMistakes: [
@@ -59,11 +59,11 @@ export const F1_CENTRIPETA: LessonContentInput = {
         vc([3.4, 0], [3.4, 2.4], "variable", "$\\vec v$"), vc([3.4, 0], [1.6, 0], "result", "$\\vec F_{cp}$"),
         sg([3.4, 0], [3.4, 4.2], "red", "end", "sem força: reta (inércia)", true),
       ], "md", "sem uma força para o centro, o carro seguiria reto"),
-      NOTE("s1-n", "remember", "Da Aula 6", "No MCU a velocidade muda de direção: existe aceleração centrípeta $a_{cp} = v^2/R$, apontando para o centro."),
+      NOTE("s1-n", "remember", "Da Aula 7", "No MCU a velocidade muda de direção: existe aceleração centrípeta $a_{cp} = v^2/R$, apontando para o centro."),
     ], [
       ["Hoje: a dinâmica do movimento circular.", ["s1-t"]],
       ["Pela inércia, um carro tende a seguir em linha reta. Para fazer a curva, alguma força precisa puxá-lo, a cada instante, para o centro da curva. Sem ela — num trecho de óleo, por exemplo — ele sai pela tangente.", ["s1-fig"]],
-      ["Na Aula 6 vimos que o movimento circular tem aceleração centrípeta, $v^2/R$. Pela segunda lei, aceleração exige resultante: é ela que vamos estudar.", ["s1-n"]],
+      ["Na Aula 7 vimos que o movimento circular tem aceleração centrípeta, $v^2/R$. Pela segunda lei, aceleração exige resultante: é ela que vamos estudar.", ["s1-n"]],
     ]),
     step("s2", "concepts", "A resultante centrípeta", "Definir a resultante centrípeta e identificar quem faz esse papel.", [
       EQ("s2-eq", "F_{cp} = m\\,a_{cp} = \\dfrac{m v^2}{R} = m\\,\\omega^2 R", "result", "lg"),
@@ -102,7 +102,7 @@ export const F1_CENTRIPETA: LessonContentInput = {
           elements: [
             T("s3-r1-q", "Queremos mostrar: o pneu que rola sem derrapar não escorrega em relação ao asfalto — o atrito é estático."),
             DER("s3-r1-d", [
-              ["\\text{rolar sem deslizar: o ponto de contato do pneu está parado em relação ao chão}", "none", "Aula 6: $v = \\omega R$"],
+              ["\\text{rolar sem deslizar: o ponto de contato do pneu está parado em relação ao chão}", "none", "Aula 7: $v = \\omega R$"],
               ["\\text{sem escorregar} \\Rightarrow \\text{atrito estático, até } \\mu_e N", "implies", ""],
               ["\\text{derrapar} = \\text{passar para o cinético, menor} \\Rightarrow \\text{perde a curva}", "therefore", "", "result"],
             ]),

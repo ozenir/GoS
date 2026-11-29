@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Aula 12: gravitação universal e leis de Kepler.
+ * Física · 1º ano EM — Aula 16: gravitação universal e leis de Kepler.
  * Lei da gravitação, teste da Lua (inverso do quadrado), g na superfície,
  * 3ª lei de Kepler deduzida para órbitas circulares e o satélite
  * geoestacionário.

@@ -1,5 +1,5 @@
 /**
- * Física · 1º ano EM — Questões da Aula 12: gravitação universal e leis de Kepler.
+ * Física · 1º ano EM — Questões da Aula 16: gravitação universal e leis de Kepler.
  * ENEM 2022 (Q123), ENEM 2009 (Q27), ENEM 2014 (Q82), ENEM 2013 (Q154), ITA 2025 (Q15) e ITA 2024 (Q5).
  */
 import type { LessonContentInput } from "@qi/shared";
@@ -17,7 +17,7 @@ export const F1Q_GRAVITACAO: LessonContentInput = {
     level: "Ensino Médio — 1º ano",
     learningObjective:
       "Aplicar $F = GMm/d^2$, a gravidade como força centrípeta e a 3ª lei de Kepler a situações de prova, inclusive estimativas astronômicas (BNCC EM13CNT204).",
-    prerequisites: ["Aula 12: gravitação universal e leis de Kepler", "Aula 6: movimento circular", "Notação científica"],
+    prerequisites: ["Aula 16: gravitação universal e leis de Kepler", "Aula 7: movimento circular", "Notação científica"],
     finalAnswer: "1-E; 2-D; 3-A; 4-B; 5-B ($\\approx 1 \\times 10^{9}\\,\\text{m}$); 6-B (18 meses).",
     estimatedMinutes: 50,
     commonMistakes: [
@@ -57,7 +57,7 @@ export const F1Q_GRAVITACAO: LessonContentInput = {
       ["ita", "ITA 2025", "a lua de um planeta exótico"],
       ["ita", "ITA 2024", "o período de Marte segundo Galileu"],
     ], [
-      "Última lista do curso: as questões da Aula 12. O ENEM cobra gravitação de forma conceitual — o que a força depende, por que astronautas flutuam.",
+      "Última lista do curso: as questões da Aula 16. O ENEM cobra gravitação de forma conceitual — o que a força depende, por que astronautas flutuam.",
       "O ITA cobra estimativas: com uma observação simples e a 3ª lei de Kepler, calcular distâncias e períodos de astros.",
       "Duas ideias resolvem tudo: $F = GMm/d^2$ e, para órbitas circulares, a gravidade é a força centrípeta.",
     ]),
@@ -139,7 +139,7 @@ export const F1Q_GRAVITACAO: LessonContentInput = {
       ],
       resolucao: [
         DER("q3-d", [
-          ["a_t \\text{ muda o módulo de } v;\\quad a_c \\text{ muda a direção}", "none", "Aula 6"],
+          ["a_t \\text{ muda o módulo de } v;\\quad a_c \\text{ muda a direção}", "none", "Aula 7"],
           ["|v| \\text{ constante} \\Rightarrow a_t = 0", "implies", "MCU", "intermediate"],
           ["\\vec a = \\vec a_c = \\vec g \\text{ local, para o centro da Terra}", "none", "a gravidade é a centrípeta"],
         ]),
@@ -227,7 +227,7 @@ export const F1Q_GRAVITACAO: LessonContentInput = {
         "Macete: compare com um sistema conhecido. Mesma massa central, $T^2 \\propto r^3$ — e a Terra–Lua é a referência perfeita.",
       ],
       pads: [
-        pad("q5-r1", "Raiz cúbica de 1,0 × 10²⁷", "A raiz cúbica em notação científica (revisão da Aula 12).", {
+        pad("q5-r1", "Raiz cúbica de 1,0 × 10²⁷", "A raiz cúbica em notação científica (revisão da Aula 16).", {
           anchor: "q5-d",
           elements: [
             DER("q5-r1-d", [
@@ -298,7 +298,7 @@ export const F1Q_GRAVITACAO: LessonContentInput = {
     goal: "Comparar períodos e raios de órbita em torno da Terra.",
     params: [{ key: "r", value: 42.2 }],
     experiments: [
-      { id: "e1", title: "Geoestacionário", instruction: "Raio de 42,2 mil km.", params: [{ key: "r", value: 42.2 }], question: "Qual o período? Por que esse satélite parece parado no céu?", answer: "24 h: gira junto com a Terra, com a mesma velocidade angular (compare com o foguete da lista da Aula 6)." },
+      { id: "e1", title: "Geoestacionário", instruction: "Raio de 42,2 mil km.", params: [{ key: "r", value: 42.2 }], question: "Qual o período? Por que esse satélite parece parado no céu?", answer: "24 h: gira junto com a Terra, com a mesma velocidade angular (compare com o foguete da lista da Aula 7)." },
       { id: "e2", title: "A estação espacial", instruction: "Raio de 6,8 mil km (cerca de 400 km de altitude).", params: [{ key: "r", value: 6.8 }], question: "Qual o período? A gravidade lá é pequena?", answer: "Cerca de 1 h 33 min. A gravidade é ~89% da superfície: os astronautas flutuam porque estão em queda livre (questão 2)." },
       { id: "e3", title: "A Lua", instruction: "Raio de 384 mil km.", params: [{ key: "r", value: 384 }], question: "Qual o período? Confira com Kepler.", answer: "Cerca de 27 dias. Raio ~9,1 vezes o do geoestacionário: período 9,1^1,5 ≈ 27,5 vezes maior, ≈ 27 dias." },
     ],
