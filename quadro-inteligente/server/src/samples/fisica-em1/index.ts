@@ -38,6 +38,10 @@ import { F1Q_TRABALHO } from "./questoes/09-trabalho-energia.ts";
 import { F1Q_ENERGIA } from "./questoes/10-conservacao-energia.ts";
 import { F1Q_MOMENTO } from "./questoes/11-quantidade-de-movimento.ts";
 import { F1Q_GRAVITACAO } from "./questoes/12-gravitacao.ts";
+import { F1Q_VETORES } from "./questoes/vetores.ts";
+import { F1Q_POLIAS } from "./questoes/polias.ts";
+import { F1Q_CENTRIPETA } from "./questoes/forca-centripeta.ts";
+import { F1Q_ELASTICA } from "./questoes/forca-elastica.ts";
 
 export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
@@ -49,6 +53,7 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-04-queda-livre", content: F1_QUEDA },
   { id: "fisica-em1-04-queda-livre-questoes", content: F1Q_QUEDA },
   { id: "fisica-em1-vetores", content: F1_VETORES },
+  { id: "fisica-em1-vetores-questoes", content: F1Q_VETORES },
   { id: "fisica-em1-05-lancamento-obliquo", content: F1_OBLIQUO },
   { id: "fisica-em1-05-lancamento-obliquo-questoes", content: F1Q_OBLIQUO },
   { id: "fisica-em1-06-movimento-circular", content: F1_MCU },
@@ -58,12 +63,15 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-08-atrito-plano-inclinado", content: F1_ATRITO },
   { id: "fisica-em1-08-atrito-plano-inclinado-questoes", content: F1Q_ATRITO },
   { id: "fisica-em1-polias", content: F1_POLIAS },
+  { id: "fisica-em1-polias-questoes", content: F1Q_POLIAS },
   { id: "fisica-em1-forca-centripeta", content: F1_CENTRIPETA },
+  { id: "fisica-em1-forca-centripeta-questoes", content: F1Q_CENTRIPETA },
   { id: "fisica-em1-09-trabalho-energia-potencia", content: F1_TRABALHO },
   { id: "fisica-em1-09-trabalho-energia-potencia-questoes", content: F1Q_TRABALHO },
   { id: "fisica-em1-10-conservacao-energia", content: F1_ENERGIA },
   { id: "fisica-em1-10-conservacao-energia-questoes", content: F1Q_ENERGIA },
   { id: "fisica-em1-forca-elastica", content: F1_ELASTICA },
+  { id: "fisica-em1-forca-elastica-questoes", content: F1Q_ELASTICA },
   { id: "fisica-em1-11-quantidade-de-movimento", content: F1_MOMENTO },
   { id: "fisica-em1-11-quantidade-de-movimento-questoes", content: F1Q_MOMENTO },
   { id: "fisica-em1-12-gravitacao-kepler", content: F1_GRAVITACAO },
