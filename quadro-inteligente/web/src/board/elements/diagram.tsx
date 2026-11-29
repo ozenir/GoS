@@ -10,7 +10,7 @@ const S = 100; // unidades do SVG por unidade do diagrama
 const WIDTH = { sm: 0.38, md: 0.55, lg: 0.78, full: 1 } as const;
 const LABEL_SIZE = { sm: "0.8em", md: "0.95em", lg: "1.15em", xl: "1.35em" } as const;
 
-interface Label { x: number; y: number; dir: [number, number]; text: string; ink: string; size?: string }
+interface Label { x: number; y: number; dir: [number, number]; text: string; ink: string; size?: string; seg?: [number, number, number, number] }
 interface Layer { ink: string; specs: R.PathSpec[]; fillOpacity?: number; highlight?: boolean; fillInk?: string; weight?: string; labels: Label[]; region?: boolean }
 
 const unit = (v: number[]) => {
@@ -39,8 +39,10 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
     // formas fechadas: outros rótulos evitam ficar dentro delas
     const region = s.kind === "rect" || s.kind === "circle" || s.kind === "body" || (s.kind === "polygon" && s.closed);
     const L: Layer = { ink: s.ink, specs: [], labels: [], region };
-    const label = (at: number[], dir: [number, number], text: string, size?: string) => {
-      if (text) L.labels.push({ ...(() => { const [x, y] = pct(at); return { x, y }; })(), dir, text, ink: s.ink, size });
+    const label = (at: number[], dir: [number, number], text: string, size?: string, seg?: [number[], number[]]) => {
+      if (!text) return;
+      const [x, y] = pct(at);
+      L.labels.push({ x, y, dir, text, ink: s.ink, size, seg: seg && [...pct(seg[0]), ...pct(seg[1])] });
     };
     switch (s.kind) {
       case "point": {
@@ -59,13 +61,12 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
         if (arrow === "start" || arrow === "both") L.specs.push(...R.arrowHead(a, [a[0] - b[0], a[1] - b[1]], base * 0.75, seed));
         if (s.kind === "segment") L.weight = s.weight === "normal" ? "" : s.weight;
         if (s.label) {
+          // rótulo (nome/módulo) ao lado do traço, no meio dele: acima se for quase horizontal,
+          // à direita nos demais; o layout desliza ao longo do traço ou troca de lado se precisar
           const u = unit([b[0] - a[0], b[1] - a[1]]);
-          if (s.kind === "vector") label(b, u, s.label);
-          else {
-            let n: [number, number] = [-u[1], u[0]];
-            if (n[0] < -0.1 || (Math.abs(n[0]) <= 0.1 && n[1] > 0)) n = [-n[0], -n[1]];
-            label([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n, s.label);
-          }
+          let n: [number, number] = [-u[1], u[0]];
+          if (n[0] < -0.1 || (Math.abs(n[0]) <= 0.1 && n[1] > 0)) n = [-n[0], -n[1]];
+          label([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n, s.label, undefined, [a, b]);
         }
         break;
       }
@@ -237,7 +238,7 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
             </svg>
             {l.labels.map((lb, k) => (
               <div key={`l${k}`} className="pointer-events-none absolute inset-0" style={{ fontSize: lb.size ?? "0.95em" }} data-layer={i}>
-                <OverlayLabel x={lb.x} y={lb.y} dir={lb.dir} className={`ink-${lb.ink}`}>
+                <OverlayLabel x={lb.x} y={lb.y} dir={lb.dir} seg={lb.seg} className={`ink-${lb.ink}`}>
                   <Rich text={lb.text} />
                 </OverlayLabel>
               </div>

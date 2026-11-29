@@ -59,7 +59,12 @@ export function emPx(el: Element) {
 export const SIZE_EM: Record<string, string> = { sm: "0.9em", md: "1.05em", lg: "1.28em", xl: "1.55em" };
 
 /** Rótulo posicionado sobre um SVG, em porcentagem da área. */
-export function OverlayLabel({ x, y, dir, children, className = "", fixed = false }: { x: number; y: number; dir: [number, number]; children: React.ReactNode; className?: string; fixed?: boolean }) {
+/**
+ * Rótulo sobreposto à figura, ancorado em (x, y) em % da caixa. `seg` (em %, [x1, y1, x2, y2])
+ * diz que o rótulo pertence a um traço (vetor/segmento): o posicionamento automático procura
+ * lugar ao lado dele, ao longo do seu comprimento.
+ */
+export function OverlayLabel({ x, y, dir, children, className = "", fixed = false, seg }: { x: number; y: number; dir: [number, number]; children: React.ReactNode; className?: string; fixed?: boolean; seg?: [number, number, number, number] }) {
   const [dx, dy] = dir;
   const tx = -50 + 50 * dx;
   const ty = -50 + 50 * dy;
@@ -68,6 +73,7 @@ export function OverlayLabel({ x, y, dir, children, className = "", fixed = fals
       className={`qi-lbl pointer-events-none absolute whitespace-nowrap leading-none ${className}`}
       data-dir={`${dx},${dy}`}
       data-fixed={fixed ? "1" : undefined}
+      data-seg={seg ? seg.map((v) => v.toFixed(3)).join(",") : undefined}
       style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${tx}%, ${ty}%) translate(${dx * 0.25}em, ${dy * 0.25}em)` }}
     >
       {children}

@@ -69,12 +69,12 @@ export const F1_HIDROSTATICA: LessonContentInput = {
       ["E dentro do líquido, a pressão age em todas as direções: empurra o fundo, as paredes e qualquer objeto mergulhado.", ["s2-n"]],
     ]),
     step("s3", "development", "O teorema de Stevin", "Deduzir a pressão em função da profundidade.", [
-      DIAG("s3-fig", [-0.6, 6], [-4.4, 1], [
-        { kind: "rect", from: [0, -4], to: [5, 0], ink: "blue", fill: "none", dashed: false, label: "" },
+      DIAG("s3-fig", [-0.6, 7.2], [-4.4, 1], [
+        { kind: "rect", from: [0, -4], to: [6.6, 0], ink: "blue", fill: "none", dashed: false, label: "" },
         { kind: "rect", from: [2, -3], to: [3, 0], ink: "intermediate", fill: "highlight", dashed: true, label: "" },
         vc([2.5, 0.8], [2.5, 0.05], "gray", "$p_0 A$"), vc([2.5, -3.6], [2.5, -3.05], "data", "$p\\,A$"),
-        vc([3.6, -1.2], [3.6, -2.2], "red", "$P = \\rho A h g$"),
-        sg([4.4, 0], [4.4, -3], "variable", "both", "$h$", true),
+        vc([4.3, -1.2], [4.3, -2.2], "red", "$P = \\rho A h g$"),
+        sg([3.4, 0], [3.4, -3], "variable", "both", "$h$", true),
       ], "md", "coluna imaginária de líquido em equilíbrio"),
       EQ("s3-eq", "p = p_0 + \\rho\\,g\\,h", "result", "xl"),
       NOTE("s3-n", "remember", "Consequência", "A pressão depende só da profundidade (e do líquido), não da forma do recipiente: pontos na mesma altura de um mesmo líquido em repouso têm a mesma pressão."),
