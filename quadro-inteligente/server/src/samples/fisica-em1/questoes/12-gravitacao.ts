@@ -256,8 +256,8 @@ export const F1Q_GRAVITACAO: LessonContentInput = {
         { kind: "circle", center: [0, 0], radius: 1.3, ink: "data", fill: "none", dashed: true, label: "" },
         { kind: "circle", center: [0, 0], radius: 2.6, ink: "variable", fill: "none", dashed: true, label: "" },
         pt([1.3, 0], "data", "Terra"), pt([2.6, 0], "variable", "Marte (perto)"), pt([-2.6, 0], "variable", "Marte (longe)"),
-        sg([1.3, -0.25], [2.6, -0.25], "intermediate", "both", "$r - 1$"),
-      ], "sm", "distâncias mínima e máxima: $r - 1$ e $r + 1$ (em UA)"),
+        sg([1.3, -0.3], [2.6, -0.3], "intermediate", "both", "$r - 1$"),
+      ], "md", "distâncias mínima e máxima: $r - 1$ e $r + 1$ (em UA)"),
       leitura: [
         "ITA 2024. Uma observação a olho de luneta vira um período orbital. Três passos: área aparente → distância; distâncias → raio da órbita; raio → período.",
         "Com órbitas circulares, Marte fica mais perto quando está do mesmo lado do Sol que a Terra, e mais longe quando está do lado oposto.",

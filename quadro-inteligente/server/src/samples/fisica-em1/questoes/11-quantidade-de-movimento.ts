@@ -193,10 +193,12 @@ export const F1Q_MOMENTO: LessonContentInput = {
         "Qual o módulo de $v_A/v_B$ imediatamente após a colisão?",
       ],
       alternativas: ["0", "1", "5", "11", "13"],
-      figura: DIAG("q5-fig", [-1.6, 1.6], [-0.4, 4.4], [
-        pt([0, 2.6], "data", "A ($m$)"), vc([0.25, 2.6], [0.25, 1.6], "data", "$2v$"),
-        pt([0, 1.4], "variable", "B ($3m$)"), vc([0.25, 1.4], [0.25, 1.9], "variable", "$v$"),
-        vc([-1.2, 1.2], [-1.2, 2.6], "gray", "$+$"),
+      figura: DIAG("q5-fig", [-2.4, 2.4], [-0.2, 4.4], [
+        { kind: "body", shape: "ball", at: [0, 3.4], size: 0.35, ink: "data", label: "A ($m$)" },
+        vc([0.6, 3.6], [0.6, 2.4], "data", "$2v$"),
+        { kind: "body", shape: "ball", at: [0, 0.9], size: 0.5, ink: "variable", label: "B ($3m$)" },
+        vc([0.6, 0.7], [0.6, 1.3], "variable", "$v$"),
+        vc([-1.8, 0.6], [-1.8, 2.6], "gray", "$+$"),
       ], "sm", "imediatamente antes do choque"),
       leitura: [
         "ITA 2022. A queda livre é só cenário: o que interessa é o instante do choque, com A descendo a $2v$ e B subindo a $v$.",
