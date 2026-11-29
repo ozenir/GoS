@@ -56,6 +56,8 @@ import { F_INTRO_CINEMATICA } from "./introducao-cinematica.ts";
 import { FQ_INTRO_CINEMATICA } from "./questoes/introducao-cinematica.ts";
 import { F_ANALISE_GRAFICA } from "./analise-grafica.ts";
 import { FQ_ANALISE_GRAFICA } from "./questoes/analise-grafica.ts";
+import { F_COLISOES } from "./colisoes.ts";
+import { FQ_COLISOES } from "./questoes/colisoes.ts";
 
 
 type Fonte = { src: string; content: LessonContentInput; icon: LessonIcon };
@@ -85,6 +87,7 @@ const EMPUXO = A("fisica-em1-empuxo", F1_EMPUXO, F1Q_EMPUXO, "empuxo");
 // aulas escritas já por fundamento (sem id antigo: `src` é o próprio id)
 const KEPLER = A("fisica-leis-de-kepler", F_KEPLER, FQ_KEPLER, "kepler");
 const GRAFICOS = A("fisica-analise-grafica", F_ANALISE_GRAFICA, FQ_ANALISE_GRAFICA, "graficos");
+const COLISOES = A("fisica-colisoes", F_COLISOES, FQ_COLISOES, "choque");
 const INTRO = A("fisica-introducao-a-cinematica", F_INTRO_CINEMATICA, FQ_INTRO_CINEMATICA, "cinematica");
 
 /**
@@ -104,6 +107,7 @@ const FUNDAMENTOS: Record<string, { partes: ReturnType<typeof A>[]; titulo?: str
   "dinamica-do-movimento-circular": { partes: [CENTRIPETA] },
   "trabalho-e-energia": { partes: [TRABALHO, ENERGIA], titulo: "Trabalho e energia: trabalho, potência e conservação", tema: "Trabalho e energia — trabalho, potência, energia cinética e potencial, conservação" },
   "impulso-e-quantidade-de-movimento": { partes: [MOMENTO] },
+  colisoes: { partes: [COLISOES] },
   "equilibrio-de-corpo-extenso": { partes: [EQ_PONTO, ALAVANCAS], titulo: "Equilíbrio: do ponto material ao corpo extenso", tema: "Equilíbrio — ponto material, momento de uma força e alavancas" },
   "leis-de-kepler": { partes: [KEPLER] },
   gravitacao: { partes: [GRAVITACAO] },
