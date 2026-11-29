@@ -52,6 +52,8 @@ import { F1Q_HIDROSTATICA } from "./questoes/hidrostatica.ts";
 import { F1Q_EMPUXO } from "./questoes/empuxo.ts";
 import { F_KEPLER } from "./leis-de-kepler.ts";
 import { FQ_KEPLER } from "./questoes/leis-de-kepler.ts";
+import { F_INTRO_CINEMATICA } from "./introducao-cinematica.ts";
+import { FQ_INTRO_CINEMATICA } from "./questoes/introducao-cinematica.ts";
 
 
 type Fonte = { src: string; content: LessonContentInput; icon: LessonIcon };
@@ -80,12 +82,14 @@ const HIDROSTATICA = A("fisica-em1-hidrostatica", F1_HIDROSTATICA, F1Q_HIDROSTAT
 const EMPUXO = A("fisica-em1-empuxo", F1_EMPUXO, F1Q_EMPUXO, "empuxo");
 // aulas escritas já por fundamento (sem id antigo: `src` é o próprio id)
 const KEPLER = A("fisica-leis-de-kepler", F_KEPLER, FQ_KEPLER, "kepler");
+const INTRO = A("fisica-introducao-a-cinematica", F_INTRO_CINEMATICA, FQ_INTRO_CINEMATICA, "cinematica");
 
 /**
  * Fundamento → aulas prontas que o cobrem (em ordem). Título e tema só são dados quando há
  * fusão; com uma aula só, valem os dela. Fundamentos ausentes ainda não têm aula.
  */
 const FUNDAMENTOS: Record<string, { partes: ReturnType<typeof A>[]; titulo?: string; tema?: string }> = {
+  "introducao-a-cinematica": { partes: [INTRO] },
   "movimento-retilineo-uniforme": { partes: [MU] },
   "movimento-retilineo-uniformemente-variado": { partes: [MUV] },
   "cinematica-vetorial": { partes: [VETORES] },
