@@ -1,5 +1,6 @@
 import type { DiagramEl, Shape } from "@qi/shared";
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
+import { useLabelLayout } from "../labelLayout";
 import { Rich } from "../Rich";
 import * as R from "../rough";
 import { OverlayLabel, Paths } from "../util";
@@ -20,6 +21,8 @@ const unit = (v: number[]) => {
 /** Diagrama vetorial (figuras geométricas, esquemas de física, vetores). */
 export function DiagramBlock({ el }: { el: DiagramEl }) {
   const { format } = useBoard();
+  const boxRef = useRef<HTMLDivElement>(null);
+  useLabelLayout(boxRef, el);
   const [x0, x1] = el.xRange;
   const [y0, y1] = el.yRange;
   const W = (x1 - x0) * S;
@@ -217,7 +220,7 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
   const width = format === "reels" ? Math.max(WIDTH[el.width], 0.8) : WIDTH[el.width];
   return (
     <figure className="max-w-full" style={{ width: `min(${width * 100}%, ${maxH * aspect}em)` }}>
-      <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
+      <div ref={boxRef} className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
         {layers.map((l, i) => (
           <Fragment key={i}>
             <svg className={`qi-svg ink-${l.ink} absolute inset-0 h-full w-full`} viewBox={`0 0 ${W} ${H}`}>

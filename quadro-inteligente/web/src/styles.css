@@ -224,3 +224,8 @@ html { scroll-behavior: smooth; }
   .print-step { break-inside: avoid-page; }
   .print-avoid { break-inside: avoid; }
 }
+
+/* Rótulos das ilustrações: contorno da cor do papel, para ficarem legíveis sobre grades e traços. */
+.qi-board .qi-lbl {
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper);
+}

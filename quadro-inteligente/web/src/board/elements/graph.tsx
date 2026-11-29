@@ -1,5 +1,6 @@
 import { compileExpression, type GraphEl } from "@qi/shared";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
+import { useLabelLayout } from "../labelLayout";
 import { Rich } from "../Rich";
 import { arrowHead, dashedLine, line, seedFrom, type PathSpec } from "../rough";
 import { OverlayLabel, Paths } from "../util";
@@ -24,6 +25,8 @@ function fmt(v: number) {
 /** Gráfico cartesiano: eixos, grade, funções, pontos e segmentos. */
 export function GraphBlock({ el }: { el: GraphEl }) {
   const { format } = useBoard();
+  const boxRef = useRef<HTMLDivElement>(null);
+  useLabelLayout(boxRef, el);
   const clipId = useId().replace(/:/g, "");
   const [W, H] = DIMS[el.aspect];
   const [x0, x1] = el.xRange;
@@ -87,7 +90,7 @@ export function GraphBlock({ el }: { el: GraphEl }) {
 
   return (
     <figure className="max-w-full" style={{ width: `min(${width * 100}%, ${(maxH * W) / H}em)` }}>
-      <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
+      <div ref={boxRef} className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
         <svg className="qi-svg absolute inset-0 h-full w-full" viewBox={`0 0 ${W} ${H}`}>
           <defs>
             <clipPath id={clipId}>
@@ -95,7 +98,7 @@ export function GraphBlock({ el }: { el: GraphEl }) {
             </clipPath>
           </defs>
           {el.grid && (
-            <g className="ink-gray" opacity={0.35} data-u="fade">
+            <g className="ink-gray" opacity={0.35} data-u="fade" data-soft="1">
               {data.xTicks.map((v) => (
                 <path key={`gx${v}`} d={`M${sx(v)},${M.t}L${sx(v)},${H - M.b}`} className="qi-stroke thin" />
               ))}
@@ -144,11 +147,11 @@ export function GraphBlock({ el }: { el: GraphEl }) {
         <div className="ink-gray pointer-events-none absolute inset-0 text-[0.62em]" data-u="fade">
           {data.xTicks.map((v) => {
             const q = pct(sx(v), sy(data.axisY));
-            return <OverlayLabel key={`tx${v}`} x={q.x} y={q.y} dir={[0, 1]}>{fmt(v)}</OverlayLabel>;
+            return <OverlayLabel key={`tx${v}`} x={q.x} y={q.y} dir={[0, 1]} fixed>{fmt(v)}</OverlayLabel>;
           })}
           {data.yTicks.map((v) => {
             const q = pct(sx(data.axisX), sy(v));
-            return <OverlayLabel key={`ty${v}`} x={q.x} y={q.y} dir={[-1, 0]}>{fmt(v)}</OverlayLabel>;
+            return <OverlayLabel key={`ty${v}`} x={q.x} y={q.y} dir={[-1, 0]} fixed>{fmt(v)}</OverlayLabel>;
           })}
         </div>
         <div className="pointer-events-none absolute inset-0 text-[0.85em]">
