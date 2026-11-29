@@ -1,0 +1,30 @@
+# Normaliza finais de linha (Mac/Windows) e diz ao Git como tratar arquivos da Unity.
+* text=auto
+
+*.cs      text diff=csharp
+*.json    text
+*.md      text
+*.uss     text
+*.tss     text
+*.uxml    text
+
+# Arquivos YAML da Unity: mescla via UnityYAMLMerge se configurado; nunca normalizar como binário.
+*.unity    text merge=unityyamlmerge eol=lf
+*.prefab   text merge=unityyamlmerge eol=lf
+*.asset    text merge=unityyamlmerge eol=lf
+*.mat      text merge=unityyamlmerge eol=lf
+*.meta     text eol=lf
+*.controller text merge=unityyamlmerge eol=lf
+*.anim     text merge=unityyamlmerge eol=lf
+
+# Binários (arte/áudio). Quando a arte final chegar, considere Git LFS:
+#   git lfs install && git lfs track "*.psd" "*.fbx" "*.wav" "*.png" ...
+*.png  binary
+*.jpg  binary
+*.psd  binary
+*.fbx  binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary

@@ -1,0 +1,28 @@
+name: The Hidden Variable — testes de lógica
+
+# Roda o motor algébrico, as regras de jogo e TODAS as fases (validação + solução de referência)
+# sem precisar de licença da Unity, usando o mesmo código-fonte de Assets/Scripts.
+on:
+  push:
+    paths:
+      - "TheHiddenVariable/Assets/Scripts/Algebra/**"
+      - "TheHiddenVariable/Assets/Scripts/Gameplay/**"
+      - "TheHiddenVariable/Assets/Tests/**"
+      - "TheHiddenVariable/Assets/Data/Levels/**"
+      - "TheHiddenVariable/Tools/LogicTests/**"
+      - ".github/workflows/hidden-variable-tests.yml"
+  pull_request:
+    paths:
+      - "TheHiddenVariable/**"
+  workflow_dispatch:
+
+jobs:
+  logic-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Testes
+        run: dotnet test TheHiddenVariable/Tools/LogicTests/Tests --nologo --logger "console;verbosity=normal"

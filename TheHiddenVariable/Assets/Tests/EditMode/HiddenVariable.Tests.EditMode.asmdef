@@ -1,0 +1,25 @@
+{
+    "name": "HiddenVariable.Tests.EditMode",
+    "rootNamespace": "HiddenVariable.Tests",
+    "references": [
+        "HiddenVariable.Algebra",
+        "HiddenVariable.Gameplay",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "levelId": "world01_level07",
+  "name": "A Câmara dos Dois Núcleos",
+  "worldId": "world01",
+  "order": 7,
+  "objective": "A porta exige energia. Descubra quanto vale cada núcleo.",
+  "board": {
+    "width": 9,
+    "height": 9,
+    "rows": [
+      "####D####",
+      "#...V...#",
+      "#...=...#",
+      "#.......#",
+      "#.......#",
+      "#.X...X.#",
+      "#..111..#",
+      "#...@1..#",
+      "#########"
+    ]
+  },
+  "inventorySlots": 8,
+  "relation": "2x + 4 = 12",
+  "hiddenValues": [ { "variable": "x", "value": "4" } ],
+  "legend": [
+    { "symbol": "@", "entity": { "type": "player", "facing": "U" } },
+    { "symbol": "X", "entity": { "type": "unknown_core", "variable": "x" } },
+    { "symbol": "1", "entity": { "type": "unit", "value": "1" } },
+    { "symbol": "V", "entity": { "type": "value_lock", "tag": "trava", "variable": "x" } },
+    { "symbol": "D", "entity": { "type": "gate", "tag": "porta", "condition": "solved:trava" } }
+  ],
+  "entities": [
+    {
+      "type": "balance", "tag": "equilibrador", "x": 4, "y": 2,
+      "leftPan":  [ { "x": 1, "y": 2 }, { "x": 2, "y": 2 }, { "x": 3, "y": 2 }, { "x": 1, "y": 3 }, { "x": 2, "y": 3 }, { "x": 3, "y": 3 } ],
+      "rightPan": [ { "x": 5, "y": 2 }, { "x": 6, "y": 2 }, { "x": 7, "y": 2 }, { "x": 5, "y": 3 }, { "x": 6, "y": 3 }, { "x": 7, "y": 3 } ],
+      "leftCounterweight": "",
+      "rightCounterweight": "12"
+    }
+  ],
+  "goals": [ { "type": "open_gate", "target": "porta" } ],
+  "rules": { "allowedOperations": [ "remove_equal_amount", "divide_both_sides", "remove_from_one_side", "divide_one_side" ], "allowDrag": false, "chainPush": false },
+  "hints": {
+    "steps": [
+      "Observe os elementos que aparecem nos dois lados.",
+      "Há recursos que podem ser retirados sem alterar a relação.",
+      "Experimente retirar a mesma quantidade de ambos os lados."
+    ],
+    "eureka": "Quando a mesma quantidade sai dos dois pratos, a balança continua equilibrada.",
+    "demonstrationId": "balance_remove_both_sides"
+  },
+  "efficiencyMoves": 42,
+  "skills": [ "unknown_recognition", "equivalence", "inverse_operations", "division" ],
+  "solution": [
+    "FACE:U", "I",
+    "FACE:R", "I",
+    "L", "FACE:U", "I",
+    "R", "U", "FACE:R", "I",
+    "U", "L", "FACE:L", "I",
+    "R2", "FACE:R", "I",
+    "U", "L3",
+    "U", "DROP:1",
+    "L", "FACE:U", "DROP:2",
+    "R2", "FACE:U", "DROP:3",
+    "D", "FACE:U", "DROP:4",
+    "L", "FACE:U", "DROP:5",
+    "L", "FACE:U", "DROP:6",
+    "R3", "U", "I",
+    "OP:equilibrador:remove_equal_amount:4",
+    "OP:equilibrador:divide_both_sides:2",
+    "R", "U2", "FACE:L",
+    "VAL:trava:4"
+  ]
+}
