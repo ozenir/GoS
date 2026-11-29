@@ -197,7 +197,7 @@ export const F_HIDRODINAMICA: LessonContentInput = {
             { kind: "curve", points: [[3, 0.6], [4.0, 0.5], [4.9, 0.1]], ink: "data", dashed: false, arrow: "end", smooth: true, label: "" },
             sg([-0.25, 4.6], [-0.25, 0.6], "intermediate", "both", "$h = 5\\,\\text{m}$", false, "thin"),
             vc([3.05, 0.6], [4.1, 0.6], "red", "$v$"),
-          ], "sm", "nível largo, quase parado; saída a $h$ abaixo"),
+          ], "md", "nível largo, quase parado; saída a $h$ abaixo"),
         ]],
         [1.4, [
           DER("s6-d", [

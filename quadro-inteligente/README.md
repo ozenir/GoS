@@ -26,9 +26,9 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - **Problema irmão** ao final de cada aula, com atalho para preparar a aula dele; **material didático** (lista de exercícios + gabarito comentado) pronto para PDF.
 - Cores pedagógicas consistentes e personalizáveis: dados (azul), intermediários (verde), variáveis (laranja), resultados (vermelho).
 - Química: estruturas moleculares 2D e equações com `\ce{...}`.
-- **Biblioteca em pastas, por fundamento:** Física › Mecânica › fundamento (Gravitação, Leis de Newton, Hidrostática...). Ao abrir um fundamento aparecem a **Aula** e a **Aula de exercícios**; fundamentos ainda sem aula aparecem como "em preparação", com atalho para prepará-los com a IA. As demais disciplinas mostram a lista de aulas direto (não há pastas por série). O fundamento e o tipo são escolhidos ao criar a aula; cada aula pode ser movida de pasta, renomeada ou excluída, e há busca em todas as pastas. Exportação em PDF.
+- **Biblioteca em pastas, por fundamento:** Física › Mecânica › fundamento (Gravitação, Leis de Newton, Hidrostática...). Ao abrir um fundamento aparecem a **Aula** e a **Aula de exercícios**; um fundamento sem aula aparece como "em preparação", com atalho para prepará-lo com a IA. As demais disciplinas mostram a lista de aulas direto (não há pastas por série). O fundamento e o tipo são escolhidos ao criar a aula; cada aula pode ser movida de pasta, renomeada ou excluída, e há busca em todas as pastas. Exportação em PDF.
 - **Aulas modelo por disciplina**, prontas para apresentar sem custo: Matemática (função quadrática), Física (pêndulo simples), Química (combustão do metano), Biologia (fotossíntese), Geografia (escala cartográfica), História (Revolução Industrial), Língua Portuguesa (crase) e Inglês (Present Perfect × Simple Past).
-- **Física · Mecânica por fundamento** — 14 dos 19 fundamentos com aula e aula de exercícios prontas, com demonstrações, exemplos resolvidos, rascunhos e sub-rascunhos. Veja a tabela abaixo.
+- **Física · Mecânica por fundamento** — os 19 fundamentos com aula e aula de exercícios prontas, com demonstrações, exemplos resolvidos, rascunhos e sub-rascunhos. Veja a tabela abaixo.
 
 ## Física · Mecânica, por fundamento
 
@@ -36,10 +36,10 @@ A Física é organizada por **fundamento**, não por série (a BNCC organiza o E
 
 | # | Fundamento | Aulas prontas que o compõem (tabela seguinte) |
 |---|---|---|
-| 1 | Introdução à Cinemática | em preparação |
+| 1 | Introdução à Cinemática | aula própria (tabela de aulas novas) |
 | 2 | Movimento Retilíneo Uniforme | 2 |
 | 3 | Movimento Retilíneo Uniformemente Variado | 3 |
-| 4 | Análise Gráfica | em preparação |
+| 4 | Análise Gráfica | aula própria |
 | 5 | Cinemática Vetorial | 5 |
 | 6 | Lançamentos | 4 + 6 |
 | 7 | Movimento Circular | 7 |
@@ -48,15 +48,27 @@ A Física é organizada por **fundamento**, não por série (a BNCC organiza o E
 | 10 | Dinâmica do Movimento Circular | 11 |
 | 11 | Trabalho e Energia | 12 + 13 |
 | 12 | Impulso e Quantidade de Movimento | 15 |
-| 13 | Colisões | em preparação |
+| 13 | Colisões | aula própria |
 | 14 | Equilíbrio de Corpo Extenso | 17 + 18 |
-| 15 | Leis de Kepler | em preparação |
+| 15 | Leis de Kepler | aula própria |
 | 16 | Gravitação | 16 |
 | 17 | Hidrostática | 19 + 20 |
-| 18 | Hidrodinâmica | em preparação |
+| 18 | Hidrodinâmica | aula própria |
 | 19 | Análise Dimensional | 1 |
 
-O mapeamento está em `server/src/samples/fisica/index.ts`. As aulas prontas (arquivos em `server/src/samples/fisica/`):
+O mapeamento está em `server/src/samples/fisica/index.ts`.
+
+Aulas escritas já por fundamento (arquivos `introducao-cinematica.ts`, `analise-grafica.ts`, `colisoes.ts`, `leis-de-kepler.ts` e `hidrodinamica.ts`):
+
+| Fundamento | Conteúdo | Simulador |
+|---|---|---|
+| Introdução à Cinemática | ponto material, referencial (repouso, movimento e trajetória relativos), deslocamento × distância, velocidade média escalar e vetorial, km/h ÷ 3,6 | movimento retilíneo |
+| Análise Gráfica | eixos, inclinação e área nos gráficos $s \times t$, $v \times t$ e $a \times t$; tangente e velocidade instantânea; área com sinal | movimento retilíneo |
+| Colisões | conservação de $Q$, coeficiente de restituição, choques elástico, parcial e inelástico, energia dissipada | colisões |
+| Leis de Kepler | panorama histórico, as três leis com o enunciado em destaque, elipse e excentricidade, velocidade areolar, periélio × afélio, $T^2/a^3$ e $a = (d_P + d_A)/2$ — sequência baseada no material de aula do professor | órbitas |
+| Hidrodinâmica | vazão, continuidade, Bernoulli (energia por volume), Venturi, Torricelli | escoamento em tubo (novo) |
+
+As aulas prontas que compõem os demais fundamentos (arquivos em `server/src/samples/fisica/`):
 
 | # | Aula | Habilidades BNCC | Demonstrações em rascunho |
 |---|---|---|---|
@@ -85,7 +97,7 @@ Na biblioteca, cada aula tem uma capa desenhada com o símbolo do tema (régua, 
 
 ### Questões resolvidas (ENEM e ITA)
 
-A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: blocos de 6 questões de provas aplicadas (um bloco por aula pronta do fundamento) — 1 de aquecimento, 3 no nível do ENEM e 2 no nível do ITA —, cada uma em duas etapas (enunciado com leitura guiada; resolução com gabarito e um **macete** em destaque), com dúvidas prováveis, rascunhos nas passagens mais difíceis e um simulador com experimentos ligados às questões. A fonte de cada questão (prova, ano e número) aparece no quadro e nas notas do professor; quando o original depende de figura ou tem alternativas em forma de gráfico, a questão é marcada como "adaptada" e o gabarito oficial é indicado. Os arquivos ficam em `server/src/samples/fisica/questoes/`.
+A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: blocos de 6 questões de provas aplicadas (um bloco por aula pronta do fundamento) — 1 de aquecimento, 3 no nível do ENEM e 2 no nível do ITA —, cada uma em duas etapas (enunciado com leitura guiada; resolução com gabarito e um **macete** em destaque), com dúvidas prováveis, rascunhos nas passagens mais difíceis e um simulador com experimentos ligados às questões. A fonte de cada questão (prova, ano e número) aparece no quadro e nas notas do professor; quando o original depende de figura ou tem alternativas em forma de gráfico, a questão é marcada como "adaptada" e o gabarito oficial é indicado. Nas listas de Leis de Kepler e Colisões, temas que o ENEM quase não cobra (as colisões do ENEM já estão na lista de Impulso), questões mais acessíveis do ITA ocupam o nível intermediário, com a fonte real indicada; nas questões dissertativas do ITA, que não têm gabarito oficial, a resolução é marcada como nossa. Os arquivos ficam em `server/src/samples/fisica/questoes/`.
 
 | # | Aula | Aquecimento | Nível ENEM | Nível ITA |
 |---|---|---|---|---|
@@ -109,6 +121,11 @@ A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: b
 | 18 | Momento e alavancas | ENEM 2018 (pinça) | ENEM 2015, 2024, 2021 PPL* | ITA 2013, ITA 2018 |
 | 19 | Hidrostática | ENEM 2010 (seringa) | ENEM 2025, 2013, 2015 | ITA 2026, ITA 2015 |
 | 20 | Empuxo | ENEM 2010 (escultura na piscina) | ENEM 2011, 2012, 2017 2ª aplic. | ITA 2025, ITA 2016 |
+| — | Introdução à Cinemática | ENEM 2013 (ola mexicana) | ENEM 2012, 2023 PPL, ITA 2009 | ITA 2009, ITA 2018 |
+| — | Análise Gráfica | ENEM 2018 PPL (carro de teste) | ENEM 2017, 2022, ITA 2017 | ITA 2018, ITA 2023 |
+| — | Colisões | ITA 2015 (nêutrons) | ITA 2012, 2010, 2009 | ITA 2013, ITA 2017 |
+| — | Leis de Kepler | ENEM 2012 (laço de Marte) | ITA 2010, ITA 2008, ENEM 2024 PPL | ITA 2011, ITA 2013 |
+| — | Hidrodinâmica | ENEM 2026 (polegar na mangueira) | ENEM 2014, 2013, 2020 PPL | ITA 2022, ITA 2016 |
 
 \* questão que também aparece na lista de outra aula, com outro foco (a abertura da lista avisa). Para os temas novos (vetores, polias, estática, hidrostática), o ENEM regular tem poucas questões; por isso entram também a reaplicação (PPL), a 2ª aplicação, a edição digital e provas mais antigas do ITA (2010 a 2016).
 
@@ -117,7 +134,7 @@ A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: b
 | Simulador | Aulas modelo |
 |---|---|
 | Régua de velocidades e ordens de grandeza | Grandezas e unidades |
-| Movimento retilíneo (MU, MUV, encontro, gráficos s × t e v × t) | Movimento uniforme, MUV |
+| Movimento retilíneo (MU, MUV, encontro, gráficos s × t e v × t) | Introdução à Cinemática, Movimento uniforme, MUV, Análise Gráfica |
 | Soma e decomposição de vetores (resultante, componentes, diferença) | Vetores |
 | Lançamento oblíquo, horizontal e vertical (vários planetas, alvo) | Queda livre, lançamentos |
 | Movimento circular uniforme | Movimento circular |
@@ -128,8 +145,9 @@ A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: b
 | Trabalho, energia cinética e potência | Trabalho e potência |
 | Conservação da energia (rampa de skate) | Conservação da energia |
 | Lançador de mola (lei de Hooke, energia elástica, velocidade de saída) | Força elástica |
-| Colisões e quantidade de movimento | Impulso e colisões |
-| Órbitas e leis de Kepler | Gravitação |
+| Colisões e quantidade de movimento | Impulso, Colisões |
+| Órbitas e leis de Kepler | Gravitação, Leis de Kepler |
+| Escoamento num tubo de Venturi (continuidade, Bernoulli, manômetros) | Hidrodinâmica |
 | Nó com dois fios (trações e triângulo de forças) | Equilíbrio do ponto material |
 | Gangorra (momentos, equilíbrio e giro) | Momento e alavancas |
 | Pressão na profundidade e prensa hidráulica | Hidrostática |
@@ -143,7 +161,7 @@ Cada lista de questões usa o simulador da sua aula, com experimentos montados a
 
 O catálogo fica em `shared/src/simulators.ts` (parâmetros, limites e cores) e os desenhos em `web/src/sim/modules/`. Os simuladores das aulas modelo estão em `server/src/samples/simulators.ts`.
 
-Para dar aula a um fundamento "em preparação", escreva a aula e a lista no mesmo formato (atalhos em `server/src/samples/kit.ts` e `fisica/questoes/kit.ts`) e registre-as em `FUNDAMENTOS`, em `server/src/samples/fisica/index.ts`. Para organizar outra disciplina por fundamento, acrescente as áreas e os fundamentos dela em `CURRICULUM` (`shared/src/catalog.ts`).
+Para acrescentar um fundamento (ou uma aula a um fundamento "em preparação"), escreva a aula e a lista no mesmo formato (atalhos em `server/src/samples/kit.ts` e `fisica/questoes/kit.ts`) e registre-as em `FUNDAMENTOS`, em `server/src/samples/fisica/index.ts`. Para organizar outra disciplina por fundamento, acrescente as áreas e os fundamentos dela em `CURRICULUM` (`shared/src/catalog.ts`).
 - Identidade visual do Instituto Elementar: azul-marinho e dourado, Bricolage Grotesque e Figtree.
 
 ## Requisitos

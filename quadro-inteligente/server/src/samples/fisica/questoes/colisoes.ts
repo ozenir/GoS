@@ -192,7 +192,7 @@ export const FQ_COLISOES: LessonContentInput = {
         "Considere uma bola de basquete de $600\\,\\text{g}$ a $5\\,\\text{m}$ de altura e, logo acima dela, uma de tênis de $60\\,\\text{g}$. A seguir, num dado instante, ambas as bolas são deixadas cair.",
         "Supondo choques perfeitamente elásticos e ausência de eventuais resistências, e considerando $g = 10\\,\\text{m/s}^2$, assinale o valor que mais se aproxima da altura máxima alcançada pela bola de tênis em sua ascensão após o choque.",
       ],
-      figura: DIAG("q4-fig", [-1.6, 3.6], [-0.4, 6.4], [
+      figura: DIAG("q4-fig", [-1.6, 3.6], [-0.4, 7.2], [
         ground([-1.4, 0], [3.4, 0], "below"),
         ball([0, 5.0], 0.45, "variable", "basquete"),
         ball([0, 5.7], 0.2, "intermediate", "tênis"),
