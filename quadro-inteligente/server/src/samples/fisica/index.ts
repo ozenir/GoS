@@ -58,6 +58,8 @@ import { F_ANALISE_GRAFICA } from "./analise-grafica.ts";
 import { FQ_ANALISE_GRAFICA } from "./questoes/analise-grafica.ts";
 import { F_COLISOES } from "./colisoes.ts";
 import { FQ_COLISOES } from "./questoes/colisoes.ts";
+import { F_HIDRODINAMICA } from "./hidrodinamica.ts";
+import { FQ_HIDRODINAMICA } from "./questoes/hidrodinamica.ts";
 
 
 type Fonte = { src: string; content: LessonContentInput; icon: LessonIcon };
@@ -88,6 +90,7 @@ const EMPUXO = A("fisica-em1-empuxo", F1_EMPUXO, F1Q_EMPUXO, "empuxo");
 const KEPLER = A("fisica-leis-de-kepler", F_KEPLER, FQ_KEPLER, "kepler");
 const GRAFICOS = A("fisica-analise-grafica", F_ANALISE_GRAFICA, FQ_ANALISE_GRAFICA, "graficos");
 const COLISOES = A("fisica-colisoes", F_COLISOES, FQ_COLISOES, "choque");
+const HIDRODINAMICA = A("fisica-hidrodinamica", F_HIDRODINAMICA, FQ_HIDRODINAMICA, "fluxo");
 const INTRO = A("fisica-introducao-a-cinematica", F_INTRO_CINEMATICA, FQ_INTRO_CINEMATICA, "cinematica");
 
 /**
@@ -112,6 +115,7 @@ const FUNDAMENTOS: Record<string, { partes: ReturnType<typeof A>[]; titulo?: str
   "leis-de-kepler": { partes: [KEPLER] },
   gravitacao: { partes: [GRAVITACAO] },
   hidrostatica: { partes: [HIDROSTATICA, EMPUXO], titulo: "Hidrostática: pressão, Stevin, Pascal e empuxo", tema: "Hidrostática — pressão, teorema de Stevin, princípio de Pascal e empuxo" },
+  hidrodinamica: { partes: [HIDRODINAMICA] },
   "analise-dimensional": { partes: [GRANDEZAS] },
 };
 

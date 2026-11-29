@@ -22,6 +22,7 @@ import { knot } from "./modules/knot";
 import { lever } from "./modules/lever";
 import { pressure } from "./modules/pressure";
 import { buoyancy } from "./modules/buoyancy";
+import { flow } from "./modules/flow";
 
 export const SIM_MODULES: Record<SimKind, SimModule> = {
   speed_scale: speedScale,
@@ -43,6 +44,7 @@ export const SIM_MODULES: Record<SimKind, SimModule> = {
   lever,
   pressure,
   buoyancy,
+  flow,
   quadratic,
   stoichiometry,
   photosynthesis,

@@ -43,6 +43,7 @@ export const SIM_KINDS = [
   "lever",
   "pressure",
   "buoyancy",
+  "flow",
   "quadratic",
   "stoichiometry",
   "photosynthesis",
@@ -330,6 +331,18 @@ export const SIM_SPECS: Record<SimKind, SimSpec> = {
       { key: "V", label: "Volume do bloco", symbol: "V", unit: "L", min: 0.1, max: 10, step: 0.1, default: 2, color: C.white },
       { key: "rhoC", label: "Densidade do bloco", symbol: "ρ_c", unit: "g/cm³", min: 0.1, max: 12, step: 0.05, default: 0.6, color: C.gold },
       { key: "rhoL", label: "Líquido", symbol: "ρ_L", unit: "g/cm³", min: 0.8, max: 13.6, step: 0.01, default: 1, color: C.sky, choices: [{ value: 0.8, label: "Óleo (0,80)" }, { value: 1, label: "Água (1,00)" }, { value: 1.03, label: "Água do mar (1,03)" }, { value: 13.6, label: "Mercúrio (13,6)" }] },
+    ],
+  },
+  flow: {
+    kind: "flow",
+    title: "Escoamento num tubo: continuidade e Bernoulli",
+    subject: "Física",
+    description:
+      "Água escoando num tubo horizontal com um estrangulamento (tubo de Venturi), com vazão e diâmetros escolhidos. Partículas mostram o escoamento: no trecho estreito elas andam mais depressa (continuidade, A₁v₁ = A₂v₂). Dois manômetros de coluna d'água mostram que onde a velocidade é maior a pressão é menor (Bernoulli): Δp = ½ρ(v₂² − v₁²). Use em vazão, equação da continuidade, Bernoulli, Venturi, mangueira apertada e sustentação.",
+    params: [
+      { key: "Q", label: "Vazão", symbol: "Q", unit: "L/s", min: 0.1, max: 10, step: 0.1, default: 2, color: C.sky },
+      { key: "d1", label: "Diâmetro do tubo largo", symbol: "d₁", unit: "cm", min: 1, max: 15, step: 0.5, default: 5, color: C.gold },
+      { key: "d2", label: "Diâmetro do estrangulamento", symbol: "d₂", unit: "cm", min: 0.5, max: 15, step: 0.5, default: 2.5, color: C.coral },
     ],
   },
   quadratic: {
