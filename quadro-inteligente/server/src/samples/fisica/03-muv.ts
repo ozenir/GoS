@@ -56,7 +56,7 @@ export const F1_MUV: LessonContentInput = {
         [DIAG("s1-fig", [-1, 13], [-1.6, 3.6], [
           sg([-0.5, 0], [12.5, 0], "ink", "end"),
           lbl([12.5, -0.3], "$s$", "ink", "below", "sm"),
-          block([1.2, 0.75], 0.7, "data", ""),
+          block([1.2, 0.75], 1.4, "data", ""),
           vc([2.3, 2.2], [6.5, 2.2], "data", "$\\vec v$"),
           vc([6.3, 1.3], [3.8, 1.3], "red", "$\\vec a$"),
           sg([10.5, -0.2], [10.5, 2.4], "gray", "none", "", true, "thin"),

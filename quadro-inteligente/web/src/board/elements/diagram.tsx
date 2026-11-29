@@ -171,7 +171,8 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
       }
       case "body": {
         const c = P(s.at);
-        const r = s.size * S;
+        // bola: size = raio; bloco: size = lado (o bloco ocupa at ± size/2)
+        const r = s.shape === "ball" ? s.size * S : (s.size * S) / 2;
         if (s.shape === "ball") L.specs = R.solidCircle(c[0], c[1], r, seed);
         else {
           const pts = [[c[0] - r, c[1] - r], [c[0] + r, c[1] - r], [c[0] + r, c[1] + r], [c[0] - r, c[1] + r]];

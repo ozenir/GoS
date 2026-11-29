@@ -93,11 +93,11 @@ export const F1_QUEDA: LessonContentInput = {
           elements: [
             T("s2-r1-q", "Queremos mostrar: sem ar, um corpo pesado e um leve caem com a mesma aceleração."),
             DIAG("s2-r1-f", [-0.5, 7.5], [-0.6, 2.6], [
-              block([1, 1.6], 0.55, "data", "P"),
+              block([1, 1.6], 1.1, "data", "P"),
               ball([1, 0.4], 0.18, "variable", "L"),
               sg([1, 1.05], [1, 0.58], "ink"),
               lbl([1, -0.25], "juntos: mais rápido ou mais devagar?", "ink", "below", "sm"),
-              block([5.5, 1.3], 0.6, "gray", "P+L"),
+              block([5.5, 1.3], 1.2, "gray", "P+L"),
             ], "md", "o experimento de pensamento de Galileu"),
             LIST("s2-r1-l", [
               "Se pesado caísse mais rápido: $P$ + $L$ amarrados pesam mais → cairiam MAIS rápido que $P$.",

@@ -73,7 +73,7 @@ export const F_INTRO_CINEMATICA: LessonContentInput = {
         [1.3, [
           DIAG("s2-f", [-0.4, 8.4], [-0.8, 3.8], [
             sg([0, 0], [8, 0], "gray", "none", "", false, "bold"),
-            block([3, 1.1], 1.0, "data", "ônibus"),
+            block([3, 1.0], 2.0, "data", "ônibus"),
             pt([3, 1.6], "variable", "passageiro"),
             vc([4.2, 1.1], [6.0, 1.1], "data", "$72\\,\\text{km/h}$"),
             pt([7.2, 0.4], "red", "poste"),

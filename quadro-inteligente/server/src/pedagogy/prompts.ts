@@ -157,7 +157,7 @@ Tintas ("ink") — prefira os PAPÉIS PEDAGÓGICOS, que têm cores consistentes 
   · arc { center, radius, startDeg, endDeg, ink, dashed, arrow, label } (graus, anti-horário a partir do eixo x)
   · angle { vertex, from, to, radius, label, ink, arrow, right } — marca o ângulo entre os raios vertex→from e vertex→to; right=true desenha o símbolo de ângulo reto
   · rect { from, to, ink, fill, dashed, label }
-  · body { shape:"ball"|"block", at, size, ink, label } — corpo/objeto preenchido (massa, bloco, carga)
+  · body { shape:"ball"|"block", at, size, ink, label } — corpo/objeto preenchido (massa, bloco, carga). "at" é o CENTRO; na bola size = raio, no bloco size = lado (ocupa at ± size/2). Bloco apoiado numa superfície em y = y0: at[1] = y0 + size/2 (nem afundado nem flutuando)
   · support { from, to, ink, side:"above"|"below"|"left"|"right" } — superfície hachurada (teto, chão, parede); side indica de que lado ficam as hachuras
   · spring { from, to, ink, coils, label }
   · curve { points, ink, dashed, arrow, smooth, label } — traço livre por pontos

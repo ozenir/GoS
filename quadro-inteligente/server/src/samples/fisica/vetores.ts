@@ -55,7 +55,7 @@ export const F1_VETORES: LessonContentInput = {
       DIAG("s1-fig", [-1, 13], [-1.4, 8], [
         sg([-0.5, 0], [12.5, 0], "ink", "none", "", false, "bold"), sg([-0.5, 6], [12.5, 6], "ink", "none", "", false, "bold"),
         lbl([12.6, 0], "margem", "ink", "right", "sm"), lbl([12.6, 6], "margem", "ink", "right", "sm"),
-        { kind: "body", shape: "block", at: [2, 0.6], size: 0.7, ink: "data", label: "barco" },
+        { kind: "body", shape: "block", at: [2, 0.6], size: 1.4, ink: "data", label: "barco" },
         vc([2, 1.1], [2, 4.4], "data", "$5\\,\\text{m/s}$"),
         vc([7, 3], [9.4, 3], "variable", "correnteza $3\\,\\text{m/s}$"),
         sg([0.6, 0], [0.6, 6], "gray", "both", "$120\\,\\text{m}$", true),
