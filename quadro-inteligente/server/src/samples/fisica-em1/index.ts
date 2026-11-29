@@ -22,6 +22,9 @@ import { F1Q_MUV } from "./questoes/03-muv.ts";
 import { F1Q_QUEDA } from "./questoes/04-queda-livre.ts";
 import { F1Q_OBLIQUO } from "./questoes/05-lancamento-obliquo.ts";
 import { F1Q_MCU } from "./questoes/06-mcu.ts";
+import { F1Q_NEWTON } from "./questoes/07-leis-de-newton.ts";
+import { F1Q_ATRITO } from "./questoes/08-atrito-plano-inclinado.ts";
+import { F1Q_TRABALHO } from "./questoes/09-trabalho-energia.ts";
 
 export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-01-grandezas-unidades", content: F1_GRANDEZAS },
@@ -37,8 +40,11 @@ export const FISICA_EM1: { id: string; content: LessonContentInput }[] = [
   { id: "fisica-em1-06-movimento-circular", content: F1_MCU },
   { id: "fisica-em1-06-movimento-circular-questoes", content: F1Q_MCU },
   { id: "fisica-em1-07-leis-de-newton", content: F1_NEWTON },
+  { id: "fisica-em1-07-leis-de-newton-questoes", content: F1Q_NEWTON },
   { id: "fisica-em1-08-atrito-plano-inclinado", content: F1_ATRITO },
+  { id: "fisica-em1-08-atrito-plano-inclinado-questoes", content: F1Q_ATRITO },
   { id: "fisica-em1-09-trabalho-energia-potencia", content: F1_TRABALHO },
+  { id: "fisica-em1-09-trabalho-energia-potencia-questoes", content: F1Q_TRABALHO },
   { id: "fisica-em1-10-conservacao-energia", content: F1_ENERGIA },
   { id: "fisica-em1-11-quantidade-de-movimento", content: F1_MOMENTO },
   { id: "fisica-em1-12-gravitacao-kepler", content: F1_GRAVITACAO },
