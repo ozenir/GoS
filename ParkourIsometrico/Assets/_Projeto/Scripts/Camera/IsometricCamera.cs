@@ -19,7 +19,7 @@ namespace ParkourIso
         [Tooltip("Inclinação vertical. 30° = isométrico clássico de jogos, 35.26° = isométrico 'verdadeiro'.")]
         [SerializeField] float pitch = 35f;
         [SerializeField] float startYaw = 45f;
-        [SerializeField] float distance = 40f;
+        [SerializeField] float distance = 30f;
         [SerializeField] float orthographicSize = 7.5f;
 
         [Header("Movimento")]

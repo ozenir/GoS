@@ -16,7 +16,14 @@ namespace ParkourIso
         protected override void Awake()
         {
             base.Awake();
-            if (flag != null) MaterialUtil.SetColor(flag, inactiveColor);
+            SetFlagColor(inactiveColor, 0.4f);
+        }
+
+        void SetFlagColor(Color c, float glow)
+        {
+            if (flag == null) return;
+            MaterialUtil.SetColor(flag, c);
+            MaterialUtil.SetEmission(flag, c * glow);
         }
 
         public void SetFlag(Renderer r) => flag = r;
@@ -26,7 +33,7 @@ namespace ParkourIso
             player.SetCheckpoint(transform.position, transform.rotation);
             if (activated) return;
             activated = true;
-            if (flag != null) MaterialUtil.SetColor(flag, activeColor);
+            SetFlagColor(activeColor, 3f);
             GameEvents.ShowMessage("Checkpoint!", 1.5f);
         }
     }

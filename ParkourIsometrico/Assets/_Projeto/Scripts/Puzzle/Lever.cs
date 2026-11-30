@@ -35,7 +35,10 @@ namespace ParkourIso
 
         void UpdateIndicator()
         {
-            if (indicator != null) MaterialUtil.SetColor(indicator, IsOn ? onColor : offColor);
+            if (indicator == null) return;
+            Color c = IsOn ? onColor : offColor;
+            MaterialUtil.SetColor(indicator, c);
+            MaterialUtil.SetEmission(indicator, c * 3f);
         }
 
         void Update()

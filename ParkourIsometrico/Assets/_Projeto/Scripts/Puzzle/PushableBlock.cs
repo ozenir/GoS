@@ -17,6 +17,8 @@ namespace ParkourIso
         [SerializeField] float fallGravity = 30f;
         [Tooltip("Abaixo desta altura o bloco volta para a posição inicial.")]
         [SerializeField] float resetHeight = -20f;
+        [Tooltip("Cor do bloco: placas coloridas só aceitam blocos da mesma cor.")]
+        [SerializeField] PuzzleColor color = PuzzleColor.Qualquer;
 
         BoxCollider box;
         Vector3 startPosition;
@@ -36,6 +38,12 @@ namespace ParkourIso
         readonly Collider[] buffer = new Collider[16];
 
         public bool IsBusy => moving || falling;
+
+        public PuzzleColor Color
+        {
+            get => color;
+            set => color = value;
+        }
 
         Vector3 HalfExtents => Vector3.Scale(box.size, transform.lossyScale) * 0.5f;
         Vector3 Center => transform.TransformPoint(box.center);
@@ -90,6 +98,7 @@ namespace ParkourIso
             moveT = 0f;
             moveFrom = transform.position;
             moveTo = transform.position + dir * distance;
+            GameEvents.NotifyBlockPushed();
             return true;
         }
 
