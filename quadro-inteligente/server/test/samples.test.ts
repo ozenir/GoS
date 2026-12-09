@@ -2,6 +2,7 @@
  * Aulas modelo do sistema: todas precisam passar na mesma validação
  * semântica aplicada às aulas geradas (ids, roteiro, LaTeX, rascunhos).
  */
+import { assertMetodo } from "./metodo.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -141,23 +142,15 @@ test("pêndulo: aula de pré-requisitos ligada à aula e com todos os passos da 
   assert.equal(pre.prerequisiteFor, aula.id, "botão Ir para a aula na aula de pré-requisitos");
   assert.equal(aula.prerequisiteFor, "");
   const c = pre.content!;
-  // aquecimento, diagnóstico, gabarito, desafio, 6 tijolos, mistura, explicar, ticket de saída
-  assert.deepEqual(c.steps.map((s) => s.id), ["p1", "p2", "p3", "p4", "p5", "t1", "t2", "t3", "t4", "t5", "t6", "p12", "p13", "p14"]);
-  const notes = (st: (typeof c.steps)[number]) => st.board.filter((el) => el.type === "note") as { title: string }[];
-  for (const id of ["t1", "t2", "t3", "t4", "t5", "t6"]) {
-    const st = c.steps.find((s) => s.id === id)!;
-    assert.ok(notes(st).some((n) => n.title === "Para pensar"), `${id}: pergunta de por quê`);
-    assert.ok(st.script.some((g) => g.cue?.startsWith("Autoexplicação")), `${id}: o aluno explica com as próprias palavras`);
-    assert.ok(st.board.some((el) => el.id === `${id}-fade` && el.type === "table" && el.rows.length === 3), `${id}: exemplo com apoio retirado`);
-    assert.ok(st.scratchpads.length > 0, `${id}: a regra é derivada num rascunho`);
-    assert.ok(c.plan.commonMistakes.some((m) => m.stepId === id), `${id}: erro frequente`);
-  }
-  // no quadro, só o que se mostra ao aluno; a orientação pedagógica vem no roteiro, em ordem, junto das falas
-  for (const st of c.steps) {
-    assert.equal(st.teacherNotes, "", `${st.id}: notas viraram orientações na ordem das falas`);
-    assert.ok(st.script.some((g) => g.cue), `${st.id}: tem orientação pedagógica no roteiro`);
-    assert.ok(!notes(st).some((n) => /Explique|Regra|E agora|Guarde|tipo de erro/.test(n.title)), `${st.id}: sem instruções ao professor no quadro`);
-  }
+  // 4 encontros: diagnóstico | revisão + tijolos 1–3 | revisão + tijolos 4–6 | revisão + mistura, explicar, ticket
+  assert.deepEqual(c.steps.map((s) => s.id), [
+    "p1", "p2", "p3", "p4", "p5",
+    "e2", "t1", "t1p", "t2", "t2p", "t3", "t3p",
+    "e3", "t4", "t4p", "t5", "t5p", "t6", "t6p",
+    "e4", "p12", "p13", "p14",
+  ]);
+  // o método de aula (docs/METODO-DE-AULA.md), verificado item a item
+  assertMetodo(c, "pré-requisitos do pêndulo");
   // o diagnóstico tem uma pergunta por tijolo, e o ticket de saída cobre os seis
   const diag = c.steps.find((s) => s.id === "p3")!.board.find((el) => el.id === "p3-q") as { items: string[] };
   assert.equal(diag.items.length, 6);

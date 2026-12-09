@@ -35,17 +35,16 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 
 Quando o aluno entende a aula mas não consegue fazer sozinho, quase sempre falta um "tijolo" anterior, ou o "entendi" era só reconhecimento (ilusão de fluência). A aula **Pré-requisitos do pêndulo simples** (`server/src/samples/pendulum-prerequisites.ts`) ataca os dois problemas antes da aula do pêndulo. Os seis tijolos são o que a dedução de $T_0 = 2\pi\sqrt{\ell/g}$ usa sem ensinar: (1) seno e cosseno, (2) decompor forças, (3) 2ª lei numa direção, com sinal, (4) radiano, (5) taxa de variação e (6) período, frequência e $\omega$.
 
-| Etapa | Passo da metodologia |
-|---|---|
-| 1 | Mapa de pré-requisitos (árvore dos tijolos); o roteiro de 60 min fica na orientação ao professor |
-| 2 | Aquecimento: recuperação sem consulta |
-| 3 | Diagnóstico rápido: uma pergunta por tijolo |
-| 4 | Gabarito passo a passo; nas orientações, a análise de erro (conceito, procedimento ou atenção) e o rastreio para trás: qual etapa revisar |
-| 5 | Desafio antes da teoria (falha produtiva): palpites sobre o pêndulo, testados no simulador |
-| 6–11 | Um tijolo por etapa: pergunta de "por quê", a regra derivada (com rascunho e sub-rascunho), exemplo com o apoio sumindo (resolvido → completa → sua vez), gabarito e "explique com suas palavras" |
-| 12 | Exercícios misturados: primeiro escolher o tijolo, depois resolver |
-| 13 | Explicar em voz alta e ligar cada tijolo à etapa da aula do pêndulo em que ele aparece |
-| 14 | Ticket de saída: um pêndulo resolvido sozinho com os seis tijolos, com indicação da etapa a revisar em caso de erro |
+A aula é pensada para **alunos com dificuldade de aprendizagem**, em aula particular, e segue o método de [docs/METODO-DE-AULA.md](docs/METODO-DE-AULA.md) — adotado para todas as aulas novas. São 23 etapas em 4 encontros de uns 45 minutos:
+
+| Etapas | Encontro | O que acontece |
+|---|---|---|
+| 1–5 | 1 · onde estamos | mapa dos tijolos, aquecimento sem consulta, diagnóstico (uma pergunta por tijolo), gabarito passo a passo com análise de erro e rastreio (nas orientações), desafio antes da teoria |
+| 6–12 | 2 · lado das forças | revisão relâmpago; tijolos 1, 2 e 3 |
+| 13–19 | 3 · lado do movimento | revisão relâmpago; tijolos 4, 5 e 6 |
+| 20–23 | 4 · juntar tudo | revisão relâmpago (com um tijolo antigo), exercícios misturados, explicar e conectar, ticket de saída |
+
+Cada tijolo tem duas etapas. **Entender:** pergunta de "por quê" → experiência concreta (régua, barbante, estojo, pote, chaveiro) → desenho e vocabulário → regra derivada (com rascunho e sub-rascunho) → pergunta relâmpago → exemplo resolvido pensando em voz alta. **Praticar:** cartão do procedimento → apoio que diminui (resolvido → juntos → com o cartão → sem o cartão) com escada de dicas → correção imediata → "cuidado" com o erro comum → o aluno explica com as próprias palavras. Os textos-padrão das orientações ficam em `server/src/samples/metodo.ts`, e o teste `assertMetodo` (`server/test/metodo.ts`) confere a estrutura.
 
 **Quadro × roteiro.** No quadro fica só o que se mostra ao aluno: exemplos, resoluções passo a passo e explicações com ilustrações. Tudo o que é para o professor está no roteiro, ao lado, em ordem cronológica: cada fala pode trazer uma **orientação pedagógica** (campo opcional `cue` do segmento do roteiro, terceiro item do `Say` em `kit.ts`), que aparece grifada em âmbar logo antes da fala a que se refere — e também no PDF da aula. As falas ao aluno continuam no texto normal.
 
