@@ -718,6 +718,10 @@ export interface LessonRecord {
   unit: string;
   /** Papel no fundamento: a aula ("lesson") ou a aula de exercícios ("exercises"); "" = avulsa. */
   role: LessonRole;
+  /** Id da aula de pré-requisitos desta aula (botão "Pré-requisitos" na apresentação); "" = nenhuma. */
+  prerequisiteLesson: string;
+  /** Nesta aula de pré-requisitos: id da aula que ela prepara (botão "Ir para a aula"); "" = não é de pré-requisitos. */
+  prerequisiteFor: string;
   depth: Depth;
   teacherNotes: string;
   hasImage: boolean;
@@ -745,7 +749,7 @@ export const LESSON_ICONS = [
   "grandezas", "movimento-uniforme", "muv", "queda-livre", "vetores", "lancamento", "mcu", "newton", "plano-inclinado",
   "polias", "centripeta", "trabalho", "energia", "mola", "colisao", "orbita", "equilibrio", "alavanca", "pressao", "empuxo",
   "kepler", "cinematica", "graficos", "choque", "fluxo",
-  "questoes", "parabola", "pendulo", "chama", "folha", "mapa", "engrenagem", "crase", "balao",
+  "questoes", "tijolos", "parabola", "pendulo", "chama", "folha", "mapa", "engrenagem", "crase", "balao",
 ] as const;
 export type LessonIcon = (typeof LESSON_ICONS)[number];
 

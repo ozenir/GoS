@@ -1,5 +1,5 @@
 import { ASSIST_LABELS, type AnyScratchpad, type AssistAction, type LessonRecord, type Scratchpad } from "@qi/shared";
-import { ArrowLeft, FileDown, FlaskConical, ListChecks, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Settings2, Shuffle, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowRight, BrickWall, FileDown, FlaskConical, ListChecks, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Settings2, Shuffle, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Board, type EntryMode } from "../board/Board";
@@ -27,6 +27,8 @@ export function PresentPage() {
   const [health, setHealth] = useState<Health | null>(null);
 
   useEffect(() => {
+    setLesson(null);
+    setLoadError(null);
     api.get(id).then(setLesson).catch((e) => setLoadError(e.message));
     api.health().then(setHealth).catch(() => setHealth(null));
   }, [id]);
@@ -48,7 +50,8 @@ export function PresentPage() {
     );
   }
   if (!lesson.content) return <Navigate to={`/aulas/${lesson.id}/preparar`} replace />;
-  return <Presenter lesson={lesson} onLesson={setLesson} health={health} />;
+  // key: ao ir da aula para a de pré-requisitos (e de volta), a apresentação recomeça do zero.
+  return <Presenter key={lesson.id} lesson={lesson} onLesson={setLesson} health={health} />;
 }
 
 function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesson: (l: LessonRecord) => void; health: Health | null }) {
@@ -368,6 +371,24 @@ function Presenter({ lesson, onLesson, health }: { lesson: LessonRecord; onLesso
           >
             <FlaskConical className="size-4" /> Simular
           </button>
+        )}
+        {lesson.prerequisiteLesson && (
+          <Link
+            to={`/aulas/${lesson.prerequisiteLesson}`}
+            title="Aula de pré-requisitos: aquecimento, diagnóstico, um tijolo por etapa, exercícios misturados e ticket de saída"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/[0.08] px-3 text-[13px] font-semibold tracking-tight text-fg transition-all duration-150 ease-fluid hover:border-accent/70 hover:bg-accent/[0.14] active:scale-[0.97]"
+          >
+            <BrickWall className="size-4 text-accent" /> Pré-requisitos
+          </Link>
+        )}
+        {lesson.prerequisiteFor && (
+          <Link
+            to={`/aulas/${lesson.prerequisiteFor}`}
+            title="Ir para a aula que estes pré-requisitos preparam"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/[0.08] px-3 text-[13px] font-semibold tracking-tight text-fg transition-all duration-150 ease-fluid hover:border-accent/70 hover:bg-accent/[0.14] active:scale-[0.97]"
+          >
+            Ir para a aula <ArrowRight className="size-4 text-accent" />
+          </Link>
         )}
         <AssistMenu disabled={!aiReady} reason="Configure o preparo de aulas (server/.env) para usar estes recursos." onPick={runAssist} />
         {hasSibling && (

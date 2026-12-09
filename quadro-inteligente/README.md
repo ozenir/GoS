@@ -28,7 +28,26 @@ Envie a foto de uma questão (Matemática, Física ou qualquer disciplina). A IA
 - Química: estruturas moleculares 2D e equações com `\ce{...}`.
 - **Biblioteca em pastas, por fundamento:** Física › Mecânica › fundamento (Gravitação, Leis de Newton, Hidrostática...). Ao abrir um fundamento aparecem a **Aula** e a **Aula de exercícios**; um fundamento sem aula aparece como "em preparação", com atalho para prepará-lo com a IA. As demais disciplinas mostram a lista de aulas direto (não há pastas por série). O fundamento e o tipo são escolhidos ao criar a aula; cada aula pode ser movida de pasta, renomeada ou excluída, e há busca em todas as pastas. Exportação em PDF.
 - **Aulas modelo por disciplina**, prontas para apresentar sem custo: Matemática (função quadrática), Física (pêndulo simples), Química (combustão do metano), Biologia (fotossíntese), Geografia (escala cartográfica), História (Revolução Industrial), Língua Portuguesa (crase) e Inglês (Present Perfect × Simple Past).
+- **Aula de pré-requisitos (experimento, no pêndulo simples):** o botão **Pré-requisitos**, ao lado de **Simular**, abre uma aula que prepara a aula do pêndulo; nela, o botão **Ir para a aula** volta. Veja a seção abaixo.
 - **Física · Mecânica por fundamento** — os 19 fundamentos com aula e aula de exercícios prontas, com demonstrações, exemplos resolvidos, rascunhos e sub-rascunhos. Veja a tabela abaixo.
+
+## Aula de pré-requisitos (experimento: pêndulo simples)
+
+Quando o aluno entende a aula mas não consegue fazer sozinho, quase sempre falta um "tijolo" anterior, ou o "entendi" era só reconhecimento (ilusão de fluência). A aula **Pré-requisitos do pêndulo simples** (`server/src/samples/pendulum-prerequisites.ts`) ataca os dois problemas antes da aula do pêndulo. Os seis tijolos são o que a dedução de $T_0 = 2\pi\sqrt{\ell/g}$ usa sem ensinar: (1) seno e cosseno, (2) decompor forças, (3) 2ª lei numa direção, com sinal, (4) radiano, (5) taxa de variação e (6) período, frequência e $\omega$.
+
+| Etapa | Passo da metodologia |
+|---|---|
+| 1 | Mapa de pré-requisitos (árvore dos tijolos) e roteiro de 60 min |
+| 2 | Aquecimento: recuperação sem consulta |
+| 3 | Diagnóstico rápido: uma pergunta por tijolo |
+| 4 | Gabarito com análise de erro (conceito, procedimento ou atenção) e rastreio para trás: qual etapa revisar |
+| 5 | Desafio antes da teoria (falha produtiva): palpites sobre o pêndulo, testados no simulador |
+| 6–11 | Um tijolo por etapa: pergunta de "por quê", a regra derivada (com rascunho e sub-rascunho), exemplo com o apoio sumindo (resolvido → completa → sua vez), gabarito e "explique com suas palavras" |
+| 12 | Exercícios misturados: primeiro escolher o tijolo, depois resolver |
+| 13 | Explicar em voz alta e ligar cada tijolo à etapa da aula do pêndulo em que ele aparece |
+| 14 | Ticket de saída: um pêndulo resolvido sozinho com os seis tijolos, com indicação da etapa a revisar em caso de erro |
+
+A ligação entre as duas aulas fica nos campos `prerequisiteLesson` / `prerequisiteFor` da aula (definidos em `server/src/samples/seed.ts`). Para repetir o experimento em outra aula, escreva a aula de pré-requisitos no mesmo formato e registre-a em `BASE` com `prerequisiteFor: "<id da aula>"`.
 
 ## Física · Mecânica, por fundamento
 

@@ -55,6 +55,8 @@ function normalize(raw: Partial<LessonRecord> & { id: string }): LessonRecord {
     grade: raw.grade !== undefined && isGrade(raw.grade) ? raw.grade : inferGrade(raw.level ?? ""),
     unit: typeof raw.unit === "string" ? raw.unit : "",
     role: isLessonRole(raw.role) ? raw.role : "",
+    prerequisiteLesson: typeof raw.prerequisiteLesson === "string" ? raw.prerequisiteLesson : "",
+    prerequisiteFor: typeof raw.prerequisiteFor === "string" ? raw.prerequisiteFor : "",
     depth: raw.depth ?? "intermediate",
     teacherNotes: raw.teacherNotes ?? "",
     hasImage: raw.hasImage ?? false,
@@ -101,7 +103,7 @@ function newId() {
 }
 
 export type LessonPatch = Partial<
-  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "unit" | "role" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage" | "icon">
+  Pick<LessonRecord, "status" | "title" | "subject" | "topic" | "level" | "grade" | "unit" | "role" | "prerequisiteLesson" | "prerequisiteFor" | "depth" | "teacherNotes" | "analysis" | "content" | "error" | "quality" | "imageHash" | "usage" | "icon">
 >;
 
 export const lessons = {

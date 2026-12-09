@@ -362,6 +362,21 @@ const DRAW: Record<IconName, ReactNode> = {
       <circle cx={27} cy={36} r={2} fill={RED} />
     </>
   ),
+  tijolos: (
+    // muro de tijolos e um tijolo dourado chegando: a aula de pré-requisitos
+    <>
+      {[
+        [6, 32, 12], [19, 32, 12], [32, 32, 10],
+        [6, 24, 6], [13, 24, 12], [26, 24, 12],
+        [6, 16, 12], [19, 16, 12],
+      ].map(([x, y, w]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={w} height={7} rx={1} fill="#e7b9a4" stroke={INK} strokeWidth={1.3} />
+      ))}
+      <rect x={27} y={9} width={12} height={7} rx={1} fill="#f2c230" stroke={INK} strokeWidth={1.4} transform="rotate(-12 33 12.5)" />
+      <Arrow x1={36} y1={5} x2={33} y2={10} c={GREEN} w={1.6} />
+      <line x1={4} y1={40} x2={44} y2={40} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+    </>
+  ),
   pendulo: (
     <>
       <Hatch x1={14} x2={34} y={6} />

@@ -4,6 +4,7 @@ import { lessons } from "../store.ts";
 import { checkLatex } from "../pedagogy/latex.ts";
 import { COMBUSTION_LESSON } from "./combustion.ts";
 import { PENDULUM_LESSON } from "./pendulum.ts";
+import { PENDULUM_PREREQ_LESSON } from "./pendulum-prerequisites.ts";
 import { FISICA } from "./fisica/index.ts";
 import { SAMPLE_SIMULATORS } from "./simulators.ts";
 import { BIOLOGY_LESSON, ENGLISH_LESSON, GEOGRAPHY_LESSON, HISTORY_LESSON, MATH_LESSON, PORTUGUESE_LESSON } from "./disciplines.ts";
@@ -13,12 +14,15 @@ type Sample = {
   id: string; grade: Grade; depth?: Depth; icon?: LessonIcon; content: LessonContentInput;
   /** Fundamento e papel nele (Física); "" nas disciplinas sem fundamentos. */
   unit?: string; role?: LessonRole;
+  /** Aula de pré-requisitos: id da aula que ela prepara (as duas ficam ligadas por botões na apresentação). */
+  prerequisiteFor?: string;
   /** Aulas modelo antigas que viraram esta (anotações do professor são trazidas). */
   legacy?: { id: string; step: (stepId: string) => string }[];
 };
 const BASE: Sample[] = [
   { id: "modelo-matematica-funcao-quadratica", grade: "em1", icon: "parabola", content: MATH_LESSON },
   { id: "exemplo-pendulo-simples", grade: "em2", icon: "pendulo", content: PENDULUM_LESSON },
+  { id: "exemplo-pendulo-simples-prerequisitos", grade: "em2", icon: "tijolos", content: PENDULUM_PREREQ_LESSON, prerequisiteFor: "exemplo-pendulo-simples" },
   { id: "exemplo-combustao-metano", grade: "em1", icon: "chama", content: COMBUSTION_LESSON },
   { id: "modelo-biologia-fotossintese", grade: "fund2", icon: "folha", content: BIOLOGY_LESSON },
   { id: "modelo-geografia-escala", grade: "fund2", icon: "mapa", content: GEOGRAPHY_LESSON },
@@ -39,6 +43,8 @@ export const SAMPLES: Sample[] = BASE.map((s) => ({ ...s, content: { ...s.conten
  */
 export function seedSamples() {
   lessons.setSampleOrder(SAMPLES.map((s) => s.id));
+  /** Aula → a sua aula de pré-requisitos. */
+  const prereqOf = new Map(SAMPLES.filter((s) => s.prerequisiteFor).map((s) => [s.prerequisiteFor!, s.id]));
   for (const s of SAMPLES) {
     const content = LessonContent.parse(s.content);
     const problems = validateLesson(content, checkLatex);
@@ -46,7 +52,7 @@ export function seedSamples() {
     if (!lessons.get(s.id)) {
       lessons.create({ id: s.id, subject: content.plan.subject, level: content.plan.level, grade: s.grade, depth: s.depth ?? "intermediate", teacherNotes: "", hasImage: false, sample: true, quality: config.ai.defaultQuality });
     }
-    lessons.update(s.id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject, level: content.plan.level, grade: s.grade, unit: s.unit ?? "", role: s.role ?? "", icon: s.icon ?? "" });
+    lessons.update(s.id, { status: "ready", content, title: content.plan.title, topic: content.plan.topic, subject: content.plan.subject, level: content.plan.level, grade: s.grade, unit: s.unit ?? "", role: s.role ?? "", icon: s.icon ?? "", prerequisiteLesson: prereqOf.get(s.id) ?? "", prerequisiteFor: s.prerequisiteFor ?? "" });
   }
   retireOldSamples();
 }
