@@ -18,13 +18,13 @@
  *      9. exercícios misturados (intercalação) ................... etapa 12
  *     10. ticket de saída ........................................ etapa 14
  *
- * Notação: a mesma da aula do pêndulo, em todas as etapas — arco x, raio
- * (no pêndulo, o comprimento do fio) ℓ, ângulo θ em radianos, peso mg,
- * período T (que na aula do pêndulo, para pequenas oscilações, é T₀).
+ * Notação, a mesma em todas as etapas — arco x, raio R, ângulo θ em
+ * radianos, peso mg, período T. Só quando chegamos ao pêndulo o raio do arco
+ * é o fio, de comprimento ℓ (R = ℓ), e o período de pequenas oscilações é T₀.
  *
  * Os seis tijolos (o que a aula do pêndulo usa sem ensinar):
  *   1 seno e cosseno · 2 decompor forças · 3 2ª lei numa direção, com sinal ·
- *   4 radiano (x = ℓθ) · 5 taxa de variação · 6 período, frequência e ω.
+ *   4 radiano (x = Rθ) · 5 taxa de variação · 6 período, frequência e ω.
  */
 import type { LessonContentInput } from "@qi/shared";
 import { ang, arc, ball, block, circ, DER, DIAG, EQ, GRAPH, ground, LIST, lbl, NOTE, pad, pt, ROWW, sg, step, T, TAB, vc } from "./kit.ts";
@@ -52,7 +52,7 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
       "Identificar e consolidar os seis conhecimentos que a dedução do período do pêndulo usa sem ensinar, de modo que o aluno consiga aplicá-los sozinho, sem consulta, num problema que mistura todos eles.",
     prerequisites: ["Razão e proporção", "Comprimento da circunferência", "Velocidade e aceleração médias"],
     finalAnswer:
-      "Ticket de saída: (a) $mg\\sin\\theta \\approx 0{,}20\\,\\text{N}$; (b) negativa, $a \\approx -1{,}0\\,\\text{m/s}^2$; (c) $x = \\ell\\theta = 5\\,\\text{cm}$; (d) $v = \\ell\\dot\\theta = 0{,}20\\,\\text{m/s}$; (e) $T = 1{,}4\\,\\text{s}$ e $\\omega = 2\\pi/T \\approx 4{,}5\\,\\text{rad/s}$.",
+      "Ticket de saída: (a) $mg\\sin\\theta \\approx 0{,}20\\,\\text{N}$; (b) negativa, $a \\approx -1{,}0\\,\\text{m/s}^2$; (c) $x = R\\theta = 5\\,\\text{cm}$; (d) $v = R\\dot\\theta = 0{,}20\\,\\text{m/s}$; (e) $T = 1{,}4\\,\\text{s}$ e $\\omega = 2\\pi/T \\approx 4{,}5\\,\\text{rad/s}$.",
     estimatedMinutes: 60,
     commonMistakes: [
       {
@@ -75,8 +75,8 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
       },
       {
         mistake: "Calcular o arco com o ângulo em graus: $x = 2 \\cdot 30 = 60\\,\\text{m}$.",
-        why: "A fórmula $x = \\ell\\theta$ parece valer para qualquer unidade de ângulo.",
-        correction: "$x = \\ell\\theta$ é a própria definição de radiano: só vale com $\\theta$ em radianos. Converta antes: $30^\\circ = \\pi/6 \\approx 0{,}52\\,\\text{rad}$.",
+        why: "A fórmula $x = R\\theta$ parece valer para qualquer unidade de ângulo.",
+        correction: "$x = R\\theta$ é a própria definição de radiano: só vale com $\\theta$ em radianos. Converta antes: $30^\\circ = \\pi/6 \\approx 0{,}52\\,\\text{rad}$.",
         stepId: "t4",
       },
       {
@@ -95,8 +95,8 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
     siblingProblem: {
       statement:
         "Uma criança de $30\\,\\text{kg}$ num balanço de correntes com $2{,}5\\,\\text{m}$ está afastada $0{,}2\\,\\text{rad}$ da vertical ($g = 10\\,\\text{m/s}^2$, $\\sin 0{,}2 \\approx 0{,}199$). (a) Qual a componente do peso perpendicular às correntes? (b) Com o lado em que ela está como positivo, qual a aceleração nessa direção? (c) Quanto ela anda, ao longo do arco, até a vertical? (d) Se o ângulo diminui à taxa de $0{,}3\\,\\text{rad/s}$, qual é a sua velocidade? (e) Ela faz 10 idas e voltas em $31{,}4\\,\\text{s}$: qual o período e $\\omega$?",
-      data: ["$m = 30\\,\\text{kg}$", "$\\ell = 2{,}5\\,\\text{m}$", "$\\theta = 0{,}2\\,\\text{rad}$", "$g = 10\\,\\text{m/s}^2$"],
-      hint: "Use um tijolo por item: (a) componente do peso; (b) 2ª lei com sinal; (c) $x = \\ell\\theta$; (d) a taxa do arco é $\\ell$ vezes a taxa do ângulo; (e) $T$ e $\\omega = 2\\pi/T$.",
+      data: ["$m = 30\\,\\text{kg}$", "$R = 2{,}5\\,\\text{m}$ (as correntes)", "$\\theta = 0{,}2\\,\\text{rad}$", "$g = 10\\,\\text{m/s}^2$"],
+      hint: "Use um tijolo por item: (a) componente do peso; (b) 2ª lei com sinal; (c) $x = R\\theta$, com o raio $R$ igual ao comprimento das correntes; (d) a taxa do arco é $R$ vezes a taxa do ângulo; (e) $T$ e $\\omega = 2\\pi/T$.",
       answer:
         "(a) $mg\\sin\\theta \\approx 300 \\cdot 0{,}199 \\approx 60\\,\\text{N}$; (b) negativa: $a \\approx -60/30 \\approx -2{,}0\\,\\text{m/s}^2$ (a massa se cancela: $a = -g\\sin\\theta$); (c) $x = 2{,}5 \\cdot 0{,}2 = 0{,}5\\,\\text{m}$; (d) $v = 2{,}5 \\cdot 0{,}3 = 0{,}75\\,\\text{m/s}$; (e) $T = 3{,}14\\,\\text{s}$ e $\\omega = 2\\pi/3{,}14 = 2\\,\\text{rad/s}$.",
     },
@@ -153,17 +153,17 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
       LIST("p2-q", [
         "Um carro vai de $0$ a $20\\,\\text{m/s}$ em $4\\,\\text{s}$. Qual é a aceleração média?",
         "Uma força resultante de $12\\,\\text{N}$ age num bloco de $3\\,\\text{kg}$. Qual é a aceleração?",
-        "Quanto mede o contorno de uma circunferência de raio $\\ell = 2\\,\\text{m}$?",
+        "Quanto mede o contorno de uma circunferência de raio $R = 2\\,\\text{m}$?",
       ], "number"),
       LIST("p2-a", [
         "$a = \\dfrac{\\Delta v}{\\Delta t} = \\dfrac{20}{4} = 5\\,\\text{m/s}^2$ — base da taxa de variação (tijolo 5)",
         "$a = \\dfrac{F_R}{m} = \\dfrac{12}{3} = 4\\,\\text{m/s}^2$ — base da 2ª lei (tijolo 3)",
-        "$C = 2\\pi\\ell = 4\\pi \\approx 12{,}6\\,\\text{m}$ — base do radiano (tijolo 4)",
+        "$C = 2\\pi R = 4\\pi \\approx 12{,}6\\,\\text{m}$ — base do radiano (tijolo 4)",
       ], "check", "intermediate"),
     ], [
       ["Vamos aquecer. Regra: nada de caderno. Se você não lembrar, tudo bem — tentar lembrar já é o exercício.", ["p2-t", "p2-n"]],
       ["Três perguntas rápidas. Leia, pense e responda no papel. Você tem um minuto.", ["p2-q"]],
-      ["Vamos conferir. A aceleração é quanto a velocidade muda por segundo: $20$ dividido por $4$, $5\\,\\text{m/s}^2$. Na segunda, a 2ª lei: $12$ dividido por $3$, $4\\,\\text{m/s}^2$. E o contorno da circunferência é $2\\pi\\ell$: $4\\pi$, mais ou menos $12{,}6$ metros. Repare que cada uma é a base de um dos tijolos de hoje.", ["p2-a"]],
+      ["Vamos conferir. A aceleração é quanto a velocidade muda por segundo: $20$ dividido por $4$, $5\\,\\text{m/s}^2$. Na segunda, a 2ª lei: $12$ dividido por $3$, $4\\,\\text{m/s}^2$. E o contorno da circunferência é $2\\pi R$: $4\\pi$, mais ou menos $12{,}6$ metros. Repare que cada uma é a base de um dos tijolos de hoje.", ["p2-a"]],
     ], {
       newPage: true,
       notes:
@@ -183,7 +183,7 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
         "D1 · Triângulo retângulo com hipotenusa $10$ e um ângulo de $30^\\circ$: quanto mede o cateto oposto a esse ângulo? ($\\sin 30^\\circ = 0{,}5$)",
         "D2 · Uma força de $10\\,\\text{N}$ faz $60^\\circ$ com o eixo $x$. Quanto valem $F_x$ e $F_y$? ($\\cos 60^\\circ = 0{,}5$; $\\sin 60^\\circ \\approx 0{,}87$)",
         "D3 · Num bloco de $2\\,\\text{kg}$ agem $10\\,\\text{N}$ para a direita e $16\\,\\text{N}$ para a esquerda. Com a direita positiva, qual é a aceleração, com sinal?",
-        "D4 · Numa circunferência de raio $\\ell = 2\\,\\text{m}$, um arco $x = 3\\,\\text{m}$ corresponde a que ângulo, em radianos? E $180^\\circ$ são quantos radianos?",
+        "D4 · Numa circunferência de raio $R = 2\\,\\text{m}$, um arco $x = 3\\,\\text{m}$ corresponde a que ângulo, em radianos? E $180^\\circ$ são quantos radianos?",
         "D5 · O arco é sempre o dobro do ângulo: $x = 2\\theta$. Se $\\theta$ aumenta $0{,}3\\,\\text{rad}$ por segundo, quão rápido aumenta $x$?",
         "D6 · Uma roda dá $4$ voltas em $2\\,\\text{s}$. Qual é o período? E a velocidade angular $\\omega$?",
       ], "arrow"),
@@ -536,56 +536,56 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
     // ------------------------------------------------------------------
     // 9. Tijolo 4: radiano
     // ------------------------------------------------------------------
-    step("t4", "definitions", "Tijolo 4: o radiano", "Definir o radiano como arco sobre raio e usar x = ℓθ.", [
+    step("t4", "definitions", "Tijolo 4: o radiano", "Definir o radiano como arco sobre raio e usar x = Rθ.", [
       T("t4-t", "Tijolo 4 · O radiano", "subtitle"),
       NOTE("t4-why", "info", "Pergunta de por quê", "Por que a calculadora tem o modo RAD? O que é, afinal, um ângulo de $1$ radiano?"),
       ROWW("t4-row", [
         [1, [
           DIAG("t4-fig", [-2.5, 2.7], [-2.4, 2.5], [
             circ([0, 0], 2, "gray"),
-            sg([0, 0], [2, 0], "ink", "none", "$\\ell$"),
-            sg([0, 0], [1.081, 1.683], "ink", "none", "$\\ell$"),
-            arc([0, 0], 2, 0, 57.3, "result", "none", "$x = \\ell$"),
+            sg([0, 0], [2, 0], "ink", "none", "$R$"),
+            sg([0, 0], [1.081, 1.683], "ink", "none", "$R$"),
+            arc([0, 0], 2, 0, 57.3, "result", "none", "$x = R$"),
             ang([0, 0], [1, 0], [1.081, 1.683], 0.6, "$1\\,\\text{rad}$"),
             pt([0, 0], "ink"),
           ], "md", "arco do tamanho do raio: $1$ radiano"),
         ]],
         [1.2, [
           DER("t4-d", [
-            ["\\theta = \\dfrac{x}{\\ell}", "none", "definição: arco medido em raios"],
-            ["\\text{volta: } \\theta = \\dfrac{2\\pi\\ell}{\\ell} = 2\\pi", "implies", "o arco da volta é o contorno"],
+            ["\\theta = \\dfrac{x}{R}", "none", "definição: arco medido em raios"],
+            ["\\text{volta: } \\theta = \\dfrac{2\\pi R}{R} = 2\\pi", "implies", "o arco da volta é o contorno"],
             ["360^\\circ = 2\\pi\\,\\text{rad},\\quad 180^\\circ = \\pi\\,\\text{rad}", "implies", "$1\\,\\text{rad} \\approx 57{,}3^\\circ$"],
-            ["x = \\ell\\,\\theta", "therefore", "só com $\\theta$ em radianos", "result"],
+            ["x = R\\,\\theta", "therefore", "só com $\\theta$ em radianos", "result"],
           ]),
         ]],
       ]),
-      TAB("t4-fade", ["", "raio $\\ell$", "ângulo", "arco $x = \\ell\\theta$"], [
+      TAB("t4-fade", ["", "raio $R$", "ângulo", "arco $x = R\\theta$"], [
         ["resolvido", "$2\\,\\text{m}$", "$1{,}5\\,\\text{rad}$", "$2 \\cdot 1{,}5 = 3\\,\\text{m}$"],
         ["completa", "$0{,}5\\,\\text{m}$", "$\\pi\\,\\text{rad}$", "$0{,}5 \\cdot \\pi \\approx$ " + BLANK],
         ["sua vez", "$1\\,\\text{m}$", "$30^\\circ$", BLANK],
       ], "o apoio vai sumindo", 0),
       LIST("t4-ans", ["completa: $0{,}5\\pi \\approx 1{,}57\\,\\text{m}$ (meia volta)", "sua vez: $30^\\circ = \\pi/6 \\approx 0{,}52\\,\\text{rad}$, então $x \\approx 0{,}52\\,\\text{m}$"], "check", "intermediate"),
-      NOTE("t4-exp", "remember", "Explique com suas palavras", "O que é um ângulo de $1$ radiano? Por que $x = \\ell\\theta$ não vale com $\\theta$ em graus?"),
+      NOTE("t4-exp", "remember", "Explique com suas palavras", "O que é um ângulo de $1$ radiano? Por que $x = R\\theta$ não vale com $\\theta$ em graus?"),
     ], [
       ["Quarto tijolo, o do lado do movimento. Pergunta de por quê: por que a calculadora tem o modo RAD? O que é um ângulo de um radiano?", ["t4-t", "t4-why"]],
-      ["Uma combinação de letras, que vai valer até o fim e também na aula do pêndulo: o raio se chama $\\ell$ — no pêndulo, o raio do arco é o próprio fio — e o comprimento do arco se chama $x$. Agora pegue o raio $\\ell$ de uma circunferência e \"entorte\" esse pedaço de fio sobre ela. O ângulo que esse arco abre, no centro, é $1$ radiano. Ou seja: o radiano mede o ângulo contando quantos raios cabem no arco.", ["t4-fig"]],
-      ["Então o ângulo em radianos é o arco dividido pelo raio. Numa volta inteira, o arco é o contorno, $2\\pi\\ell$; dividindo por $\\ell$, a volta tem $2\\pi$ radianos. Por isso $360^\\circ$ são $2\\pi$ e $180^\\circ$ são $\\pi$. Um radiano dá uns $57^\\circ$. E, invertendo a definição: arco é raio vezes ângulo, $x = \\ell\\theta$ — que só vale em radianos, porque foi assim que o radiano foi definido.", ["t4-d"]],
+      ["Uma combinação de letras, que vai valer até o fim da aula: o raio se chama $R$ e o comprimento do arco se chama $x$. Agora pegue o raio $R$ de uma circunferência e \"entorte\" esse pedaço de fio sobre ela. O ângulo que esse arco abre, no centro, é $1$ radiano. Ou seja: o radiano mede o ângulo contando quantos raios cabem no arco.", ["t4-fig"]],
+      ["Então o ângulo em radianos é o arco dividido pelo raio. Numa volta inteira, o arco é o contorno, $2\\pi R$; dividindo por $R$, a volta tem $2\\pi$ radianos. Por isso $360^\\circ$ são $2\\pi$ e $180^\\circ$ são $\\pi$. Um radiano dá uns $57^\\circ$. E, invertendo a definição: arco é raio vezes ângulo, $x = R\\theta$ — que só vale em radianos, porque foi assim que o radiano foi definido.", ["t4-d"]],
       ["Prática, com o apoio sumindo. A primeira está pronta. Na segunda, é só fazer a conta. Na terceira, cuidado: o ângulo está em graus.", ["t4-fade"]],
       ["Conferindo: meia volta num raio de meio metro dá $0{,}5\\pi$, uns $1{,}57\\,\\text{m}$. Na terceira, primeiro converta: $30^\\circ$ é um sexto de $180^\\circ$, ou seja, $\\pi/6$, uns $0{,}52$ radiano. Aí o arco é $0{,}52\\,\\text{m}$. Quem fez $1$ vezes $30$ e achou $30$ metros caiu na armadilha dos graus.", ["t4-ans"]],
-      ["Explique com as suas palavras: o que é um radiano, e por que $x = \\ell\\theta$ não funciona em graus?", ["t4-exp"]],
+      ["Explique com as suas palavras: o que é um radiano, e por que $x = R\\theta$ não funciona em graus?", ["t4-exp"]],
     ], {
       newPage: true,
       notes:
-        "Na aula do pêndulo, o radiano aparece duas vezes: em $x = \\ell\\theta$ (etapa 4 dela) e em $\\sin\\theta \\approx \\theta$ (etapa 5). Teste rápido na calculadora: $\\sin(0{,}1)$ em RAD dá $0{,}0998$ — quase $0{,}1$; em DEG dá $0{,}0017$. Se o aluno não sabe de onde vem $2\\pi\\ell$, abra o rascunho. Notação: usamos $x$ (arco) e $\\ell$ (raio) em vez dos $s$ e $r$ dos livros de Matemática, para ficar igual à aula do pêndulo; se o aluno estranhar, diga que a letra é só um nome.",
+        "Na aula do pêndulo, o radiano aparece duas vezes: em $x = \\ell\\theta$ (etapa 4 dela — lá o raio do arco é o fio, $R = \\ell$) e em $\\sin\\theta \\approx \\theta$ (etapa 5). Teste rápido na calculadora: $\\sin(0{,}1)$ em RAD dá $0{,}0998$ — quase $0{,}1$; em DEG dá $0{,}0017$. Se o aluno não sabe de onde vem $2\\pi R$, abra o rascunho. Notação: arco $x$ e raio $R$ em todas as etapas; só no pêndulo o raio vira o fio, $\\ell$. Se o aluno estranhar a troca de letra, diga que a letra é só um nome.",
       questions: [
         ["Radiano tem unidade?", "É uma razão entre dois comprimentos (arco sobre raio), então é um número puro. Escrevemos \"rad\" só para lembrar que é ângulo."],
-        ["Por que a Física prefere radianos?", "Porque fórmulas como $x = \\ell\\theta$, $v = \\omega\\ell$ e $\\sin\\theta \\approx \\theta$ ficam simples, sem fatores de conversão."],
+        ["Por que a Física prefere radianos?", "Porque fórmulas como $x = R\\theta$, $v = \\omega R$ e $\\sin\\theta \\approx \\theta$ ficam simples, sem fatores de conversão."],
       ],
       pads: [
-        pad("t4-r1", "Por que o contorno da circunferência é $2\\pi\\ell$?", "A definição do radiano usa o comprimento da circunferência sem justificá-lo.", {
+        pad("t4-r1", "Por que o contorno da circunferência é $2\\pi R$?", "A definição do radiano usa o comprimento da circunferência sem justificá-lo.", {
           anchor: "t4-d",
           elements: [
-            T("t4-r1-q", "Queremos mostrar: o contorno de qualquer circunferência de raio $\\ell$ é $C = 2\\pi\\ell$."),
+            T("t4-r1-q", "Queremos mostrar: o contorno de qualquer circunferência de raio $R$ é $C = 2\\pi R$."),
             TAB("t4-r1-t", ["objeto", "diâmetro $d$", "contorno $C$ (barbante)", "$C/d$"], [
               ["tampa", "$8{,}0\\,\\text{cm}$", "$25{,}1\\,\\text{cm}$", "$3{,}14$"],
               ["prato", "$24\\,\\text{cm}$", "$75{,}4\\,\\text{cm}$", "$3{,}14$"],
@@ -593,13 +593,13 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
             ], "medidas com um barbante"),
             DER("t4-r1-d", [
               ["\\dfrac{C}{d} = \\pi \\approx 3{,}14", "none", "a mesma razão em todo círculo"],
-              ["C = \\pi\\,d = 2\\pi\\ell", "implies", "o diâmetro são dois raios", "result"],
+              ["C = \\pi\\,d = 2\\pi R", "implies", "o diâmetro são dois raios", "result"],
             ]),
           ],
           say: [
-            ["De onde vem o $2\\pi\\ell$?", ["t4-r1-q"]],
+            ["De onde vem o $2\\pi R$?", ["t4-r1-q"]],
             ["Faça a experiência: passe um barbante em volta de uma tampa, de um prato, de uma roda. Meça o contorno e divida pelo diâmetro. Dá sempre a mesma coisa: $3{,}14$. Todo círculo é uma ampliação de outro, então a razão não muda — é o mesmo argumento do seno.", ["t4-r1-t"]],
-            ["Essa razão fixa ganhou um nome: $\\pi$. Então o contorno é $\\pi$ vezes o diâmetro, e como o diâmetro são dois raios, $C = 2\\pi\\ell$.", ["t4-r1-d"]],
+            ["Essa razão fixa ganhou um nome: $\\pi$. Então o contorno é $\\pi$ vezes o diâmetro, e como o diâmetro são dois raios, $C = 2\\pi R$.", ["t4-r1-d"]],
           ],
         }),
       ],
@@ -608,7 +608,7 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
     // ------------------------------------------------------------------
     // 10. Tijolo 5: taxa de variação
     // ------------------------------------------------------------------
-    step("t5", "concepts", "Tijolo 5: taxa de variação", "Entender velocidade e aceleração como taxas e ver que, se x = ℓθ, as taxas também ficam multiplicadas por ℓ.", [
+    step("t5", "concepts", "Tijolo 5: taxa de variação", "Entender velocidade e aceleração como taxas e ver que, se x = Rθ, as taxas também ficam multiplicadas por R.", [
       T("t5-t", "Tijolo 5 · Taxa de variação", "subtitle"),
       NOTE("t5-why", "info", "Pergunta de por quê", "Se uma grandeza é sempre o dobro de outra, o que acontece com a rapidez com que cada uma muda?"),
       ROWW("t5-row", [
@@ -618,7 +618,7 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
             ["$1$", "$0{,}3$", "$0{,}6$"],
             ["$2$", "$0{,}6$", "$1{,}2$"],
             ["$3$", "$0{,}9$", "$1{,}8$"],
-          ], "arco de raio $\\ell = 2\\,\\text{m}$"),
+          ], "arco de raio $R = 2\\,\\text{m}$"),
         ]],
         [1.2, [
           GRAPH("t5-g", {
@@ -632,48 +632,48 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
       ]),
       DER("t5-d", [
         ["\\dfrac{\\Delta\\theta}{\\Delta t} = 0{,}3\\,\\text{rad/s},\\qquad \\dfrac{\\Delta x}{\\Delta t} = 0{,}6\\,\\text{m/s}", "none", "inclinações das duas retas"],
-        ["x = \\ell\\,\\theta \\;\\Rightarrow\\; \\Delta x = \\ell\\,\\Delta\\theta", "implies", "em cada intervalo"],
-        ["v = \\ell\\,\\dot\\theta,\\qquad a = \\ell\\,\\ddot\\theta", "therefore", "a taxa e a taxa da taxa", "result"],
+        ["x = R\\,\\theta \\;\\Rightarrow\\; \\Delta x = R\\,\\Delta\\theta", "implies", "em cada intervalo"],
+        ["v = R\\,\\dot\\theta,\\qquad a = R\\,\\ddot\\theta", "therefore", "a taxa e a taxa da taxa", "result"],
       ]),
       NOTE("t5-not", "definition", "Notação", "$\\dot\\theta$ (um ponto): taxa de variação de $\\theta$, em rad/s. $\\ddot\\theta$ (dois pontos): taxa de variação de $\\dot\\theta$, em rad/s². Como $v$ é a taxa de $x$ e $a$ é a taxa de $v$."),
       TAB("t5-fade", ["", "relação", "taxa do ângulo", "taxa do arco"], [
         ["resolvido", "$x = 2\\theta$", "$0{,}3\\,\\text{rad/s}$", "$2 \\cdot 0{,}3 = 0{,}6\\,\\text{m/s}$"],
         ["completa", "$x = 0{,}5\\,\\theta$", "$2\\,\\text{rad/s}$", "$0{,}5 \\cdot 2 = $ " + BLANK],
-        ["sua vez", "fio de $1{,}5\\,\\text{m}$", "$0{,}4\\,\\text{rad/s}$", BLANK],
+        ["sua vez", "raio de $1{,}5\\,\\text{m}$", "$0{,}4\\,\\text{rad/s}$", BLANK],
       ], "o apoio vai sumindo", 0),
       LIST("t5-ans", ["completa: $1\\,\\text{m/s}$", "sua vez: $v = 1{,}5 \\cdot 0{,}4 = 0{,}6\\,\\text{m/s}$; e se $\\ddot\\theta = 0{,}2\\,\\text{rad/s}^2$, então $a = 1{,}5 \\cdot 0{,}2 = 0{,}3\\,\\text{m/s}^2$"], "check", "intermediate"),
-      NOTE("t5-exp", "remember", "Explique com suas palavras", "Se $x = \\ell\\theta$, por que a velocidade é $\\ell$ vezes $\\dot\\theta$?"),
+      NOTE("t5-exp", "remember", "Explique com suas palavras", "Se $x = R\\theta$, por que a velocidade é $R$ vezes $\\dot\\theta$?"),
     ], [
       ["Quinto tijolo. Pergunta de por quê: se uma grandeza é sempre o dobro de outra, o que acontece com a rapidez com que cada uma muda?", ["t5-t", "t5-why"]],
-      ["Uma bolinha num arco de raio $\\ell = 2\\,\\text{m}$ — as mesmas letras do tijolo 4: arco $x$, raio $\\ell$. O ângulo cresce $0{,}3$ radiano a cada segundo, e o arco, que é sempre o dobro, cresce $0{,}6$ metro a cada segundo.", ["t5-tab"]],
+      ["Uma bolinha num arco de raio $R = 2\\,\\text{m}$ — as mesmas letras do tijolo 4: arco $x$, raio $R$. O ângulo cresce $0{,}3$ radiano a cada segundo, e o arco, que é sempre o dobro, cresce $0{,}6$ metro a cada segundo.", ["t5-tab"]],
       ["No gráfico, as duas retas: a do arco é duas vezes mais inclinada que a do ângulo. Inclinação é taxa de variação — é isso que a velocidade é: quanto a posição muda por segundo.", ["t5-g"]],
-      ["Em geral: se $x = \\ell\\theta$, em qualquer intervalo $\\Delta x = \\ell\\,\\Delta\\theta$. Dividindo pelo tempo, a velocidade é $\\ell$ vezes a taxa do ângulo. E o mesmo raciocínio, aplicado mais uma vez, dá a aceleração: $\\ell$ vezes a taxa da taxa do ângulo.", ["t5-d"]],
+      ["Em geral: se $x = R\\theta$, em qualquer intervalo $\\Delta x = R\\,\\Delta\\theta$. Dividindo pelo tempo, a velocidade é $R$ vezes a taxa do ângulo. E o mesmo raciocínio, aplicado mais uma vez, dá a aceleração: $R$ vezes a taxa da taxa do ângulo.", ["t5-d"]],
       ["Os pontinhos são só notação. Um ponto em cima do $\\theta$: a taxa de variação dele. Dois pontos: a taxa de variação da taxa. Exatamente como a velocidade é a taxa da posição e a aceleração, a taxa da velocidade.", ["t5-not"]],
       ["Prática, com o apoio sumindo. A primeira linha é a da tabela. Na segunda, é só multiplicar. Na terceira, você monta tudo.", ["t5-fade"]],
-      ["Conferindo: na segunda, $0{,}5$ vezes $2$, $1\\,\\text{m/s}$. Na terceira, o fio é o raio: $1{,}5$ vezes $0{,}4$, $0{,}6\\,\\text{m/s}$. E se o ângulo estivesse acelerando $0{,}2\\,\\text{rad/s}^2$, a aceleração da bolinha seria $1{,}5$ vezes isso, $0{,}3\\,\\text{m/s}^2$.", ["t5-ans"]],
-      ["Explique com as suas palavras: se $x = \\ell\\theta$, por que a velocidade é $\\ell$ vezes a taxa do ângulo?", ["t5-exp"]],
+      ["Conferindo: na segunda, $0{,}5$ vezes $2$, $1\\,\\text{m/s}$. Na terceira, o raio é $1{,}5\\,\\text{m}$: $1{,}5$ vezes $0{,}4$, $0{,}6\\,\\text{m/s}$. E se o ângulo estivesse acelerando $0{,}2\\,\\text{rad/s}^2$, a aceleração da bolinha seria $1{,}5$ vezes isso, $0{,}3\\,\\text{m/s}^2$.", ["t5-ans"]],
+      ["Explique com as suas palavras: se $x = R\\theta$, por que a velocidade é $R$ vezes a taxa do ângulo?", ["t5-exp"]],
     ], {
       newPage: true,
       notes:
-        "Não é preciso falar em derivada: \"taxa de variação\" e \"inclinação\" bastam para a aula do pêndulo (que usa $d\\theta/dt$ e $d^2\\theta/dt^2$ na etapa 4). Se o aluno não reconhece a velocidade como inclinação do gráfico posição × tempo, o tijolo de baixo é o MU (Análise Gráfica). Resposta esperada para o \"explique\": \"em cada intervalo o arco muda $\\ell$ vezes mais que o ângulo, então muda $\\ell$ vezes mais depressa\".",
+        "Não é preciso falar em derivada: \"taxa de variação\" e \"inclinação\" bastam para a aula do pêndulo (que usa $d\\theta/dt$ e $d^2\\theta/dt^2$ na etapa 4). Se o aluno não reconhece a velocidade como inclinação do gráfico posição × tempo, o tijolo de baixo é o MU (Análise Gráfica). Resposta esperada para o \"explique\": \"em cada intervalo o arco muda $R$ vezes mais que o ângulo, então muda $R$ vezes mais depressa\".",
       questions: [
-        ["E se o raio mudasse durante o movimento?", "Aí $\\Delta x$ não seria só $\\ell\\,\\Delta\\theta$: apareceriam termos extras. Por isso, no pêndulo, o fio precisa ser inextensível."],
+        ["E se o raio mudasse durante o movimento?", "Aí $\\Delta x$ não seria só $R\\,\\Delta\\theta$: apareceriam termos extras. Por isso, no pêndulo, o fio precisa ser inextensível."],
         ["Os pontinhos são a mesma coisa que $d\\theta/dt$?", "São: $\\dot\\theta = d\\theta/dt$ e $\\ddot\\theta = d^2\\theta/dt^2$. É a notação de Newton para derivadas no tempo."],
       ],
       pads: [
-        pad("t5-r1", "Por que $\\Delta x = \\ell\\,\\Delta\\theta$?", "A etapa passa de $x = \\ell\\theta$ para $\\Delta x = \\ell\\Delta\\theta$ sem mostrar a conta.", {
+        pad("t5-r1", "Por que $\\Delta x = R\\,\\Delta\\theta$?", "A etapa passa de $x = R\\theta$ para $\\Delta x = R\\Delta\\theta$ sem mostrar a conta.", {
           anchor: "t5-d",
           elements: [
-            T("t5-r1-q", "Queremos mostrar: se $x = \\ell\\theta$ e $\\ell$ é constante, a variação de $x$ é $\\ell$ vezes a variação de $\\theta$."),
+            T("t5-r1-q", "Queremos mostrar: se $x = R\\theta$ e $R$ é constante, a variação de $x$ é $R$ vezes a variação de $\\theta$."),
             DER("t5-r1-d", [
-              ["\\Delta x = x_2 - x_1 = \\ell\\,\\theta_2 - \\ell\\,\\theta_1", "none", "variação: final menos inicial"],
-              ["\\Delta x = \\ell\\,(\\theta_2 - \\theta_1) = \\ell\\,\\Delta\\theta", "equals", "$\\ell$ em evidência (o mesmo nos dois)", "result"],
+              ["\\Delta x = x_2 - x_1 = R\\,\\theta_2 - R\\,\\theta_1", "none", "variação: final menos inicial"],
+              ["\\Delta x = R\\,(\\theta_2 - \\theta_1) = R\\,\\Delta\\theta", "equals", "$R$ em evidência (o mesmo nos dois)", "result"],
             ]),
             T("t5-r1-c", "Conferindo com a tabela: de $t = 1$ a $t = 3$, $\\Delta\\theta = 0{,}6$ e $\\Delta x = 1{,}2 = 2 \\cdot 0{,}6$ ✓", "note", "intermediate"),
           ],
           say: [
-            ["A passagem que parece óbvia, mas vale ver: por que $\\Delta x = \\ell\\,\\Delta\\theta$?", ["t5-r1-q"]],
-            ["A variação é o valor final menos o inicial. Os dois têm o mesmo $\\ell$, porque o fio não estica. Coloco o $\\ell$ em evidência, e o que sobra dentro do parêntese é a variação do ângulo.", ["t5-r1-d"]],
+            ["A passagem que parece óbvia, mas vale ver: por que $\\Delta x = R\\,\\Delta\\theta$?", ["t5-r1-q"]],
+            ["A variação é o valor final menos o inicial. Os dois têm o mesmo $R$, porque o raio não muda. Coloco o $R$ em evidência, e o que sobra dentro do parêntese é a variação do ângulo.", ["t5-r1-d"]],
             ["E a tabela confirma: entre $1$ e $3$ segundos, o ângulo variou $0{,}6$ e o arco, $1{,}2$, o dobro.", ["t5-r1-c"]],
           ],
         }),
@@ -766,8 +766,8 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
         ["1", "2 (decompor)", "$50\\cos 60^\\circ = 25\\,\\text{N}$"],
         ["2", "6 (período e $\\omega$)", "$\\omega = 2\\pi f = 10\\pi \\approx 31\\,\\text{rad/s}$"],
         ["3", "3 (2ª lei com sinal)", "restauradora, $F = -2\\,\\text{N}$: $a = -4\\,\\text{m/s}^2$"],
-        ["4", "4 (radiano)", "$x = \\ell\\theta = 15 \\cdot 0{,}2 = 3\\,\\text{cm}$"],
-        ["5", "5 (taxa)", "$v = \\ell\\,\\dot\\theta = 15 \\cdot 0{,}1 = 1{,}5\\,\\text{cm/s}$"],
+        ["4", "4 (radiano)", "$x = R\\theta = 15 \\cdot 0{,}2 = 3\\,\\text{cm}$"],
+        ["5", "5 (taxa)", "$v = R\\,\\dot\\theta = 15 \\cdot 0{,}1 = 1{,}5\\,\\text{cm/s}$"],
         ["6", "1 (seno)", "$\\sin\\theta = 3/6 = 0{,}5 \\Rightarrow \\theta = 30^\\circ$"],
       ], "gabarito"),
     ], [
@@ -797,18 +797,18 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
         ["5 · taxa de variação", "$v = \\ell\\,\\dot\\theta$ e $a = \\ell\\,\\ddot\\theta$", "4"],
         ["6 · período e $\\omega$", "$\\omega^2 = g/\\ell \\Rightarrow T_0 = 2\\pi\\sqrt{\\ell/g}$", "7"],
       ], "o mapa da etapa 1, agora com endereço"),
-      NOTE("p13-let", "definition", "As letras são as mesmas na aula do pêndulo", "$\\theta$: ângulo (em rad) · $x$: arco · $\\ell$: raio do arco = comprimento do fio · $mg$: peso · $\\dot\\theta$, $\\ddot\\theta$: taxas de $\\theta$ · $\\omega$: rad/s · período: $T_0$ (lá, o $T$ sozinho é a tração do fio)."),
+      NOTE("p13-let", "definition", "As letras na aula do pêndulo", "$\\theta$: ângulo (em rad) · $x$: arco · $R$: raio do arco (no pêndulo, o raio é o fio: $R = \\ell$) · $mg$: peso · $\\dot\\theta$, $\\ddot\\theta$: taxas de $\\theta$ · $\\omega$: rad/s · período: $T_0$ (lá, o $T$ sozinho é a tração do fio)."),
       NOTE("p13-n", "remember", "Explique em voz alta, como para um colega que faltou", "Sem fórmulas decoradas: diga o que cada coisa significa."),
       LIST("p13-q", [
         "O que o seno de um ângulo mede?",
         "Por que uma força pode ter sinal negativo?",
         "O que é um ângulo de $1$ radiano?",
-        "Se $x = \\ell\\theta$, por que $v = \\ell\\,\\dot\\theta$?",
+        "Se $x = R\\theta$, por que $v = R\\,\\dot\\theta$?",
         "Por que a massa às vezes se cancela?",
       ], "number", "variable"),
     ], [
       ["Antes do ticket de saída, vamos conectar. Esta tabela é o mapa do começo da aula, agora com endereço: cada tijolo, e o ponto exato da aula do pêndulo em que ele vai ser usado. O seno e a decomposição aparecem logo na etapa 2, quando decompomos o peso. A 2ª lei com sinal é a etapa 3, com o famoso sinal de menos. O radiano e a taxa de variação, nas etapas 4 e 5. E o período, no fim.", ["p13-t", "p13-tab"]],
-      ["E as letras não mudam: o ângulo é $\\theta$, o arco é $x$, o fio — que é o raio do arco — é $\\ell$, o peso é $mg$. A única novidade: lá o período de pequenas oscilações se chama $T_0$, porque a letra $T$ sozinha vai ser a tração do fio.", ["p13-let"]],
+      ["E as letras quase não mudam: o ângulo é $\\theta$, o arco é $x$, o peso é $mg$. Duas novidades: no pêndulo, o raio do arco é o próprio fio, e por isso lá ele ganha o nome do fio, $\\ell$ — ou seja, $R = \\ell$. E o período de pequenas oscilações se chama $T_0$, porque a letra $T$ sozinha vai ser a tração do fio.", ["p13-let"]],
       ["Agora a parte mais importante: você explica. Como se fosse para um colega que faltou hoje. Sem fórmula decorada: o que cada coisa significa.", ["p13-n"]],
       ["Cinco perguntas. Responda em voz alta, uma de cada vez. Se você travar em alguma, ótimo: achamos mais um tijolo para firmar.", ["p13-q"]],
     ], {
@@ -836,8 +836,8 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
       TAB("p14-a", ["", "Resposta", "Tijolos", "Se errou"], [
         ["(a)", "$mg\\sin\\theta = 0{,}2 \\cdot 10 \\cdot 0{,}1 = 0{,}20\\,\\text{N}$", "1, 2", "etapas 6–7"],
         ["(b)", "$a = -\\dfrac{0{,}20}{0{,}2} = -1{,}0\\,\\text{m/s}^2$", "3", "etapa 8"],
-        ["(c)", "$x = \\ell\\theta = 0{,}5 \\cdot 0{,}1 = 0{,}05\\,\\text{m}$", "4", "etapa 9"],
-        ["(d)", "$v = \\ell\\,\\dot\\theta = 0{,}5 \\cdot 0{,}4 = 0{,}20\\,\\text{m/s}$", "5", "etapa 10"],
+        ["(c)", "$x = R\\theta = 0{,}5 \\cdot 0{,}1 = 0{,}05\\,\\text{m}$", "4", "etapa 9"],
+        ["(d)", "$v = R\\,\\dot\\theta = 0{,}5 \\cdot 0{,}4 = 0{,}20\\,\\text{m/s}$", "5", "etapa 10"],
         ["(e)", "$T = 1{,}4\\,\\text{s}$; $\\omega = 2\\pi/1{,}4 \\approx 4{,}5\\,\\text{rad/s}$", "6", "etapa 11"],
       ], "gabarito"),
       NOTE("p14-n", "tip", "E agora?", "5 de 5, explicando o raciocínio: pronto para a aula do pêndulo. Errou algum: revise o tijolo indicado antes. E comece a aula seguinte com 3 perguntas desta aula, sem consulta."),
@@ -845,7 +845,7 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
       ["Para terminar, o ticket de saída. Este você resolve sozinho, sem consulta e sem a minha ajuda, em cinco minutos. É ele que diz se os tijolos estão no lugar.", ["p14-t"]],
       ["Uma bolinha de $0{,}2\\,\\text{kg}$ num fio de meio metro, afastada $0{,}1$ radiano da vertical. Repare: é um pêndulo — mas você já consegue analisá-lo só com os tijolos de hoje.", ["p14-e"]],
       ["Cinco itens, um por tijolo. Pode começar.", ["p14-q"]],
-      ["Gabarito. (a) A componente perpendicular ao fio é $mg\\sin\\theta$: $0{,}2$ vezes $10$ vezes $0{,}1$, $0{,}20\\,\\text{N}$. (b) Ela puxa de volta, para o lado negativo: a aceleração é $-1{,}0\\,\\text{m/s}^2$ — e repare que a massa se cancelou, deu $-g\\sin\\theta$. (c) Arco é raio vezes ângulo: $5\\,\\text{cm}$. (d) A velocidade é o fio vezes a taxa do ângulo: $0{,}20\\,\\text{m/s}$. (e) Dez idas e voltas em $14\\,\\text{s}$: período de $1{,}4\\,\\text{s}$, e $\\omega = 2\\pi/1{,}4$, uns $4{,}5\\,\\text{rad/s}$. Na aula do pêndulo, vamos provar que esse $1{,}4\\,\\text{s}$ sai direto da fórmula $2\\pi\\sqrt{\\ell/g}$.", ["p14-a"]],
+      ["Gabarito. (a) A componente perpendicular ao fio é $mg\\sin\\theta$: $0{,}2$ vezes $10$ vezes $0{,}1$, $0{,}20\\,\\text{N}$. (b) Ela puxa de volta, para o lado negativo: a aceleração é $-1{,}0\\,\\text{m/s}^2$ — e repare que a massa se cancelou, deu $-g\\sin\\theta$. (c) Arco é raio vezes ângulo, e o raio é o fio, $0{,}5\\,\\text{m}$: $5\\,\\text{cm}$. (d) A velocidade é o fio vezes a taxa do ângulo: $0{,}20\\,\\text{m/s}$. (e) Dez idas e voltas em $14\\,\\text{s}$: período de $1{,}4\\,\\text{s}$, e $\\omega = 2\\pi/1{,}4$, uns $4{,}5\\,\\text{rad/s}$. Na aula do pêndulo, vamos provar que esse $1{,}4\\,\\text{s}$ sai direto da fórmula $2\\pi\\sqrt{\\ell/g}$.", ["p14-a"]],
       ["Acertou os cinco, explicando o raciocínio? Está pronto para a aula do pêndulo. Errou algum? A última coluna diz qual tijolo revisar antes. E uma combinação: a próxima aula começa com três perguntas desta, sem consulta.", ["p14-n"]],
     ], {
       newPage: true,
