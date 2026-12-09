@@ -146,11 +146,17 @@ test("pêndulo: aula de pré-requisitos ligada à aula e com todos os passos da 
   const notes = (st: (typeof c.steps)[number]) => st.board.filter((el) => el.type === "note") as { title: string }[];
   for (const id of ["t1", "t2", "t3", "t4", "t5", "t6"]) {
     const st = c.steps.find((s) => s.id === id)!;
-    assert.ok(notes(st).some((n) => n.title === "Pergunta de por quê"), `${id}: pergunta de por quê`);
-    assert.ok(notes(st).some((n) => n.title === "Explique com suas palavras"), `${id}: o aluno explica`);
+    assert.ok(notes(st).some((n) => n.title === "Para pensar"), `${id}: pergunta de por quê`);
+    assert.ok(st.script.some((g) => g.cue?.startsWith("Autoexplicação")), `${id}: o aluno explica com as próprias palavras`);
     assert.ok(st.board.some((el) => el.id === `${id}-fade` && el.type === "table" && el.rows.length === 3), `${id}: exemplo com apoio retirado`);
     assert.ok(st.scratchpads.length > 0, `${id}: a regra é derivada num rascunho`);
     assert.ok(c.plan.commonMistakes.some((m) => m.stepId === id), `${id}: erro frequente`);
+  }
+  // no quadro, só o que se mostra ao aluno; a orientação pedagógica vem no roteiro, em ordem, junto das falas
+  for (const st of c.steps) {
+    assert.equal(st.teacherNotes, "", `${st.id}: notas viraram orientações na ordem das falas`);
+    assert.ok(st.script.some((g) => g.cue), `${st.id}: tem orientação pedagógica no roteiro`);
+    assert.ok(!notes(st).some((n) => /Explique|Regra|E agora|Guarde|tipo de erro/.test(n.title)), `${st.id}: sem instruções ao professor no quadro`);
   }
   // o diagnóstico tem uma pergunta por tijolo, e o ticket de saída cobre os seis
   const diag = c.steps.find((s) => s.id === "p3")!.board.find((el) => el.id === "p3-q") as { items: string[] };

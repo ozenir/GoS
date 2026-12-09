@@ -61,8 +61,9 @@ export const axes = (origin: P, xLength: number, yLength: number, xLabel: string
 export const curve = (points: P[], ink: Ink = "ink", smooth = true, arrow: Arrow = "none", label = "", dashed = false): Shape => ({ kind: "curve", points, ink, dashed, arrow, smooth, label });
 export const spring = (from: P, to: P, coils = 8, ink: Ink = "ink", label = ""): Shape => ({ kind: "spring", from, to, ink, coils, label });
 
-/** Fala: [texto, ids escritos durante a fala]. */
-export type Say = [string, string[]];
+/** Fala: [texto, ids escritos durante a fala, orientação pedagógica antes da fala (opcional)]. */
+export type Say = [string, string[], string?];
+const toSegment = ([text, elements, cue]: Say) => (cue ? { text, elements, cue } : { text, elements });
 export type QA = [string, string];
 
 /**
@@ -79,7 +80,7 @@ export function pad(
     id, title, reason,
     anchor: o.anchor ?? "",
     elements: o.elements,
-    script: o.say.map(([text, elements]) => ({ text, elements })),
+    script: o.say.map(toSegment),
     studentQuestions: (o.questions ?? []).map(([question, answer]) => ({ question, answer })),
     subpads: o.subpads ?? [],
   };
@@ -96,7 +97,7 @@ export function step(
 ) {
   return {
     id, kind, title, goal, newPage: extra.newPage ?? false, board,
-    script: say.map(([text, elements]) => ({ text, elements })),
+    script: say.map(toSegment),
     teacherNotes: extra.notes ?? "",
     studentQuestions: (extra.questions ?? []).map(([question, answer]) => ({ question, answer })),
     scratchpads: extra.pads ?? [],

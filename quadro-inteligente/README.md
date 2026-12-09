@@ -37,15 +37,17 @@ Quando o aluno entende a aula mas não consegue fazer sozinho, quase sempre falt
 
 | Etapa | Passo da metodologia |
 |---|---|
-| 1 | Mapa de pré-requisitos (árvore dos tijolos) e roteiro de 60 min |
+| 1 | Mapa de pré-requisitos (árvore dos tijolos); o roteiro de 60 min fica na orientação ao professor |
 | 2 | Aquecimento: recuperação sem consulta |
 | 3 | Diagnóstico rápido: uma pergunta por tijolo |
-| 4 | Gabarito com análise de erro (conceito, procedimento ou atenção) e rastreio para trás: qual etapa revisar |
+| 4 | Gabarito passo a passo; nas orientações, a análise de erro (conceito, procedimento ou atenção) e o rastreio para trás: qual etapa revisar |
 | 5 | Desafio antes da teoria (falha produtiva): palpites sobre o pêndulo, testados no simulador |
 | 6–11 | Um tijolo por etapa: pergunta de "por quê", a regra derivada (com rascunho e sub-rascunho), exemplo com o apoio sumindo (resolvido → completa → sua vez), gabarito e "explique com suas palavras" |
 | 12 | Exercícios misturados: primeiro escolher o tijolo, depois resolver |
 | 13 | Explicar em voz alta e ligar cada tijolo à etapa da aula do pêndulo em que ele aparece |
 | 14 | Ticket de saída: um pêndulo resolvido sozinho com os seis tijolos, com indicação da etapa a revisar em caso de erro |
+
+**Quadro × roteiro.** No quadro fica só o que se mostra ao aluno: exemplos, resoluções passo a passo e explicações com ilustrações. Tudo o que é para o professor está no roteiro, ao lado, em ordem cronológica: cada fala pode trazer uma **orientação pedagógica** (campo opcional `cue` do segmento do roteiro, terceiro item do `Say` em `kit.ts`), que aparece grifada em âmbar logo antes da fala a que se refere — e também no PDF da aula. As falas ao aluno continuam no texto normal.
 
 A ligação entre as duas aulas fica nos campos `prerequisiteLesson` / `prerequisiteFor` da aula (definidos em `server/src/samples/seed.ts`). Para repetir o experimento em outra aula, escreva a aula de pré-requisitos no mesmo formato e registre-a em `BASE` com `prerequisiteFor: "<id da aula>"`.
 

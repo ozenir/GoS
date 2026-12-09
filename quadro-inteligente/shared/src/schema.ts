@@ -481,6 +481,11 @@ export const ScriptSegment = z.object({
   text: z.string(),
   /** Ids dos elementos do quadro que são escritos durante esta fala. */
   elements: z.array(z.string()),
+  /**
+   * Orientação pedagógica para o professor, a cumprir antes desta fala
+   * (não é dita ao aluno nem aparece no quadro). Opcional.
+   */
+  cue: z.string().optional(),
 });
 export type ScriptSegment = z.infer<typeof ScriptSegment>;
 

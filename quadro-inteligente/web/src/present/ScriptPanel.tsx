@@ -91,6 +91,36 @@ function PadChip({ pad, onOpen, live, sub }: { pad: AnyScratchpad; onOpen: () =>
   );
 }
 
+/**
+ * Orientação pedagógica (para o professor, não é falada): grifada em âmbar,
+ * logo antes da fala a que se refere, para seguir a ordem da aula.
+ */
+function Cue({ text, state }: { text: string; state: "active" | "past" | "future" }) {
+  return (
+    <div
+      className={`mb-1 ml-1 mt-2 flex gap-2 rounded-md border-l-[3px] border-warn bg-warn/[0.13] px-2.5 py-1.5 text-[0.84em] leading-snug text-warn transition-opacity duration-200 ${
+        state === "past" ? "opacity-55" : ""
+      }`}
+    >
+      <Lightbulb className="mt-[0.2em] size-3.5 shrink-0" />
+      <span>
+        <span className="mr-1 font-semibold uppercase tracking-wide text-[0.8em]">Orientação</span>
+        <ScriptText text={text} />
+      </span>
+    </div>
+  );
+}
+
+/** Legenda das duas vozes do roteiro, mostrada quando a etapa tem orientações. */
+function CueLegend() {
+  return (
+    <div className="mb-2 flex items-center gap-3 px-1 text-[0.72em] text-faint">
+      <span className="flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-sm bg-warn/60" /> orientação ao professor</span>
+      <span className="flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-sm border border-edge-strong bg-white/[0.08]" /> fala ao aluno</span>
+    </div>
+  );
+}
+
 /** Lista de falas com destaque da fala ativa; rascunhos ancorados aparecem sob a fala que escreve o elemento. */
 function SegmentList({ script, active, onClick, pads, onOpenPad, sub }: {
   script: ScriptSegment[];
@@ -108,6 +138,7 @@ function SegmentList({ script, active, onClick, pads, onOpenPad, sub }: {
         const here = anchoredAt(i);
         return (
           <li key={i} data-seg={i}>
+            {seg.cue && <Cue text={seg.cue} state={state} />}
             <button
               onClick={() => onClick(i)}
               className={`relative w-full rounded-lg px-3.5 py-2.5 text-left leading-relaxed transition-all duration-200 ease-fluid ${
@@ -342,6 +373,7 @@ export function ScriptPanel(p: Props) {
         {p.activeSegment < 0 && (
           <p className="mb-2 rounded-lg border border-dashed border-edge-strong px-3 py-2 text-[0.8em] text-faint">Modo manual — o quadro está em branco. Clique em “Próxima fala” (→) para escrever o primeiro trecho.</p>
         )}
+        {step.script.some((g) => g.cue) && <CueLegend />}
         <SegmentList script={step.script} active={p.activeSegment} onClick={p.onSegmentClick} pads={pads} onOpenPad={(pad) => p.onScratch(pad as Scratchpad)} />
 
         <div className="mt-4 space-y-2.5">

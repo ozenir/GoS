@@ -171,9 +171,9 @@ export function validateSteps(steps: Step[], checkLatex?: LatexChecker): string[
     pads.forEach((sp) => sp.elements.forEach(checkEl));
     if (checkLatex) {
       const texts = [
-        ...step.script.map((g) => g.text),
+        ...step.script.flatMap((g) => [g.text, g.cue ?? ""]),
         ...step.studentQuestions.flatMap((q) => [q.question, q.answer]),
-        ...pads.flatMap((sp) => [sp.title, ...sp.script.map((g) => g.text), ...sp.studentQuestions.flatMap((q) => [q.question, q.answer])]),
+        ...pads.flatMap((sp) => [sp.title, ...sp.script.flatMap((g) => [g.text, g.cue ?? ""]), ...sp.studentQuestions.flatMap((q) => [q.question, q.answer])]),
       ];
       for (const t of texts) for (const l of inlineMathParts(t)) {
         const err = checkLatex(l, false);

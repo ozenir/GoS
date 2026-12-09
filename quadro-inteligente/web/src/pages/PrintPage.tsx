@@ -1,6 +1,6 @@
 import type { LessonRecord, Step } from "@qi/shared";
 import { Printer } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { BoardContext } from "../board/context";
 import { BoardElement } from "../board/elements/layout";
@@ -56,7 +56,12 @@ function PrintStep({ step, index, imageUrl }: { step: Step; index: number; image
         </div>
       </BoardContext.Provider>
       <div className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-slate-700">
-        {step.script.map((seg, k) => <p key={k}><ScriptText text={seg.text} /></p>)}
+        {step.script.map((seg, k) => (
+          <Fragment key={k}>
+            {seg.cue && <p className="rounded bg-amber-100 px-2 py-1 text-[12px] italic text-amber-900"><b className="not-italic">Orientação: </b><ScriptText text={seg.cue} /></p>}
+            <p><ScriptText text={seg.text} /></p>
+          </Fragment>
+        ))}
       </div>
     </section>
   );
