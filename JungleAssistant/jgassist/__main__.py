@@ -20,6 +20,7 @@ def main(argv=None):
     ap.add_argument("--url", help="URL da Live Client Data API (ex.: a do simulador)")
     ap.add_argument("--no-mic", action="store_true", help="não usa microfone, só comandos digitados")
     ap.add_argument("--no-tts", action="store_true", help="não fala, só escreve no console")
+    ap.add_argument("--no-vision", action="store_true", help="não lê o minimapa/tela")
     args = ap.parse_args(argv)
 
     try:  # console do Windows com acentos e emojis
@@ -38,6 +39,12 @@ def main(argv=None):
 
     speaker = Speaker(cfg["tts"], min_gap=cfg["alerts"]["min_gap_same_alert"])
     assistant = Assistant(cfg, LiveClient(cfg["live_client_url"]), speaker)
+
+    if cfg["vision"]["enabled"] and not args.no_vision:
+        from .vision.service import VisionService
+        service = VisionService(cfg["vision"], os.path.join(ROOT, "cache"), assistant.vision_frames)
+        if service.start():
+            assistant.attach_vision(service)
 
     if cfg["voice"]["enabled"] and not args.no_mic:
         VoiceListener(cfg["voice"], assistant.submit, vocabulary()).start()

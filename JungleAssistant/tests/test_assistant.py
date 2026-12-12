@@ -10,7 +10,8 @@ from jgassist.app import Assistant  # noqa: E402
 from jgassist.commands import parse, vocabulary  # noqa: E402
 from jgassist.config import load_config  # noqa: E402
 from jgassist.mock_server import Simulation  # noqa: E402
-from jgassist.trackers import CampTracker, JunglerTracker, ObjectiveTracker, SpellTracker  # noqa: E402
+from jgassist.mapdata import DEST_POS  # noqa: E402
+from jgassist.trackers import CampTracker, ObjectiveTracker, PresenceTracker, SpellTracker  # noqa: E402
 from jgassist.util import duration_pt  # noqa: E402
 
 CFG = load_config(None)
@@ -121,11 +122,14 @@ class TrackerTests(unittest.TestCase):
             obj.on_kill("grubs", "ORDER", 500)
         self.assertIsNone(obj.remaining("grubs", 510))
 
-    def test_jungler_window(self):
-        jg = JunglerTracker(CFG["travel"], 60)
-        jg.report("top", 100, "voz")
-        self.assertEqual(jg.time_to_reach("bot", 110), CFG["travel"]["cross"] - 10)
-        self.assertEqual(jg.time_to_reach("bot", 200), None)  # informação velha
+    def test_presence_window(self):
+        pr = PresenceTracker(CFG["move_speed"], CFG["path_factor"], 60)
+        pr.report("lee", DEST_POS["top"], 100, "voz")
+        full = pr.time_to_reach("lee", "bot", 100)
+        self.assertGreater(full, 30)          # atravessar o mapa leva mais de 30 s
+        self.assertAlmostEqual(pr.time_to_reach("lee", "bot", 110), full - 10)
+        self.assertLess(pr.time_to_reach("lee", "top", 100), 1)
+        self.assertIsNone(pr.time_to_reach("lee", "bot", 200))  # informação velha
 
     def test_duration_pt(self):
         self.assertEqual(duration_pt(42), "40 segundos")
@@ -170,6 +174,46 @@ class AssistantTests(unittest.TestCase):
         self.assertIsNone(a.jungler.last)
         a.handle_text("krugs inimigos")
         self.assertEqual(a.jungler.last.zone, "top")  # krugs do time vermelho ficam em cima
+
+
+class ApiCrossInfoTests(unittest.TestCase):
+    def test_parse_turret(self):
+        from jgassist.app import parse_turret
+        self.assertEqual(parse_turret("Turret_T2_R_03_A"), ("CHAOS", "bot", "externa"))
+        self.assertEqual(parse_turret("Turret_T1_C_05_A"), ("ORDER", "mid", "externa"))
+        self.assertIsNone(parse_turret("Barracks_T1_L1"))
+
+    def test_enemy_grub_reveals_jungler_top(self):
+        a, sp = assistant_at(500)   # duas vastilarvas do inimigo aos 8:12 e 8:17
+        self.assertEqual(a.objectives.grubs_by_team["CHAOS"], 2)
+        self.assertEqual(a.jungler.last.zone, "top")
+
+    def test_grub_message_live(self):
+        a, sp = assistant_at(480)
+        a.client.sim.start = 493
+        a.poll()
+        self.assertTrue(any("vastilarva, mesmo sem visão" in s for s in sp.said))
+
+    def test_oracle_lens_warning(self):
+        a, sp = assistant_at(300)
+        a.client.sim.sc["players"][6]["items"] = [3364]
+        a.poll()
+        self.assertTrue(any("lente do oráculo" in s and "caixas" in s for s in sp.said))
+
+    def test_start_side_from_enemy_camp(self):
+        a, sp = assistant_at(100)
+        a.handle_text("vermelho inimigo")     # vermelho do time vermelho fica em cima
+        self.assertEqual(a.jg_start_half, "top")
+        self.assertTrue(any("começou no lado de cima" in s for s in sp.said))
+
+    def test_trade_side_when_jungler_seen_far(self):
+        a, sp = assistant_at(400)
+        a.handle_text("krugs inimigos")     # ele fez krugs (lado de cima dele)
+        a.camps.camps[("enemy", "raptors")].cleared_at = 100   # raptores dele já renasceram
+        recs = [r for r in a.advisor.recommendations(a.now()) if r.kind == "invade"]
+        self.assertTrue(recs)
+        self.assertEqual(recs[0].target, "bot")
+        self.assertIn("Troque de lado", recs[0].text)
 
 
 if __name__ == "__main__":

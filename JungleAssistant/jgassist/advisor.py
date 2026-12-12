@@ -1,16 +1,18 @@
-"""Motor de decisão: gank, objetivo, invasão ou farm.
+"""Motor de decisão: gank, objetivo, troca de lado, farm ou cuidado.
 
-A decisão usa só informação que o jogador tem: placar (quem está morto e
-por quanto tempo), eventos da partida e o que você informou por voz
-(feitiços usados, onde o jungler inimigo foi visto, campos limpos).
+Cruza tudo o que o jogador tem à disposição: placar (mortos e tempo de
+renascimento, níveis, CS), eventos da partida, o que a visão leu do
+minimapa e o que você informou por voz.
 """
 
 from dataclasses import dataclass, field
 
 from .data import CAMPS, LANE_PT, LANES, OBJECTIVES, ROLE_PT, SUMMONER_SPELLS, ZONE_SHORT_PT
+from .mapdata import CAMP_POS, classify
 from .util import cap, duration_pt
 
 OBJECTIVE_VALUE = {"dragon": 3.0, "grubs": 2.5, "herald": 3.0, "baron": 4.0}
+INF = float("inf")
 
 
 @dataclass
@@ -28,7 +30,7 @@ class Recommendation:
 
 
 class Advisor:
-    def __init__(self, cfg, state, camps, spells, objectives, jungler, profile):
+    def __init__(self, cfg, state, camps, spells, objectives, jungler, profile, presence=None, cs_change=None):
         self.cfg = cfg
         self.state = state
         self.camps = camps
@@ -36,6 +38,8 @@ class Advisor:
         self.objectives = objectives
         self.jungler = jungler
         self.profile = profile
+        self.presence = presence
+        self.cs_change = cs_change if cs_change is not None else {}
 
     # ------------------------------------------------------------------
     # Situação geral
@@ -51,21 +55,29 @@ class Advisor:
                 window = respawns[diff - 1]
         return allies, enemies, window
 
+    def _seen_text(self, seen) -> str:
+        return seen.label or ("na base" if seen.zone == "base" else f"no {ZONE_SHORT_PT.get(seen.zone, seen.zone)}")
+
     def jungler_info(self, now: float) -> str:
         jg = self.state.enemy_jungler()
         if jg is None:
             return "Não sei quem é o jungler inimigo."
         if jg.is_dead:
             return f"{jg.champion} está morto, volta em {duration_pt(jg.respawn_timer)}."
+        me = self.state.me
+        lvl = f" Nível {jg.level}" + (f", você {me.level}." if me else ".")
         seen = self.jungler.last
+        farming = self._farming(jg, now)
         if seen is None:
-            return f"Sem informação do {jg.champion}. Nível {jg.level}."
+            return f"Sem informação do {jg.champion}.{lvl}" + (" Está farmando." if farming else "")
         ago = now - seen.at
-        fresh = "" if ago <= self.jungler.ttl else " Informação antiga, cuidado."
-        return (f"{jg.champion} visto {ZONE_SHORT_PT.get(seen.zone, seen.zone)} "
-                f"há {duration_pt(ago)}. Nível {jg.level}.{fresh}")
+        old = "" if ago <= self.jungler.ttl else " Informação antiga, cuidado."
+        return f"{jg.champion} visto {self._seen_text(seen)} há {duration_pt(ago)}.{lvl}{old}"
 
-    def _jg_reason(self, zone: str, jg_time: float | None, now: float) -> str | None:
+    def _farming(self, p, now: float, window: float = 20) -> bool:
+        return now - self.cs_change.get(p.name, -INF) <= window
+
+    def _jg_reason(self, dst_zone: str, jg_time: float | None, now: float) -> str | None:
         jg = self.state.enemy_jungler()
         if jg is None:
             return None
@@ -73,10 +85,36 @@ class Advisor:
             return f"jungler deles morto por {duration_pt(jg.respawn_timer)}"
         seen = self.jungler.fresh(now)
         if seen is None:
-            return None
-        if seen.zone == zone or (jg_time is not None and jg_time < 10):
-            return f"jungler deles está perto, visto {ZONE_SHORT_PT[seen.zone]}"
-        return f"jungler deles visto {ZONE_SHORT_PT[seen.zone]}"
+            return "jungler deles farmando" if self._farming(jg, now) else None
+        if seen.zone == dst_zone or (jg_time is not None and jg_time < 10):
+            return f"jungler deles perto, visto {self._seen_text(seen)}"
+        return f"jungler deles visto {self._seen_text(seen)}"
+
+    def _enemies_near(self, dst, now, exclude=(), limit=12.0):
+        """Inimigos (vistos recentemente) que chegam em `dst` em menos de `limit` s."""
+        if self.presence is None:
+            return []
+        near = []
+        for p in self.state.enemies():
+            if p.is_dead or p.name in exclude:
+                continue
+            t = self.presence.time_to_reach(p.name, dst, now, p)
+            if t is not None and t < limit:
+                near.append(p)
+        return near
+
+    def _enemies_far(self, dst, now, need: float):
+        if self.presence is None:
+            return []
+        far = []
+        jg = self.state.enemy_jungler()
+        for p in self.state.enemies():
+            if p is jg:
+                continue
+            t = self.presence.time_to_reach(p.name, dst, now, p)
+            if t is not None and t >= need:
+                far.append(p)
+        return far
 
     # ------------------------------------------------------------------
     # Recomendações
@@ -86,7 +124,7 @@ class Advisor:
         allies, enemies, num_window = self.numbers()
         recs += self._objective_recs(now, allies, enemies, num_window)
         recs += self._gank_recs(now)
-        recs += self._invade_recs(now)
+        recs += self._trade_side_recs(now)
         danger = self._danger_rec(allies, enemies)
         if danger:
             recs.append(danger)
@@ -104,7 +142,7 @@ class Advisor:
                 continue
             zone = info["zone"]
             kill_time = self.cfg["objective_kill_time"][obj]
-            jg_time = self.jungler.time_to_reach(zone, now, jg)
+            jg_time = self.jungler.time_to_reach(obj, now, jg)
             reasons = []
             score = OBJECTIVE_VALUE[obj]
 
@@ -141,8 +179,21 @@ class Advisor:
                 reasons.append(" e ".join(p.champion for p in near_dead) + " morto" +
                                ("s" if len(near_dead) > 1 else ""))
 
+            far = [p for p in self._enemies_far(obj, now, rem + kill_time) if not p.is_dead]
+            if far:
+                score += 0.5 * len(far)
+                reasons.append(" e ".join(p.champion for p in far) + " longe")
+            contest = self._enemies_near(obj, now, exclude={jg.name} if jg else (), limit=rem + kill_time * 0.5)
+            if contest:
+                score -= 0.8 * len(contest)
+                reasons.append(" e ".join(p.champion for p in contest) + " perto do objetivo")
+
             if obj == "baron" and not (diff >= 1 and (jg_time or 0) >= kill_time):
                 score -= 3.0
+            if obj == "grubs":
+                theirs = self.objectives.grubs_by_team[self.state.enemy_team]
+                if theirs:
+                    reasons.append(f"eles já têm {theirs} vastilarva{'s' if theirs > 1 else ''}")
 
             name = cap(self.objectives.name(obj))
             plural = self.objectives.plural(obj)
@@ -190,7 +241,8 @@ class Advisor:
 
             jg_time = self.jungler.time_to_reach(lane, now, jg)
             if jg_time is None:
-                pass
+                if jg is not None and self._farming(jg, now):
+                    score += 0.5
             elif jg_time >= 20:
                 score += 2.0
             elif jg_time >= 10:
@@ -201,9 +253,19 @@ class Advisor:
             if jg_reason:
                 reasons.append(jg_reason)
 
-            if me and me.level < self.profile.get("gank_min_level", 2):
-                score -= 2.0
-                reasons.append(f"você ainda é nível {me.level}")
+            helpers = self._enemies_near(lane, now, exclude={p.name for p in laners} | ({jg.name} if jg else set()))
+            if helpers:
+                score -= 1.0 * len(helpers)
+                reasons.append(" e ".join(p.champion for p in helpers) + " por perto")
+
+            if me:
+                if me.level < self.profile.get("gank_min_level", 2):
+                    score -= 2.0
+                    reasons.append(f"você ainda é nível {me.level}")
+                top_level = max(p.level for p in laners)
+                if top_level >= me.level + 2:
+                    score -= 1.0
+                    reasons.append(f"eles estão {top_level - me.level} níveis acima")
 
             if jg_time is not None and min_flash is not None:
                 window = min(jg_time, min_flash)
@@ -211,10 +273,7 @@ class Advisor:
                 window = jg_time if jg_time is not None else min_flash
 
             text = f"Gank no {LANE_PT[lane]}"
-            if window and window >= 5:
-                text += f": você tem cerca de {duration_pt(window)}."
-            else:
-                text += "."
+            text += f": você tem cerca de {duration_pt(window)}." if window and window >= 5 else "."
             if reasons:
                 text += " " + cap(", ".join(reasons)) + "."
             tip = tips.get("gank_no_flash") if flash_down else tips.get("gank")
@@ -223,21 +282,50 @@ class Advisor:
             recs.append(Recommendation("gank", lane, score, window, text, reasons))
         return recs
 
-    def _invade_recs(self, now):
+    def _camp_state(self, cid: str, now: float) -> str:
+        """Campo do inimigo: 'up' (sei que está vivo), 'down' ou 'unknown'."""
+        timer = self.camps.camps[("enemy", cid)]
+        if timer.next_spawn > now:
+            return "down"
+        return "up" if timer.cleared_at is not None else "unknown"
+
+    def _trade_side_recs(self, now):
+        """Trocar de lado: ele está num lado do mapa, você pega os campos dele no outro."""
         jg = self.state.enemy_jungler()
-        enemy_team = self.state.enemy_team
+        enemy_team, my_team = self.state.enemy_team, self.state.my_team
+        seen = self.jungler.fresh(now)
+        invading = False
+        if seen is not None:
+            place = classify(seen.pos, my_team)
+            invading = place.owner == my_team and place.is_jungle
         recs = []
         for half in ("top", "bot"):
-            jg_time = self.jungler.time_to_reach(half, now, jg)
-            if jg_time is None or jg_time < 20:
+            camps = [c for c in CAMPS if self.camps.half(enemy_team, c) == half]
+            times = [self.jungler.time_to_reach(CAMP_POS[(enemy_team, c)], now, jg) for c in camps]
+            known = [t for t in times if t is not None]
+            if not known:
                 continue
-            up = [cid for cid, t in self.camps.cleared("enemy")
-                  if self.camps.half(enemy_team, cid) == half and t.next_spawn <= now]
-            if not up:
+            jg_time = min(known)
+            if jg_time < 20:
                 continue
-            names = ", ".join(CAMPS[c]["enemy"] for c in up)
-            score = 2.0 + 0.5 * len(up) + (1.0 if jg_time >= 30 else 0.0)
-            text = f"Invasão: {names} vivos. Você tem cerca de {duration_pt(jg_time)} antes do jungler deles chegar."
+            up = [c for c in camps if self._camp_state(c, now) == "up"]
+            unknown = [c for c in camps if self._camp_state(c, now) == "unknown"]
+            if not up and not unknown:
+                continue
+            score = 2.0 + 0.7 * len(up) + 0.3 * len(unknown) + (1.0 if jg_time >= 30 else 0.0)
+            where = f"está {self._seen_text(seen)}" if seen else "está longe"
+            names = [CAMPS[c]["enemy"] for c in up]
+            maybe = [CAMPS[c]["enemy"] for c in unknown]
+            if invading:
+                score += 1.5
+                text = f"Troque de lado: {jg.champion if jg else 'o jungler deles'} está invadindo você."
+            else:
+                text = f"Troque de lado: {jg.champion if jg else 'o jungler deles'} {where}."
+            if names:
+                text += f" Vivos no lado de {'cima' if half == 'top' else 'baixo'} dele: {', '.join(names)}."
+            if maybe:
+                text += f" Talvez vivos: {', '.join(maybe)}."
+            text += f" Você tem cerca de {duration_pt(jg_time)}."
             tip = self.profile.get("tips", {}).get("invade")
             if tip:
                 text += " " + tip
@@ -264,7 +352,7 @@ class Advisor:
             text = "Sem janela clara. Farme: " + ", ".join(CAMPS[c]["own"] for c in up) + " vivos."
         else:
             nxt = min(CAMPS, key=lambda c: self.camps.remaining("own", c, now))
-            text = (f"Sem janela clara. {CAMPS[nxt]['own'].capitalize()} "
+            text = (f"Sem janela clara. {cap(CAMPS[nxt]['own'])} "
                     f"nasce{'m' if CAMPS[nxt]['plural'] else ''} em "
                     f"{duration_pt(self.camps.remaining('own', nxt, now))}. Fique de olho nas lanes.")
         return Recommendation("farm", "camps", 1.0, None, text)

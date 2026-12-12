@@ -1,17 +1,46 @@
-"""Laço principal: lê a partida, processa eventos e comandos, e fala os avisos."""
+"""Laço principal: lê a partida, cruza as informações e fala os avisos.
+
+Fontes, todas disponíveis ao jogador:
+  1. Live Client Data API (placar, eventos, seus status);
+  2. visão opcional do minimapa e das barras de vida na tela;
+  3. o que você fala.
+"""
 
 import queue
 import time
 
 from .advisor import Advisor
+from .awareness import Awareness
 from .commands import parse
-from .data import CAMP_HALF, CAMPS, DRAGON_PT, OBJECTIVES, ROLE_PT, ROLE_ZONE, SCUTTLES, SUMMONER_SPELLS, ZONE_SHORT_PT
+from .data import CAMP_HALF, CAMPS, DRAGON_PT, ROLE_PT, ROLE_ZONE, SCUTTLES, SUMMONER_SPELLS, ZONE_SHORT_PT
+from .mapdata import CAMP_POS, DEST_POS, PIT_POS
 from .profiles import get_profile
 from .state import GameState
-from .trackers import CampTracker, JunglerTracker, ObjectiveTracker, SpellTracker
+from .trackers import CampTracker, JunglerTracker, ObjectiveTracker, PresenceTracker, SpellTracker, zone_pos
 from .util import cap, clock, duration_pt
 
 EVENT_OBJECTIVE = {"DragonKill": "dragon", "HeraldKill": "herald", "BaronKill": "baron", "HordeKill": "grubs"}
+OBJECTIVE_PIT = {"dragon": "dragon", "herald": "baron", "baron": "baron", "grubs": "baron"}
+ORACLE_LENS = 3364
+TURRET_LANE = {"L": "top", "C": "mid", "R": "bot"}
+TURRET_TIER = {
+    "L": {"03": "externa", "02": "interna", "01": "do inibidor"},
+    "R": {"03": "externa", "02": "interna", "01": "do inibidor"},
+    "C": {"05": "externa", "04": "interna", "03": "do inibidor", "02": "do nexus", "01": "do nexus"},
+}
+
+
+def parse_turret(name: str):
+    """'Turret_T2_R_03_A' -> ("CHAOS", "bot", "externa"). None se não for torre."""
+    parts = (name or "").split("_")
+    if len(parts) < 4 or parts[0] != "Turret":
+        return None
+    team = {"T1": "ORDER", "T2": "CHAOS"}.get(parts[1])
+    lane = TURRET_LANE.get(parts[2])
+    tier = TURRET_TIER.get(parts[2], {}).get(parts[3], "")
+    if not team or not lane:
+        return None
+    return team, lane, tier
 
 
 class Assistant:
@@ -20,8 +49,13 @@ class Assistant:
         self.client = client
         self.speaker = speaker
         self.inbox: "queue.Queue[str]" = queue.Queue()
+        self.vision_frames: "queue.Queue" = queue.Queue()
+        self.vision = None
         self.running = True
         self._reset_game()
+
+    def attach_vision(self, service):
+        self.vision = service
 
     # ------------------------------------------------------------------
     # Ciclo de vida da partida
@@ -32,26 +66,44 @@ class Assistant:
         self.camps = CampTracker(t)
         self.spells = SpellTracker(self.cfg.get("spell_cooldowns"))
         self.objectives = ObjectiveTracker(t)
-        self.jungler = JunglerTracker(self.cfg["travel"], self.cfg["jungler_info_ttl"])
+        self.presence = PresenceTracker(self.cfg["move_speed"], self.cfg["path_factor"],
+                                        self.cfg["jungler_info_ttl"])
+        self.jungler = JunglerTracker(self.presence, self.state)
+        self.awareness = Awareness(self.cfg, self.state, self.presence, self.camps,
+                                   self._say_from_awareness, self._after_jungler_info)
         self.advisor: Advisor | None = None
         self.in_game = False
         self.alerted: set = set()
         self.prev_dead: dict[str, bool] = {}
+        self.prev_cs: dict[str, int] = {}
+        self.prev_level: dict[str, int] = {}
+        self.prev_items: dict[str, set] = {}
+        self.jg_start_half = None
+        self._last_grub_at = -1e9
         self.last_advice_at = -1e9
         self.last_advice_key = None
         self._poll_mono = time.monotonic()
         self._missing_since = None
+        if self.vision is not None:
+            self.vision.reset()
+        while not self.vision_frames.empty():
+            self.vision_frames.get_nowait()
 
     def now(self) -> float:
         """Tempo de jogo atual, interpolado entre as leituras da API."""
         if not self.in_game:
             return 0.0
-        elapsed = min(time.monotonic() - self._poll_mono, 2.0)
-        return self.state.game_time + elapsed
+        return self.game_time_at(time.monotonic())
+
+    def game_time_at(self, mono: float) -> float:
+        return self.state.game_time + max(-2.0, min(mono - self._poll_mono, 2.0))
 
     def say(self, text, key=None, priority=5, force=False):
         self.speaker.say(text, key=key, priority=priority, game_time=self.now() if self.in_game else None,
                          force=force)
+
+    def _say_from_awareness(self, text, key=None, priority=3):
+        self.say(text, key=key, priority=priority)
 
     # ------------------------------------------------------------------
     def poll(self):
@@ -79,21 +131,22 @@ class Assistant:
         if new_game:
             self.in_game = True
             self._start_game()
-            # Eventos antigos (ex.: abriu o programa no meio da partida): só atualiza timers.
+            # Eventos antigos (abriu o programa no meio da partida): só atualiza timers.
             for ev in events:
                 self._handle_event(ev, silent=True)
-            self.prev_dead = {p.name: p.is_dead for p in self.state.players}
+            self._snapshot_scoreboard()
             return
 
         for ev in events:
             self._handle_event(ev, silent=float(ev.get("EventTime", 0)) < game_time - 60)
         self._check_deaths()
+        self._watch_scoreboard()
 
     def _start_game(self):
         me = self.state.me
         profile = get_profile(me.champion if me else None, self.cfg.get("champion_profile", "auto"))
         self.advisor = Advisor(self.cfg, self.state, self.camps, self.spells, self.objectives,
-                               self.jungler, profile)
+                               self.jungler, profile, self.presence, self.awareness.cs_change)
         jg = self.state.enemy_jungler()
         side = "azul" if self.state.my_team == "ORDER" else "vermelho"
         champ = me.champion if me else "?"
@@ -101,73 +154,82 @@ class Assistant:
         if jg:
             msg += f" Jungler inimigo: {jg.champion}."
         self.say(msg, priority=1, force=True)
+        if self.vision is not None:
+            self.vision.configure(self.state.enemies(), me)
 
     # ------------------------------------------------------------------
-    # Eventos da API
+    # Placar: mortes, CS, nível e itens
     # ------------------------------------------------------------------
-    def _team_of(self, name: str) -> str | None:
-        p = self.state.find_player(name)
-        return p.team if p else None
+    def _snapshot_scoreboard(self):
+        for p in self.state.players:
+            self.prev_dead[p.name] = p.is_dead
+            self.prev_cs[p.name] = p.creep_score
+            self.prev_level[p.name] = p.level
+            self.prev_items[p.name] = set(p.items)
 
-    def _jungler_involved(self, ev: dict) -> bool:
+    def _watch_scoreboard(self):
+        now = self.now()
         jg = self.state.enemy_jungler()
-        if jg is None:
-            return False
-        names = [ev.get("KillerName", "")] + list(ev.get("Assisters") or [])
-        return any(self.state.find_player(n) is jg for n in names)
+        for p in self.state.enemies():
+            if p.creep_score > self.prev_cs.get(p.name, p.creep_score):
+                self.awareness.on_cs(p.name, now)
+            old_level = self.prev_level.get(p.name, p.level)
+            if jg is not None and p is jg and p.level > old_level:
+                self._jungler_level_up(p, now)
+            new_items = set(p.items) - self.prev_items.get(p.name, set())
+            if ORACLE_LENS in new_items:
+                tip = " Suas caixas e sentinelas podem ser vistas." if self._is_shaco() else ""
+                self.say(f"{p.champion} trocou para a lente do oráculo.{tip}", key=f"oracle:{p.name}", priority=3)
+        self._snapshot_scoreboard()
 
-    def _handle_event(self, ev: dict, silent: bool):
-        name = ev.get("EventName")
-        at = float(ev.get("EventTime", self.state.game_time))
+    def _is_shaco(self) -> bool:
+        return bool(self.state.me and self.state.me.champion_id == "Shaco")
 
-        if name in EVENT_OBJECTIVE:
-            obj = EVENT_OBJECTIVE[name]
-            team = self._team_of(ev.get("KillerName", ""))
-            self.objectives.on_kill(obj, team, at)
-            if self._jungler_involved(ev):
-                self.jungler.report(OBJECTIVES[obj]["zone"], at, "objetivo")
-            if silent:
-                return
-            who = "Seu time" if team == self.state.my_team else "O time inimigo" if team else "Alguém"
-            stolen = " roubou" if str(ev.get("Stolen", "False")).lower() == "true" else " pegou"
-            if obj == "dragon":
-                kind = DRAGON_PT.get(ev.get("DragonType", ""), "")
-                nxt = self.objectives.remaining("dragon", self.now())
-                self.say(f"{who}{stolen} o dragão {kind}. Próximo {self.objectives.name('dragon')} "
-                         f"em {duration_pt(nxt or 0)}.", key=f"ev:{ev.get('EventID')}", priority=2)
-            elif obj == "baron":
-                self.say(f"{who}{stolen} o barão. Próximo em {duration_pt(self.cfg['timers']['baron_respawn'])}.",
-                         key=f"ev:{ev.get('EventID')}", priority=2)
-            elif obj == "herald":
-                self.say(f"{who}{stolen} o arauto.", key=f"ev:{ev.get('EventID')}", priority=3)
-            elif obj == "grubs" and self.objectives.gone["grubs"]:
-                self.say("Vastilarvas encerradas.", key="grubs_done", priority=4)
+    def _jungler_level_up(self, jg, now):
+        """Nível do jungler no começo do jogo indica o progresso da rota."""
+        if now > 300:
+            return
+        if jg.level == 3 and now < 200:
+            msg = f"{jg.champion} nível 3 aos {clock(now)}: fez uns três campos."
+            if self.jg_start_half:
+                lane = "top" if self.jg_start_half == "top" else "bot"
+                msg += f" Cuidado com gank no {lane} ou no mid."
+            self.say(msg, key="jg_lvl3", priority=2)
+        elif jg.level == 4 and now < 260:
+            msg = f"{jg.champion} nível 4 aos {clock(now)}: provavelmente terminou o full clear."
+            recent = self.jungler.fresh(now)
+            if self.jg_start_half and (recent is None or now - recent.at > 40):
+                end = "bot" if self.jg_start_half == "top" else "top"
+                msg += f" Deve estar no lado de {'baixo' if end == 'bot' else 'cima'}, perto do caranguejo ou gankando o {end}."
+                self.jungler.report(end, now - 10, "rota")
+            self.say(msg, key="jg_lvl4", priority=2)
 
-        elif name == "ChampionKill":
-            victim = self.state.find_player(ev.get("VictimName", ""))
-            if self.cfg["features"]["jungler_tracker"] and self._jungler_involved(ev) and victim:
-                zone = ROLE_ZONE.get(victim.position)
-                if zone:
-                    self.jungler.report(zone, at, "abate")
-                    if not silent:
-                        self._announce_jungler(zone, "participou de um abate")
-
-        elif name == "GameEnd" and not silent:
-            self.say("Fim de jogo. Boa partida!", priority=1, force=True)
+    def _note_start_side(self, half: str, now: float):
+        """Primeira informação do jungler antes de 2:00 revela o lado em que ele começou."""
+        if self.jg_start_half is not None or now > 120:
+            return
+        self.jg_start_half = half
+        jg = self.state.enemy_jungler()
+        name = jg.champion if jg else "O jungler inimigo"
+        other = "baixo" if half == "top" else "cima"
+        lane = "top" if half == "top" else "bot"
+        self.say(f"{name} começou no lado de {'cima' if half == 'top' else 'baixo'}. Se fizer três campos, "
+                 f"risco de gank no {lane} perto de 2:45. Se fizer full clear, termina no lado de {other} "
+                 f"perto de 3:30.", key="jg_start", priority=2)
 
     def _check_deaths(self):
         now = self.now()
         jg = self.state.enemy_jungler()
-        newly_dead_enemies = []
-        newly_dead_allies = []
+        newly_dead_enemies, newly_dead_allies = [], []
         for p in self.state.players:
             was = self.prev_dead.get(p.name, False)
             if p.is_dead and not was:
                 (newly_dead_enemies if p.team == self.state.enemy_team else newly_dead_allies).append(p)
             self.prev_dead[p.name] = p.is_dead
+        for p in newly_dead_enemies:
+            self.presence.report(p.name, zone_pos("base", p), now, "morte", "na base")
 
         if jg and jg in newly_dead_enemies:
-            self.jungler.report("base", now, "morte")
             self.say(f"Jungler inimigo morreu. {jg.champion} fora por {duration_pt(jg.respawn_timer)}.",
                      key="jg_dead", priority=2)
         if newly_dead_enemies or newly_dead_allies:
@@ -176,11 +238,117 @@ class Assistant:
                 self._advise(force=True)
 
     # ------------------------------------------------------------------
+    # Eventos da API
+    # ------------------------------------------------------------------
+    def _team_of(self, name: str) -> str | None:
+        p = self.state.find_player(name)
+        return p.team if p else None
+
+    def _participants(self, ev: dict):
+        names = [ev.get("KillerName", "")] + list(ev.get("Assisters") or [])
+        found = [self.state.find_player(n) for n in names]
+        return [p for p in found if p is not None]
+
+    def _report_enemies(self, players, pos, at, source, label=""):
+        jg = self.state.enemy_jungler()
+        jungler_there = False
+        for p in players:
+            if p.team == self.state.enemy_team:
+                self.presence.report(p.name, pos, at, source, label)
+                jungler_there = jungler_there or p is jg
+        return jungler_there
+
+    def _handle_event(self, ev: dict, silent: bool):
+        name = ev.get("EventName")
+        at = float(ev.get("EventTime", self.state.game_time))
+        key = f"ev:{ev.get('EventID')}"
+
+        if name in EVENT_OBJECTIVE:
+            obj = EVENT_OBJECTIVE[name]
+            team = self._team_of(ev.get("KillerName", ""))
+            self.objectives.on_kill(obj, team, at)
+            pit = PIT_POS[OBJECTIVE_PIT[obj]]
+            pit_label = "no pit do dragão" if obj == "dragon" else "no pit do barão"
+            jg_there = self._report_enemies(self._participants(ev), pit, at, "objetivo", pit_label)
+            if silent:
+                return
+            mine = team == self.state.my_team
+            who = "Seu time" if mine else "O time inimigo" if team else "Alguém"
+            verb = " roubou" if str(ev.get("Stolen", "False")).lower() == "true" else " pegou"
+            if obj == "dragon":
+                kind = DRAGON_PT.get(ev.get("DragonType", ""), "")
+                nxt = self.objectives.remaining("dragon", self.now())
+                ours, theirs = self.objectives.dragons[self.state.my_team], self.objectives.dragons[self.state.enemy_team]
+                self.say(f"{who}{verb} o dragão {kind}. {ours} a {theirs} em dragões. Próximo "
+                         f"{self.objectives.name('dragon')} em {duration_pt(nxt or 0)}.", key=key, priority=2)
+            elif obj == "baron":
+                self.say(f"{who}{verb} o barão. Próximo em {duration_pt(self.cfg['timers']['baron_respawn'])}.",
+                         key=key, priority=2)
+            elif obj == "herald":
+                self.say(f"{who}{verb} o arauto.", key=key, priority=3)
+            elif obj == "grubs":
+                ours = self.objectives.grubs_by_team[self.state.my_team]
+                theirs = self.objectives.grubs_by_team[self.state.enemy_team]
+                recent = at - self._last_grub_at < 20
+                self._last_grub_at = at
+                if mine:
+                    text = f"Vastilarva para o seu time. {ours} a {theirs}."
+                elif recent:
+                    text = f"Mais uma vastilarva para eles: {theirs} a {ours}."
+                else:
+                    text = f"O inimigo pegou uma vastilarva, mesmo sem visão: {theirs} para eles, {ours} para vocês."
+                    if jg_there:
+                        text += " O jungler deles está no topo: o lado de baixo está livre."
+                self.say(text, key=key, priority=2)
+                if jg_there:
+                    self._after_jungler_info(None)
+
+        elif name == "ChampionKill":
+            victim = self.state.find_player(ev.get("VictimName", ""))
+            zone = ROLE_ZONE.get(victim.position) if victim else None
+            pos = DEST_POS[zone] if zone else None
+            if pos is None:
+                return
+            jg_there = self._report_enemies(self._participants(ev), pos, at, "abate", f"no {zone}")
+            if jg_there and self.cfg["features"]["jungler_tracker"] and not silent:
+                self._announce_jungler(zone, "participou de um abate")
+
+        elif name == "TurretKilled":
+            info = parse_turret(ev.get("TurretKilled", ""))
+            if not info:
+                return
+            owner, lane, tier = info
+            self._report_enemies(self._participants(ev), DEST_POS[lane], at, "torre", f"no {lane}")
+            if silent:
+                return
+            if owner == self.state.my_team:
+                text = f"Caiu sua torre {tier} do {lane}."
+                if lane in ("top", "bot"):
+                    text += f" Sua selva do lado de {'cima' if lane == 'top' else 'baixo'} fica mais exposta."
+            else:
+                text = f"Seu time derrubou a torre {tier} do {lane} deles."
+                if lane in ("top", "bot"):
+                    text += " Fica mais fácil invadir aquele lado."
+            self.say(text, key=key, priority=3)
+
+        elif name == "InhibKilled" and not silent:
+            self.say("Um inibidor caiu.", key=key, priority=3)
+
+        elif name == "Ace" and not silent:
+            team = {"T100": "ORDER", "T200": "CHAOS"}.get(ev.get("AcingTeam"), ev.get("AcingTeam"))
+            if team == self.state.my_team:
+                self.say("Ace! Time inimigo todo morto: pegue um objetivo grande agora.", key=key, priority=1)
+
+        elif name == "GameEnd" and not silent:
+            self.say("Fim de jogo. Boa partida!", priority=1, force=True)
+
+    # ------------------------------------------------------------------
     # Avisos periódicos
     # ------------------------------------------------------------------
     def tick(self):
         if not self.in_game or self.advisor is None:
             return
+        self._process_vision()
         now = self.now()
         a = self.cfg["alerts"]
         f = self.cfg["features"]
@@ -197,34 +365,80 @@ class Assistant:
                 self._camp_alert("enemy", cid, t.next_spawn, now, a["enemy_camp_lead"])
 
         if f["objective_timers"]:
-            for obj in OBJECTIVES:
-                rem = self.objectives.remaining(obj, now)
-                if rem is None or rem <= 0:
-                    continue
-                for i, lead in enumerate(sorted(a["objective_leads"], reverse=True)):
-                    key = ("obj", obj, self.objectives.next_spawn[obj], lead)
-                    if lead - 10 < rem <= lead and key not in self.alerted:
-                        self.alerted.add(key)
-                        plural = "m" if self.objectives.plural(obj) else ""
-                        msg = f"{cap(self.objectives.name(obj))} nasce{plural} em {duration_pt(rem)}."
-                        tip = self.advisor.profile.get("tips", {}).get("objective_prep")
-                        if i == 0 and tip:
-                            msg += " " + tip
-                        if i == len(a["objective_leads"]) - 1:
-                            rec = next((r for r in self.advisor.recommendations(now)
-                                        if r.kind == "objective" and r.target == obj), None)
-                            if rec:
-                                msg = rec.text
-                        self.say(msg, priority=2)
+            self._objective_alerts(now, a)
+            self._recall_alert(now)
 
         if f["enemy_spell_timers"]:
             for name, spell in self.spells.pop_returned(now):
                 p = self.state.find_player(name)
                 who = f"{ROLE_PT.get(p.position, '')} {p.champion}".strip() if p else name
-                self.say(f"{SUMMONER_SPELLS[spell]['pt'].capitalize()} do {who} voltou.", priority=4)
+                self.say(f"{cap(SUMMONER_SPELLS[spell]['pt'])} do {who} voltou.", priority=4)
 
         if f["advisor"] and now - self.last_advice_at >= a["advisor_interval"]:
             self._advise(force=False)
+
+    def _process_vision(self):
+        while True:
+            try:
+                frame = self.vision_frames.get_nowait()
+            except queue.Empty:
+                return
+            self.awareness.on_frame(frame, self.game_time_at(frame.mono))
+            jg = self.state.enemy_jungler()
+            if jg is not None and jg.name in frame.enemies:
+                seen = self.presence.get(jg.name)
+                if seen and seen.zone in ("top", "bot"):
+                    self._note_start_side(seen.zone, seen.at)
+
+    def _objective_alerts(self, now, a):
+        leads = sorted(a["objective_leads"], reverse=True)
+        for obj in ("dragon", "grubs", "herald", "baron"):
+            rem = self.objectives.remaining(obj, now)
+            if rem is None or rem <= 0:
+                continue
+            for i, lead in enumerate(leads):
+                key = ("obj", obj, self.objectives.next_spawn[obj], lead)
+                if not (lead - 10 < rem <= lead) or key in self.alerted:
+                    continue
+                self.alerted.add(key)
+                plural = "m" if self.objectives.plural(obj) else ""
+                msg = f"{cap(self.objectives.name(obj))} nasce{plural} em {duration_pt(rem)}."
+                tip = self.advisor.profile.get("tips", {}).get("objective_prep")
+                if i == 0 and tip:
+                    msg += " " + tip
+                if i == len(leads) - 1:
+                    rec = next((r for r in self.advisor.recommendations(now)
+                                if r.kind == "objective" and r.target == obj), None)
+                    if rec:
+                        msg = rec.text
+                self.say(msg, priority=2)
+
+    def _recall_alert(self, now):
+        """Voltar para a base antes do objetivo, com ouro sobrando ou vida baixa."""
+        rc = self.cfg.get("recall", {})
+        lo, hi = rc.get("window", [70, 130])
+        me = self.state.me
+        if me is None or me.is_dead:
+            return
+        for obj in ("dragon", "grubs", "herald", "baron"):
+            rem = self.objectives.remaining(obj, now)
+            if rem is None or not (lo <= rem <= hi):
+                continue
+            key = ("recall", obj, self.objectives.next_spawn[obj])
+            if key in self.alerted:
+                continue
+            gold, hp = self.state.my_gold, self.state.my_hp_ratio
+            reasons = []
+            if gold >= rc.get("gold", 1100):
+                reasons.append(f"você tem {int(gold)} de ouro")
+            if hp <= rc.get("hp_ratio", 0.4):
+                reasons.append(f"está com {int(hp * 100)} por cento de vida")
+            if reasons:
+                self.alerted.add(key)
+                plural = "m" if self.objectives.plural(obj) else ""
+                self.say(f"{cap(self.objectives.name(obj))} nasce{plural} em {duration_pt(rem)} e "
+                         f"{' e '.join(reasons)}: bom momento para voltar à base.", priority=3)
+            break
 
     def _camp_alert(self, owner, cid, next_spawn, now, lead):
         rem = next_spawn - now
@@ -232,14 +446,13 @@ class Assistant:
         if 0 < rem <= lead and key not in self.alerted:
             self.alerted.add(key)
             if owner == "neutral":
-                label, plural = SCUTTLES[cid]["label"].capitalize(), False
+                label, plural = cap(SCUTTLES[cid]["label"]), False
             else:
-                label = CAMPS[cid][owner].capitalize()
-                plural = CAMPS[cid]["plural"]
+                label, plural = cap(CAMPS[cid][owner]), CAMPS[cid]["plural"]
             msg = f"{label} nasce{'m' if plural else ''} em {duration_pt(rem)}."
             if owner == "enemy":
-                half = self.camps.half(self.state.enemy_team, cid)
-                jg_time = self.jungler.time_to_reach(half, now, self.state.enemy_jungler())
+                cpos = CAMP_POS[(self.state.enemy_team, cid)]
+                jg_time = self.jungler.time_to_reach(cpos, now)
                 if jg_time is not None and jg_time > rem + 15:
                     msg += " O jungler deles está longe: dá para roubar."
             self.say(msg, priority=3)
@@ -249,34 +462,37 @@ class Assistant:
         recs = self.advisor.recommendations(now)
         best = recs[0]
         self.last_advice_at = now
-        if best.kind == "farm":
-            return
-        min_score = self.cfg["alerts"]["advisor_min_score"]
-        if best.score < min_score:
+        if best.kind == "farm" or best.score < self.cfg["alerts"]["advisor_min_score"]:
             return
         if not force and best.key == self.last_advice_key:
             return
         self.last_advice_key = best.key
         self.say(best.text, key=f"advice:{best.key}", priority=2)
 
-    def _announce_jungler(self, zone: str, how: str, force: bool = False):
+    def _after_jungler_info(self, _place):
+        """Nova informação do jungler: se abriu uma boa jogada, fala na hora."""
+        if self.advisor is None:
+            return
         now = self.now()
-        jg = self.state.enemy_jungler()
-        name = jg.champion if jg else "Jungler inimigo"
-        far = [z for z in ("top", "mid", "bot") if z != zone]
-        best_zone = max(far, key=lambda z: self.jungler.time_to_reach(z, now, jg) or 0)
-        window = self.jungler.time_to_reach(best_zone, now, jg) or 0
-        msg = f"{name} {how} no {ZONE_SHORT_PT[zone]}."
-        if window >= 10:
-            msg += f" Você tem cerca de {duration_pt(window)} no {ZONE_SHORT_PT[best_zone]}."
-        self.say(msg, key=f"jgseen:{zone}", priority=2, force=force)
-        # Se isso abriu uma boa oportunidade, já fala.
         recs = self.advisor.recommendations(now)
         if recs and recs[0].kind in ("objective", "gank", "invade") and \
                 recs[0].score >= self.cfg["alerts"]["advisor_min_score"]:
             self.last_advice_key = recs[0].key
             self.last_advice_at = now
             self.say(recs[0].text, key=f"advice:{recs[0].key}", priority=2)
+
+    def _announce_jungler(self, zone: str, how: str, force: bool = False):
+        now = self.now()
+        jg = self.state.enemy_jungler()
+        name = jg.champion if jg else "Jungler inimigo"
+        far = [z for z in ("top", "mid", "bot") if z != zone]
+        best_zone = max(far, key=lambda z: self.jungler.time_to_reach(z, now) or 0)
+        window = self.jungler.time_to_reach(best_zone, now) or 0
+        msg = f"{name} {how} no {ZONE_SHORT_PT.get(zone, zone)}."
+        if window >= 10:
+            msg += f" Você tem cerca de {duration_pt(window)} no {ZONE_SHORT_PT[best_zone]}."
+        self.say(msg, key=f"jgseen:{zone}", priority=2, force=force)
+        self._after_jungler_info(None)
 
     # ------------------------------------------------------------------
     # Comandos de voz / texto
@@ -314,23 +530,18 @@ class Assistant:
         if not self.in_game or self.advisor is None:
             self.say("Nenhuma partida em andamento.", force=True)
             return
-
-        now = self.now()
         handler = getattr(self, f"_cmd_{cmd.kind}", None)
         if handler:
-            handler(now, **cmd.args)
+            handler(self.now(), **cmd.args)
 
     def _cmd_camp_cleared(self, now, owner, camp, by_me=False):
         timer = self.camps.mark_cleared(owner, camp, now)
-        if camp in SCUTTLES:
-            label = SCUTTLES[camp]["label"]
-        else:
-            label = CAMPS[camp][owner]
+        label = SCUTTLES[camp]["label"] if camp in SCUTTLES else CAMPS[camp][owner]
         self.say(f"Anotado: {label}, volta às {clock(timer.next_spawn)}.", priority=1, force=True)
         # Campo inimigo limpo por ELE (não roubado por você) mostra onde o jungler esteve.
         if owner == "enemy" and not by_me and self.cfg["features"]["jungler_tracker"]:
-            zone = self.camps.half(self.state.enemy_team, camp)
-            self.jungler.report(zone, now, "campo")
+            self.jungler.report(CAMP_POS[(self.state.enemy_team, camp)], now, "campo")
+            self._note_start_side(self.camps.half(self.state.enemy_team, camp), now)
 
     def _resolve_enemy(self, role, champion):
         if champion:
@@ -348,9 +559,8 @@ class Assistant:
             self.say("Não achei esse inimigo.", force=True)
             return
         ready = self.spells.mark_used(p.name, spell, now, p.summoner_haste)
-        self.say(f"{SUMMONER_SPELLS[spell]['pt'].capitalize()} do {p.champion}: volta às {clock(ready)}.",
+        self.say(f"{cap(SUMMONER_SPELLS[spell]['pt'])} do {p.champion}: volta às {clock(ready)}.",
                  priority=1, force=True)
-        # Feitiço importante gasto numa lane? Avalia gank nela.
         lane = ROLE_ZONE.get(p.position)
         if lane:
             rec = next((r for r in self.advisor.recommendations(now)
@@ -368,8 +578,13 @@ class Assistant:
         if isinstance(zone, tuple):
             _, owner, camp = zone
             team = self.state.my_team if owner == "own" else self.state.enemy_team
+            pos = CAMP_POS[(team, camp)]
+            self.jungler.report(pos, now, "voz")
             zone = CAMP_HALF[team][camp]
-        self.jungler.report(zone, now, "voz")
+            if owner == "enemy":
+                self._note_start_side(zone, now)
+        else:
+            self.jungler.report(zone, now, "voz")
         self._announce_jungler(zone, "visto", force=True)
 
     def _cmd_query(self, now, topic, objective=None):
@@ -410,9 +625,11 @@ class Assistant:
         else:
             text = f"{name} nasce{'m' if plural else ''} em {duration_pt(rem)}, às {clock(now + rem)}."
         if obj == "dragon":
-            mine = self.objectives.dragons[self.state.my_team]
-            theirs = self.objectives.dragons[self.state.enemy_team]
-            text += f" Dragões: {mine} a {theirs}."
+            text += (f" Dragões: {self.objectives.dragons[self.state.my_team]} a "
+                     f"{self.objectives.dragons[self.state.enemy_team]}.")
+        if obj == "grubs":
+            text += (f" Vastilarvas: {self.objectives.grubs_by_team[self.state.my_team]} a "
+                     f"{self.objectives.grubs_by_team[self.state.enemy_team]}.")
         rec = next((r for r in self.advisor.recommendations(now)
                     if r.kind == "objective" and r.target == obj), None)
         if rec and rem <= 45:
@@ -433,10 +650,12 @@ class Assistant:
                 waiting_printed = False
             self.process_inbox()
             self.tick()
-            # Espera o resto do intervalo, mas reage logo a comandos.
+            # Espera o resto do intervalo, mas reage logo a comandos e à visão.
             while self.running and time.monotonic() - started < interval:
                 try:
-                    text = self.inbox.get(timeout=max(0.05, interval - (time.monotonic() - started)))
+                    text = self.inbox.get(timeout=0.1)
                 except queue.Empty:
-                    break
+                    if self.in_game and self.advisor is not None:
+                        self._process_vision()
+                    continue
                 self.handle_text(text)

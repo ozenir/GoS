@@ -68,7 +68,9 @@ class Simulation:
             e.pop("t", None)
         me = self.sc["me"]
         return {
-            "activePlayer": {"riotId": f"{me}#BR1", "riotIdGameName": me, "summonerName": f"{me}#BR1"},
+            "activePlayer": {"riotId": f"{me}#BR1", "riotIdGameName": me, "summonerName": f"{me}#BR1",
+                             "currentGold": 500 + (now * 3) % 900,
+                             "championStats": {"currentHealth": 900, "maxHealth": 1200}},
             "allPlayers": players,
             "events": {"Events": events},
             "gameData": {"gameMode": "CLASSIC", "gameTime": now, "mapName": "Map11", "mapNumber": 11},

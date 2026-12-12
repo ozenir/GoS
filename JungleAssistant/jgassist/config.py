@@ -74,16 +74,45 @@ DEFAULTS = {
     # Tempo (s) para o seu time matar cada objetivo. Ajuste ao seu nível de jogo.
     "objective_kill_time": {"dragon": 35, "grubs": 40, "herald": 40, "baron": 45},
 
-    # Tempo de deslocamento aproximado entre zonas (segundos).
-    "travel": {
-        "same": 8,
-        "adjacent": 18,
-        "cross": 35,
-        "from_base": {"top": 40, "mid": 30, "bot": 40, "base": 0},
-    },
+    # Deslocamento: velocidade média (unidades/s) e fator de caminho (paredes).
+    "move_speed": 380,
+    "path_factor": 1.3,
 
-    # Informação sobre o jungler inimigo vale por quanto tempo (s).
+    # Por quanto tempo (s) uma posição vista continua valendo.
     "jungler_info_ttl": 60,
+
+    # Mudança de recarga de feitiços, ex.: {"flash": 300}.
+    "spell_cooldowns": {},
+
+    # Antes de um objetivo: sugerir voltar à base com este ouro ou vida baixa.
+    "recall": {"gold": 1100, "hp_ratio": 0.4, "window": [70, 130]},
+
+    # Visão do minimapa e da tela (opcional, precisa calibrar: veja o README).
+    "vision": {
+        "enabled": True,
+        "fps": 4,
+        # [esquerda, topo, largura, altura] do minimapa em pixels da tela. Use calibrar.bat.
+        "minimap_rect": None,
+        "monitor": 1,
+        # Tamanho do ícone do campeão em relação à largura do minimapa (a calibração ajusta).
+        "icon_ratio": 0.085,
+        "match_threshold": 0.62,
+        "require_red_ring": True,
+        # Inimigo sumido do minimapa por este tempo (s) = desaparecido.
+        "mia_seconds": 7,
+        # Jungler inimigo a menos dessa distância (unidades do jogo) de você = perigo.
+        "danger_distance": 2600,
+        "ally_health": {
+            "enabled": True,
+            "low_ratio": 0.3,
+            # Cor da barra de vida dos aliados em HSV do OpenCV (H 0-180).
+            "hsv_low": [90, 90, 110],
+            "hsv_high": [115, 255, 255],
+            # Largura da barra de vida de campeão em relação à largura da tela.
+            "bar_width_ratio": [0.035, 0.08],
+        },
+        "debug_dir": None,
+    },
 
     # Campeão que você joga; usado para dicas específicas (veja profiles.py).
     "champion_profile": "auto",
@@ -108,3 +137,15 @@ def load_config(path: str | None = None) -> dict:
         user = {k: v for k, v in user.items() if not k.startswith("_")}
         cfg = _deep_merge(cfg, user)
     return cfg
+
+
+def save_user_config(path: str, updates: dict) -> dict:
+    """Grava `updates` no config.json do usuário, mantendo o que já estava lá."""
+    current = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            current = json.load(fh)
+    merged = _deep_merge(current, updates)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(merged, fh, ensure_ascii=False, indent=2)
+    return merged

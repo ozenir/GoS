@@ -1,6 +1,4 @@
 @echo off
-cd /d "%~dp0"
-python -m pip install -r requirements.txt
-echo.
-echo Agora baixe o modelo de voz em portugues (veja o README) e descompacte em models\
+rem Instala tudo (Python, bibliotecas, modelo de voz) e cria os atalhos na Area de Trabalho.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0windows\instalar.ps1"
 pause

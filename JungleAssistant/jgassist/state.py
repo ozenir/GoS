@@ -14,6 +14,7 @@ class Player:
     name: str
     champion: str
     team: str
+    champion_id: str = ""      # id do Data Dragon (ex.: "MonkeyKing"), usado nos ícones
     position: str = ""
     level: int = 1
     is_dead: bool = False
@@ -48,9 +49,14 @@ def _player_from_json(p: dict) -> Player:
     name = game_name or summoner or p.get("championName", "?")
     aliases = {norm_name(x) for x in (riot_id, game_name, summoner, riot_id.split("#")[0]) if x}
     scores = p.get("scores") or {}
+    raw_champ = p.get("rawChampionName") or ""
+    champ_id = raw_champ.split("game_character_displayname_")[-1] if raw_champ else ""
+    if not champ_id:
+        champ_id = "".join(c for c in p.get("championName", "") if c.isalnum())
     return Player(
         name=name,
         champion=p.get("championName", "?"),
+        champion_id=champ_id,
         team=p.get("team", "ORDER"),
         position=(p.get("position") or "").upper(),
         level=int(p.get("level") or 1),
@@ -96,6 +102,9 @@ class GameState:
         self.events: list[dict] = []
         self._last_event_id = -1
         self.signature = None
+        self.my_hp = 0.0
+        self.my_max_hp = 1.0
+        self.my_gold = 0.0
 
     # ------------------------------------------------------------------
     def update(self, data: dict) -> list[dict]:
@@ -106,6 +115,10 @@ class GameState:
             _assign_roles([p for p in self.players if p.team == team])
 
         active = data.get("activePlayer") or {}
+        stats = active.get("championStats") or {}
+        self.my_hp = float(stats.get("currentHealth", 0.0) or 0.0)
+        self.my_max_hp = float(stats.get("maxHealth", 0.0) or 0.0)
+        self.my_gold = float(active.get("currentGold", 0.0) or 0.0)
         active_ids = {norm_name(active.get(k, "")) for k in ("riotId", "riotIdGameName", "summonerName")}
         active_ids.discard("")
         self.me = next((p for p in self.players if p.aliases & active_ids), None)
@@ -156,6 +169,10 @@ class GameState:
             if norm_name(p.champion).replace(" ", "").replace("'", "").replace(".", "") == key:
                 return p
         return None
+
+    @property
+    def my_hp_ratio(self) -> float:
+        return self.my_hp / self.my_max_hp if self.my_max_hp > 0 else 1.0
 
     def alive_counts(self) -> tuple[int, int]:
         allies = sum(1 for p in self.allies() if not p.is_dead)

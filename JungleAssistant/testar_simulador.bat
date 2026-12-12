@@ -1,6 +1,7 @@
 @echo off
 cd /d "%~dp0"
-start "Simulador" python -m jgassist.mock_server --speed 5
+if exist ".venv\Scripts\python.exe" (set PY=.venv\Scripts\python.exe) else (set PY=python)
+start "Simulador" %PY% -m jgassist.mock_server --speed 5
 timeout /t 2 >nul
-python -m jgassist --url http://127.0.0.1:2999/liveclientdata/allgamedata
+%PY% -m jgassist --url http://127.0.0.1:2999/liveclientdata/allgamedata --no-vision
 pause

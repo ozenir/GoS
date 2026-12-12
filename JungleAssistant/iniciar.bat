@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-python -m jgassist %*
-pause
+if exist ".venv\Scripts\python.exe" (set PY=.venv\Scripts\python.exe) else (set PY=python)
+%PY% launcher.py %*

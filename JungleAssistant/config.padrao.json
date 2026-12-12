@@ -1,5 +1,5 @@
 {
-  "_leia_me": "Edite os valores abaixo. Tempos em segundos de jogo; confira os timers no patch atual.",
+  "_leia_me": "Referencia com TODOS os valores padrao. Nao edite aqui: copie so o que quiser mudar para config.json (o programa junta os dois).",
   "live_client_url": "https://127.0.0.1:2999/liveclientdata/allgamedata",
   "poll_interval": 1.0,
   "voice": {
@@ -67,18 +67,47 @@
     "herald": 40,
     "baron": 45
   },
-  "travel": {
-    "same": 8,
-    "adjacent": 18,
-    "cross": 35,
-    "from_base": {
-      "top": 40,
-      "mid": 30,
-      "bot": 40,
-      "base": 0
-    }
-  },
+  "move_speed": 380,
+  "path_factor": 1.3,
   "jungler_info_ttl": 60,
-  "champion_profile": "auto",
-  "spell_cooldowns": {}
+  "spell_cooldowns": {},
+  "recall": {
+    "gold": 1100,
+    "hp_ratio": 0.4,
+    "window": [
+      70,
+      130
+    ]
+  },
+  "vision": {
+    "enabled": true,
+    "fps": 4,
+    "minimap_rect": null,
+    "monitor": 1,
+    "icon_ratio": 0.085,
+    "match_threshold": 0.62,
+    "require_red_ring": true,
+    "mia_seconds": 7,
+    "danger_distance": 2600,
+    "ally_health": {
+      "enabled": true,
+      "low_ratio": 0.3,
+      "hsv_low": [
+        90,
+        90,
+        110
+      ],
+      "hsv_high": [
+        115,
+        255,
+        255
+      ],
+      "bar_width_ratio": [
+        0.035,
+        0.08
+      ]
+    },
+    "debug_dir": null
+  },
+  "champion_profile": "auto"
 }

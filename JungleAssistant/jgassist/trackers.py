@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from .data import CAMP_HALF, CAMPS, OBJECTIVES, SCUTTLES, SUMMONER_SPELLS
+from .mapdata import DEST_POS, FOUNTAIN, classify, coarse_zone, travel_seconds
 
 
 # ==========================================================================
@@ -120,6 +121,7 @@ class ObjectiveTracker:
         self.dragons = {"ORDER": 0, "CHAOS": 0}
         self.elder_next = False
         self.grubs_killed = 0
+        self.grubs_by_team = {"ORDER": 0, "CHAOS": 0}
 
     def is_available(self, obj: str, now: float) -> bool:
         if self.gone[obj]:
@@ -158,54 +160,105 @@ class ObjectiveTracker:
             self.gone["herald"] = True
         elif obj == "grubs":
             self.grubs_killed += 1
+            if team in self.grubs_by_team:
+                self.grubs_by_team[team] += 1
             if self.grubs_killed >= self.t["grubs_count"]:
                 self.gone["grubs"] = True
 
 
 # ==========================================================================
-# Jungler inimigo
+# Onde cada inimigo foi visto por último
 # ==========================================================================
 @dataclass
 class Sighting:
+    pos: tuple
     zone: str
     at: float
-    source: str
+    source: str        # minimapa, abate, objetivo, torre, campo, voz, morte
+    label: str = ""
+
+
+class PresenceTracker:
+    """Última posição conhecida de cada inimigo, vinda de qualquer fonte."""
+
+    def __init__(self, move_speed: float, path_factor: float, ttl: float):
+        self.move_speed = move_speed
+        self.path_factor = path_factor
+        self.ttl = ttl
+        self.last: dict[str, Sighting] = {}
+
+    def report(self, name: str, pos, at: float, source: str, label: str = "") -> Sighting:
+        sighting = Sighting(tuple(pos), coarse_zone(pos), at, source, label)
+        self.last[name] = sighting
+        return sighting
+
+    def get(self, name: str) -> Sighting | None:
+        return self.last.get(name)
+
+    def fresh(self, name: str, now: float) -> Sighting | None:
+        seen = self.last.get(name)
+        if seen and now - seen.at <= self.ttl:
+            return seen
+        return None
+
+    def travel(self, a, b) -> float:
+        return travel_seconds(a, b, self.move_speed, self.path_factor)
+
+    def time_to_reach(self, name: str, dst, now: float, player=None) -> float | None:
+        """Segundos que o inimigo `name` leva para chegar em `dst`.
+
+        dst: nome ("top", "mid", "bot", "dragon", "baron"...) ou posição (x, y).
+        Retorna None quando não há informação recente (assuma que pode estar perto).
+        """
+        dst_pos = DEST_POS[dst] if isinstance(dst, str) else dst
+        if player is not None and player.is_dead:
+            return player.respawn_timer + self.travel(FOUNTAIN[player.team], dst_pos)
+        seen = self.fresh(name, now)
+        if seen is None:
+            return None
+        return max(0.0, self.travel(seen.pos, dst_pos) - (now - seen.at))
 
 
 class JunglerTracker:
-    def __init__(self, travel: dict, ttl: float):
-        self.travel = travel
-        self.ttl = ttl
-        self.last: Sighting | None = None
+    """Atalho para a presença do jungler inimigo."""
 
-    def report(self, zone: str, at: float, source: str) -> Sighting:
-        self.last = Sighting(zone, at, source)
-        return self.last
+    def __init__(self, presence: PresenceTracker, state):
+        self.presence = presence
+        self.state = state
 
-    def travel_time(self, src: str, dst: str) -> float:
-        if src == "base":
-            return self.travel["from_base"][dst]
-        if dst == "base":
-            return self.travel["from_base"][src]
-        if src == dst:
-            return self.travel["same"]
-        if "mid" in (src, dst):
-            return self.travel["adjacent"]
-        return self.travel["cross"]
+    @property
+    def ttl(self) -> float:
+        return self.presence.ttl
+
+    def _player(self):
+        return self.state.enemy_jungler()
+
+    @property
+    def name(self) -> str:
+        jg = self._player()
+        return jg.name if jg else "?jungler"
+
+    @property
+    def last(self) -> Sighting | None:
+        return self.presence.get(self.name)
 
     def fresh(self, now: float) -> Sighting | None:
-        if self.last and now - self.last.at <= self.ttl:
-            return self.last
-        return None
+        return self.presence.fresh(self.name, now)
 
-    def time_to_reach(self, dst: str, now: float, jungler=None) -> float | None:
-        """Quanto tempo (s) o jungler inimigo leva para chegar em `dst`.
+    def report(self, where, at: float, source: str, label: str = "") -> Sighting:
+        if isinstance(where, str) and not label:
+            label = "na base" if where == "base" else f"no {where}"
+        pos = zone_pos(where, self._player()) if isinstance(where, str) else where
+        if not label:
+            label = classify(pos, self.state.my_team).label
+        return self.presence.report(self.name, pos, at, source, label)
 
-        Retorna None quando não há informação útil (assuma que ele pode estar perto).
-        """
-        if jungler is not None and jungler.is_dead:
-            return jungler.respawn_timer + self.travel_time("base", dst)
-        seen = self.fresh(now)
-        if seen is None:
-            return None
-        return max(0.0, self.travel_time(seen.zone, dst) - (now - seen.at))
+    def time_to_reach(self, dst, now: float, jungler=None) -> float | None:
+        return self.presence.time_to_reach(self.name, dst, now, jungler or self._player())
+
+
+def zone_pos(zone: str, player=None):
+    """Posição representativa de uma zona grossa ("base" = fonte do jogador)."""
+    if zone == "base":
+        return FOUNTAIN[player.team] if player is not None else DEST_POS["base"]
+    return DEST_POS[zone]
