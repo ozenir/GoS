@@ -19,6 +19,7 @@ from .state import GameState
 from .trackers import CampTracker, JunglerTracker, ObjectiveTracker, PresenceTracker, SpellTracker, zone_pos
 from .util import cap, clock, duration_pt
 
+SETTING_KINDS = {"setting", "adjust", "calibrate", "voice_mode", "settings_status"}
 EVENT_OBJECTIVE = {"DragonKill": "dragon", "HeraldKill": "herald", "BaronKill": "baron", "HordeKill": "grubs"}
 OBJECTIVE_PIT = {"dragon": "dragon", "herald": "baron", "baron": "baron", "grubs": "baron"}
 ORACLE_LENS = 3364
@@ -52,6 +53,8 @@ class Assistant:
         self.vision_frames: "queue.Queue" = queue.Queue()
         self.vision = None
         self.running = True
+        self.enabled = cfg.get("ui", {}).get("start_enabled", True)
+        self.on_setting = None      # função do Controller para comandos de configuração
         self._reset_game()
 
     def attach_vision(self, service):
@@ -99,6 +102,8 @@ class Assistant:
         return self.state.game_time + max(-2.0, min(mono - self._poll_mono, 2.0))
 
     def say(self, text, key=None, priority=5, force=False):
+        if not self.enabled and not force:
+            return
         self.speaker.say(text, key=key, priority=priority, game_time=self.now() if self.in_game else None,
                          force=force)
 
@@ -515,6 +520,15 @@ class Assistant:
         if cmd is None:
             self.say("Não entendi.", priority=1, force=True)
             return
+        if cmd.kind in SETTING_KINDS:
+            if self.on_setting is not None:
+                self.on_setting(cmd)
+            else:
+                self.say("Configuração por voz indisponível neste modo.", force=True)
+            return
+        if not self.enabled:
+            self.say("Assistente pausado. Diga continuar para ligar.", force=True)
+            return
         if cmd.kind in ("mute", "unmute"):
             self.speaker.muted = cmd.kind == "mute"
             print("[voz] mudo" if self.speaker.muted else "[voz] falando")
@@ -635,6 +649,19 @@ class Assistant:
         if rec and rem <= 45:
             text = rec.text
         return text
+
+    def status(self) -> dict:
+        """Resumo para a interface gráfica."""
+        me = self.state.me
+        jg = self.state.enemy_jungler() if self.in_game else None
+        return {
+            "in_game": self.in_game,
+            "game_time": self.now(),
+            "champion": me.champion if me else None,
+            "team": self.state.my_team,
+            "enemy_jungler": jg.champion if jg else None,
+            "jungler_info": self.advisor.jungler_info(self.now()) if self.advisor and self.in_game else "",
+        }
 
     # ------------------------------------------------------------------
     def run(self):

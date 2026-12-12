@@ -1,5 +1,13 @@
 # Novidades
 
+## 0.3.0
+- **Janela do assistente** (interface gráfica): botão grande para ligar/pausar, status da partida e do jungler inimigo, registro de tudo o que foi falado e ouvido, e caixa para digitar comandos.
+- Abas para escolher os **avisos** (cada um liga/desliga), a **voz** (qual voz, volume, velocidade, testar), o **microfone** (segurar tecla ou sempre ouvindo, trocar a tecla) e o **minimapa**.
+- **Calibração dentro da janela**: automática (acha o minimapa sozinho) ou clicando nos cantos, prévia do que a visão enxerga e ajuste de sensibilidade.
+- **Configurar por voz**: "pausar", "continuar", "desligar feitiços", "ligar visão", "desligar sumidos", "mais alto", "mais baixo", "mais rápido", "mais devagar", "modo contínuo", "modo tecla", "calibrar minimapa", "configurações".
+- Tudo o que muda (na janela ou por voz) é salvo e vale na hora, sem reiniciar.
+- O atalho abre a janela sem o terminal preto; a pergunta de atualização aparece numa janelinha.
+
 ## 0.2.0
 - Mapa inteiro rastreado: a última posição de **cada** inimigo vem de abates, objetivos, torres, campos e do minimapa.
 - **Visão do minimapa** (opcional): avisa onde o jungler inimigo apareceu (lane, rio, pit, campo), se está invadindo você, e anota sozinho os campos que ele fez.

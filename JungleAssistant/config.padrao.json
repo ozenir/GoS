@@ -1,5 +1,4 @@
 {
-  "_leia_me": "Referencia com TODOS os valores padrao. Nao edite aqui: copie so o que quiser mudar para config.json (o programa junta os dois).",
   "live_client_url": "https://127.0.0.1:2999/liveclientdata/allgamedata",
   "poll_interval": 1.0,
   "voice": {
@@ -90,7 +89,6 @@
     "mia_seconds": 7,
     "danger_distance": 2600,
     "ally_health": {
-      "enabled": true,
       "low_ratio": 0.3,
       "hsv_low": [
         90,
@@ -107,7 +105,16 @@
         0.08
       ]
     },
+    "alerts": {
+      "jungler": true,
+      "mia": true,
+      "danger": true,
+      "ally_health": true
+    },
     "debug_dir": null
+  },
+  "ui": {
+    "start_enabled": true
   },
   "champion_profile": "auto"
 }

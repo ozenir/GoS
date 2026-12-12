@@ -88,6 +88,26 @@ OBJECTIVE_WORDS = {
     "larvas": "grubs", "vastilarvas": "grubs", "grubs": "grubs", "larva": "grubs",
 }
 
+# Configurações por voz -------------------------------------------------------
+ON_WORDS = {"ligar", "liga", "ligue", "ativar", "ativa", "ative", "habilitar", "habilita"}
+OFF_WORDS = {"desligar", "desliga", "desligue", "desativar", "desativa", "desative", "desabilitar", "desabilita"}
+SETTING_TARGETS = [
+    ({"assistente", "sistema", "tudo"}, "assistant"),
+    ({"visao", "minimapa"}, "vision"),
+    ({"feiticos", "feitico"}, "spells"),
+    ({"conselhos", "conselho", "dicas", "sugestoes"}, "advisor"),
+    ({"campos", "campo", "acampamentos"}, "camps"),
+    ({"objetivos", "objetivo"}, "objectives"),
+    ({"sumidos", "sumido", "desaparecidos", "desaparecido"}, "mia"),
+    ({"aliados", "aliado", "vida"}, "ally_health"),
+    ({"perigo"}, "danger"),
+    ({"jungler", "cacador"}, "jungler"),
+]
+PAUSE_WORDS = {"pausar", "pausa", "pause"}
+RESUME_WORDS = {"continuar", "continua", "retomar", "retoma"}
+CALIBRATE_WORDS = {"calibrar", "calibra", "calibre", "recalibrar"}
+SETTINGS_STATUS_PHRASES = ["configuracoes", "status do sistema", "como esta o sistema", "o que esta ligado"]
+
 ADVICE_PHRASES = ["o que eu faco", "o que faco", "que eu faco", "o que fazer", "conselho",
                   "decisao", "status", "plano", "proximo passo", "me ajuda", "ajuda", "situacao"]
 TIMER_WORDS = {"tempos", "timers", "timer", "campos", "acampamentos"}
@@ -105,6 +125,14 @@ def vocabulary() -> list[str]:
     words |= TIMER_WORDS | SPELL_QUERY_WORDS | WHERE_WORDS | REPEAT_WORDS
     for phrase in ADVICE_PHRASES + MUTE_PHRASES + UNMUTE_PHRASES:
         words |= set(phrase.split())
+    words |= ON_WORDS | OFF_WORDS | PAUSE_WORDS | RESUME_WORDS | CALIBRATE_WORDS
+    for keys, _ in SETTING_TARGETS:
+        words |= keys
+    for phrase in SETTINGS_STATUS_PHRASES:
+        words |= set(phrase.split())
+    words |= {"volume", "mais", "menos", "alto", "baixo", "aumenta", "aumentar", "diminui", "diminuir",
+              "rapido", "devagar", "lento", "modo", "continuo", "sempre", "ouvindo", "tecla", "apertar",
+              "para", "falar", "rápido", "contínuo", "visão", "feitiços", "sugestões", "configurações"}
     words |= {"fiz", "limpei", "peguei", "matei", "sem", "usou", "no", "na", "do", "da", "de",
               "esta", "visto", "vi", "o", "a", "eu", "e", "lado", "nasceu", "morto"}
     # Formas acentuadas que o Vosk devolve.
@@ -122,6 +150,9 @@ def parse(text: str, enemy_champions: list[str] | None = None) -> Command | None
     tokset = set(tokens)
     padded = f" {norm} "
 
+    setting = _parse_setting(tokens, tokset, padded)
+    if setting is not None:
+        return setting
     if any(f" {p} " in padded for p in UNMUTE_PHRASES):
         return Command("unmute")
     if any(f" {p} " in padded for p in MUTE_PHRASES):
@@ -180,6 +211,45 @@ def parse(text: str, enemy_champions: list[str] | None = None) -> Command | None
         return Command("camp_cleared", {"owner": owner, "camp": camp, "by_me": by_me})
 
     return None
+
+
+def _parse_setting(tokens, tokset, padded) -> Command | None:
+    """Comandos que mudam o próprio assistente (ligar/desligar, volume, calibrar...)."""
+    if any(f" {p} " in padded for p in SETTINGS_STATUS_PHRASES):
+        return Command("settings_status")
+    if tokset & CALIBRATE_WORDS:
+        return Command("calibrate")
+    if tokset & PAUSE_WORDS:
+        return Command("setting", {"target": "assistant", "value": False})
+    if tokset & RESUME_WORDS:
+        return Command("setting", {"target": "assistant", "value": True})
+    if "modo" in tokset or " sempre ouvindo " in padded or " apertar para falar " in padded:
+        if tokset & {"continuo", "sempre"}:
+            return Command("voice_mode", {"mode": "continuous"})
+        if tokset & {"tecla", "apertar"}:
+            return Command("voice_mode", {"mode": "push_to_talk"})
+    up = bool(tokset & {"aumenta", "aumentar"}) or " mais alto " in padded
+    down = bool(tokset & {"diminui", "diminuir"}) or " mais baixo " in padded
+    if "volume" in tokset or up or down:
+        if up:
+            return Command("adjust", {"what": "volume", "delta": 1})
+        if down:
+            return Command("adjust", {"what": "volume", "delta": -1})
+        if tokset & {"mais", "menos"}:
+            return Command("adjust", {"what": "volume", "delta": 1 if "mais" in tokset else -1})
+    if " mais rapido " in padded or " fala rapido " in padded:
+        return Command("adjust", {"what": "rate", "delta": 1})
+    if tokset & {"devagar", "lento"}:
+        return Command("adjust", {"what": "rate", "delta": -1})
+
+    off = bool(tokset & OFF_WORDS)
+    on = bool(tokset & ON_WORDS) and not off
+    if not (on or off):
+        return None
+    for keys, target in SETTING_TARGETS:
+        if tokset & keys:
+            return Command("setting", {"target": target, "value": on})
+    return Command("unknown", {"hint": "Ligar ou desligar o quê? Ex.: desligar feitiços."})
 
 
 def _find_zone_ref(tokens, tokset):

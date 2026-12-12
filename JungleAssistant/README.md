@@ -28,13 +28,31 @@ Depois de instalar:
 
 1. No LoL, use **Vídeo → Modo de janela: Sem bordas**. Em tela cheia exclusiva o
    Windows não deixa capturar a tela.
-2. Entre numa partida (a ferramenta de prática serve) e rode **Calibrar Minimapa** uma
-   vez. Clique no canto de cima à esquerda e depois no de baixo à direita do minimapa,
-   e aperte Enter. Ele ajusta sozinho o tamanho dos ícones e abre uma imagem para você
-   conferir os campeões marcados. Refaça se mudar a resolução ou a escala do minimapa.
-3. Para ouvir em português: *Configurações do Windows → Hora e idioma → Fala →
+2. Para ouvir em português: *Configurações do Windows → Hora e idioma → Fala →
    Adicionar vozes → Português (Brasil)*.
-4. Abra **Assistente Jungle** antes de cada partida e **segure Caps Lock para falar**.
+3. Abra **Assistente Jungle**. Abre a janela do assistente (sem tela preta de console).
+4. Na primeira partida (a ferramenta de prática serve), vá na aba **Minimapa** e clique
+   em **Calibrar automático**, ou diga *"calibrar minimapa"*. Refaça se mudar a
+   resolução ou a escala do minimapa.
+5. **Segure Caps Lock para falar** (a tecla pode ser trocada na janela).
+
+## A janela do assistente
+
+- **Botão grande LIGADO / PAUSADO**: pausa e retoma tudo. Pausado, ele não fala
+  nada, só escuta os comandos de configuração. Também por voz: *"pausar"* e
+  *"continuar"*. O estado é lembrado na próxima vez que abrir.
+- **Painel**: situação da partida, último local do jungler inimigo, registro de tudo
+  o que foi falado e ouvido, e uma caixa para digitar comandos (útil sem microfone).
+- **Avisos**: liga e desliga cada tipo de aviso (campos, objetivos, feitiços, jungler,
+  sumidos, perigo, aliado com vida baixa, conselheiro) e ajusta os tempos.
+- **Voz e microfone**: escolher a voz, volume, velocidade, ligar ou desligar o
+  microfone, trocar entre *segurar tecla* e *sempre ouvindo*, e trocar a tecla.
+- **Minimapa**: calibração automática ou por clique (dois cliques nos cantos do
+  minimapa), prévia do que a visão está enxergando e a sensibilidade.
+- **Avançado**: tempos para fazer cada objetivo, ouro para voltar à base e o botão
+  para abrir a pasta do assistente.
+
+Toda mudança vale na hora e fica salva no `config.json`.
 
 ## De onde vêm as informações
 
@@ -100,9 +118,22 @@ para avisar quando você não está olhando.
 | `tempos` · `feitiços` · `onde está o jungler` | Resumos |
 | `repete` · `silêncio` · `pode falar` | Controle da voz |
 
+### Configurar por voz
+
+| Você fala | O que acontece |
+|---|---|
+| `pausar` · `continuar` | Pausa ou retoma o assistente |
+| `desligar feitiços`, `ligar visão`, `desligar sumidos` | Liga/desliga um tipo de aviso (também: `campos`, `objetivos`, `jungler`, `perigo`, `vida dos aliados`, `conselhos`) |
+| `mais alto` · `mais baixo` | Volume |
+| `mais rápido` · `mais devagar` | Velocidade da fala |
+| `modo contínuo` · `modo tecla` | Sempre ouvindo ou segurar a tecla |
+| `calibrar minimapa` | Calibra em 5 segundos (deixe o jogo na tela) |
+| `configurações` | Fala o que está ligado e desligado |
+
 ## Ajustes
 
-Crie ou edite `config.json` na pasta do assistente só com o que quiser mudar. Todos os
+Quase tudo se ajusta na janela. Para o resto, crie ou edite `config.json` na pasta do
+assistente só com o que quiser mudar. Todos os
 valores possíveis estão em `config.padrao.json`. Exemplo:
 
 ```json
@@ -148,9 +179,11 @@ desligar partes dele:
 ```
 python -m jgassist.mock_server --speed 5          # partida falsa
 python -m jgassist --url http://127.0.0.1:2999/liveclientdata/allgamedata --no-mic --no-vision
+python -m jgassist --console --no-mic              # sem janela, comandos digitados
 python -m unittest discover -s tests              # testes
 ```
 
 Estrutura: `app.py` (laço e eventos), `advisor.py` (decisão), `awareness.py`
 (minimapa → avisos), `mapdata.py` (geometria do mapa), `trackers.py` (timers e
-posições), `vision/` (captura, detecção, calibração), `launcher.py` (atualização).
+posições), `vision/` (captura, detecção, calibração), `launcher.py` (atualização), `controller.py` (liga/desliga e configurações, usado pela
+janela e pelos comandos de voz), `gui.py` (janela).

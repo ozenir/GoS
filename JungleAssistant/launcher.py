@@ -107,6 +107,29 @@ def apply_update(cfg, branch: str):
     print(f"Atualizado para a versão {read('VERSION')}.")
 
 
+def ask_user(remote: str, local: str, notes: str) -> bool:
+    """Pergunta numa janela (ou no terminal, se não houver interface gráfica)."""
+    try:
+        import tkinter as tk
+        from tkinter import messagebox
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        text = notes.replace("## ", "Versão ").replace("**", "")
+        if len(text) > 1500:
+            text = text[:1500] + "..."
+        answer = messagebox.askyesno("Assistente de Jungle: atualização",
+                                     f"Nova versão {remote} disponível (você tem {local}).\n\n{text}\n\n"
+                                     "Atualizar agora?", parent=root)
+        root.destroy()
+        return bool(answer)
+    except Exception:
+        try:
+            return input("Atualizar agora? [S/n] ").strip().lower() in ("", "s", "sim", "y", "yes")
+        except (EOFError, RuntimeError):   # sem terminal (pythonw)
+            return False
+
+
 def check_updates():
     try:
         cfg = json.loads(read("update.json", "{}"))
@@ -128,8 +151,7 @@ def check_updates():
     notes = changes_since(changelog, local)
     if notes:
         print(notes + "\n")
-    answer = input("Atualizar agora? [S/n] ").strip().lower()
-    if answer in ("", "s", "sim", "y", "yes"):
+    if ask_user(remote, local, notes):
         try:
             apply_update(cfg, branch)
         except Exception as exc:
@@ -138,6 +160,27 @@ def check_updates():
         # Reabre o launcher já atualizado.
         sys.exit(subprocess.call([sys.executable, os.path.join(ROOT, "launcher.py"), "--sem-atualizar",
                                   *sys.argv[1:]]))
+
+
+def fix_shortcut():
+    """Atalhos antigos abriam com python.exe (com terminal). Troca para pythonw.exe uma vez."""
+    flag = os.path.join(ROOT, "cache", "atalho_ok")
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if sys.platform != "win32" or os.path.exists(flag) or not os.path.exists(pythonw):
+        return
+    script = (
+        "$s = New-Object -ComObject WScript.Shell; "
+        "$p = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Assistente Jungle.lnk'; "
+        "if (Test-Path $p) { $l = $s.CreateShortcut($p); "
+        f"if ($l.TargetPath -like '*python.exe') {{ $l.TargetPath = '{pythonw}'; $l.Save() }} }}"
+    )
+    try:
+        subprocess.call(["powershell", "-NoProfile", "-Command", script], timeout=20,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        os.makedirs(os.path.dirname(flag), exist_ok=True)
+        open(flag, "w").close()
+    except Exception:
+        pass
 
 
 def main():
@@ -149,10 +192,19 @@ def main():
     if "--sem-atualizar" not in sys.argv:
         check_updates()
     os.chdir(ROOT)
-    code = subprocess.call([sys.executable, "-m", "jgassist", *args])
-    if code != 0:
-        input("\nO assistente fechou com erro. Pressione Enter para sair.")
-    sys.exit(code)
+    if "--console" in args:
+        code = subprocess.call([sys.executable, "-m", "jgassist", *args])
+        if code != 0:
+            input("\nO assistente fechou com erro. Pressione Enter para sair.")
+        sys.exit(code)
+    fix_shortcut()
+    # Interface gráfica: abre sem janela de terminal e fecha este processo.
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    exe = pythonw if os.path.exists(pythonw) else sys.executable
+    flags = 0
+    if sys.platform == "win32":
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([exe, "-m", "jgassist", *args], cwd=ROOT, creationflags=flags, close_fds=True)
 
 
 if __name__ == "__main__":

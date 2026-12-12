@@ -97,8 +97,10 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $shell = New-Object -ComObject WScript.Shell
 $icon = Join-Path $Dest "assets\icone.ico"
 
+$venvPyw = Join-Path $Dest ".venv\Scripts\pythonw.exe"
+if (-not (Test-Path $venvPyw)) { $venvPyw = $venvPy }
 $lnk = $shell.CreateShortcut((Join-Path $desktop "Assistente Jungle.lnk"))
-$lnk.TargetPath = $venvPy
+$lnk.TargetPath = $venvPyw
 $lnk.Arguments = "`"$(Join-Path $Dest 'launcher.py')`""
 $lnk.WorkingDirectory = $Dest
 $lnk.IconLocation = $icon
@@ -115,6 +117,7 @@ $cal.Save()
 
 Write-Host "`nPronto!" -ForegroundColor Green
 Write-Host "1. Deixe o LoL em modo de tela 'Sem bordas' (Configuracoes > Video)."
-Write-Host "2. Entre numa partida (pode ser a ferramenta de pratica) e rode 'Calibrar Minimapa' uma vez."
-Write-Host "3. Abra 'Assistente Jungle' antes de cada partida. Segure Caps Lock para falar."
+Write-Host "2. Entre numa partida (pode ser a ferramenta de pratica) e calibre o minimapa (aba Minimapa da janela)."
+Write-Host "3. Abra 'Assistente Jungle': a janela permite ligar/pausar, escolher os avisos, a voz e calibrar."
+Write-Host "   Segure Caps Lock para falar. Tudo tambem funciona por voz (ex.: 'desligar feiticos', 'calibrar minimapa')."
 Write-Host "Para ele falar em portugues: Configuracoes do Windows > Hora e idioma > Fala > Adicionar vozes > Portugues (Brasil)."

@@ -5,6 +5,7 @@
 - Push-to-talk: biblioteca `keyboard` (segure a tecla, fale, solte).
 
 Todas as dependências são opcionais: sem elas o programa funciona em modo texto.
+Volume, velocidade, voz, tecla e modo podem ser trocados com o programa rodando.
 """
 
 import json
@@ -13,6 +14,8 @@ import threading
 import time
 
 from .util import clock
+
+_CONTROL = -100   # prioridade dos comandos internos da fila de fala
 
 
 class Speaker:
@@ -23,14 +26,14 @@ class Speaker:
         self.min_gap = min_gap
         self.muted = False
         self.last_text = ""
+        self.listeners = []          # funções chamadas a cada fala: f(texto, tempo_de_jogo)
+        self.voices: list[tuple[str, str]] = []
+        self.status = "iniciando"
         self._recent: dict[str, float] = {}
         self._queue: "queue.PriorityQueue" = queue.PriorityQueue()
         self._counter = 0
-        self._engine_ok = False
-        self._thread = None
-        if cfg.get("enabled", True):
-            self._thread = threading.Thread(target=self._run, daemon=True)
-            self._thread.start()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
 
     def say(self, text: str, key: str | None = None, priority: int = 5, game_time: float | None = None,
             force: bool = False):
@@ -44,36 +47,57 @@ class Speaker:
         stamp = f"[{clock(game_time)}] " if game_time is not None else ""
         print(f"{stamp}🔊 {text}", flush=True)
         self.last_text = text
-        if self.muted or self._thread is None:
+        for fn in list(self.listeners):
+            try:
+                fn(text, game_time)
+            except Exception:
+                pass
+        if self.muted or not self.cfg.get("enabled", True) or self.status.startswith("indisponível"):
             return
         self._counter += 1
         self._queue.put((priority, self._counter, now, text))
 
+    def configure(self):
+        """Reaplica volume, velocidade e voz do config (vale para a próxima fala)."""
+        self._counter += 1
+        self._queue.put((_CONTROL, self._counter, time.monotonic(), None))
+
+    def _apply(self, engine):
+        engine.setProperty("rate", int(self.cfg.get("rate", 200)))
+        engine.setProperty("volume", float(self.cfg.get("volume", 1.0)))
+        wanted = self.cfg.get("voice_id")
+        ids = [v[0] for v in self.voices]
+        if wanted and wanted in ids:
+            engine.setProperty("voice", wanted)
+            return
+        hints = [h.lower() for h in self.cfg.get("voice_hints", [])]
+        for vid, name in self.voices:
+            if any(h in f"{vid} {name}".lower() for h in hints):
+                engine.setProperty("voice", vid)
+                return
+
     def _run(self):
         try:
             try:
-                import pythoncom  # noqa: F401  (Windows: COM na thread do TTS)
+                import pythoncom  # Windows: COM na thread do TTS
                 pythoncom.CoInitialize()
             except Exception:
                 pass
             import pyttsx3
             engine = pyttsx3.init()
-            engine.setProperty("rate", self.cfg.get("rate", 200))
-            engine.setProperty("volume", self.cfg.get("volume", 1.0))
-            hints = [h.lower() for h in self.cfg.get("voice_hints", [])]
-            for voice in engine.getProperty("voices"):
-                desc = f"{voice.id} {voice.name} {getattr(voice, 'languages', '')}".lower()
-                if any(h in desc for h in hints):
-                    engine.setProperty("voice", voice.id)
-                    break
-            self._engine_ok = True
+            self.voices = [(v.id, v.name) for v in engine.getProperty("voices")]
+            self._apply(engine)
+            self.status = "ok"
         except Exception as exc:  # sem pyttsx3 / sem driver de voz
-            print(f"[voz] TTS indisponível ({exc}). Os avisos aparecem só no console.")
+            self.status = f"indisponível ({exc})"
+            print(f"[voz] TTS {self.status}. Os avisos aparecem só na tela.")
             return
-        max_age = self.cfg.get("max_queue_age", 8)
         while True:
             priority, _, created, text = self._queue.get()
-            if priority > 1 and time.monotonic() - created > max_age:
+            if priority == _CONTROL:
+                self._apply(engine)
+                continue
+            if priority > 1 and time.monotonic() - created > self.cfg.get("max_queue_age", 8):
                 continue
             try:
                 engine.say(text)
@@ -83,7 +107,11 @@ class Speaker:
 
 
 class VoiceListener:
-    """Escuta o microfone com Vosk e entrega o texto reconhecido ao callback."""
+    """Escuta o microfone com Vosk e entrega o texto reconhecido ao callback.
+
+    O modo (tecla ou contínuo) e a tecla são lidos do config a cada bloco de áudio,
+    então dá para mudar com o programa rodando.
+    """
 
     def __init__(self, cfg: dict, on_text, vocabulary: list[str] | None = None):
         self.cfg = cfg
@@ -91,24 +119,32 @@ class VoiceListener:
         self.vocabulary = vocabulary
         self._thread = None
         self.running = False
+        self.status = "desligado"
+        self.listening = False      # True enquanto a tecla está apertada
 
     def start(self) -> bool:
+        if self.running:
+            return True
         try:
             import sounddevice  # noqa: F401
             import vosk  # noqa: F401
         except ImportError as exc:
-            print(f"[voz] Reconhecimento de voz indisponível ({exc}). Use comandos digitados.")
+            self.status = f"indisponível ({exc.name} não instalado)"
+            print(f"[voz] Reconhecimento de voz {self.status}. Use comandos digitados.")
             return False
-        if self.cfg.get("mode") == "push_to_talk":
-            try:
-                import keyboard  # noqa: F401
-            except ImportError:
-                print("[voz] Biblioteca 'keyboard' ausente: usando modo contínuo.")
-                self.cfg["mode"] = "continuous"
         self.running = True
+        self.status = "carregando modelo"
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
         return True
+
+    def stop(self):
+        self.running = False
+        if self._thread is not None:
+            self._thread.join(timeout=3)
+            self._thread = None
+        self.status = "desligado"
+        self.listening = False
 
     def _make_recognizer(self, model):
         import vosk
@@ -117,6 +153,13 @@ class VoiceListener:
             grammar = json.dumps(self.vocabulary + ["[unk]"], ensure_ascii=False)
             return vosk.KaldiRecognizer(model, rate, grammar)
         return vosk.KaldiRecognizer(model, rate)
+
+    def _key_pressed(self) -> bool:
+        try:
+            import keyboard
+            return keyboard.is_pressed(self.cfg.get("push_to_talk_key", "caps lock"))
+        except Exception:
+            return False
 
     def _run(self):
         import sounddevice as sd
@@ -127,44 +170,47 @@ class VoiceListener:
         try:
             model = vosk.Model(path)
         except Exception as exc:
+            self.status = "modelo de voz não encontrado"
+            self.running = False
             print(f"[voz] Não consegui abrir o modelo Vosk em '{path}': {exc}")
-            print("[voz] Baixe o modelo pt-BR (veja o README). Seguindo só com comandos digitados.")
             return
         rec = self._make_recognizer(model)
         audio: "queue.Queue[bytes]" = queue.Queue()
-        rate = self.cfg.get("sample_rate", 16000)
 
         def callback(indata, frames, t, status):
             audio.put(bytes(indata))
 
-        ptt = self.cfg.get("mode") == "push_to_talk"
-        key = self.cfg.get("push_to_talk_key", "caps lock")
-        if ptt:
-            import keyboard
-            print(f"[voz] Segure '{key}' para falar.")
-        else:
-            print("[voz] Ouvindo continuamente.")
-
         was_pressed = False
-        with sd.RawInputStream(samplerate=rate, blocksize=4000, dtype="int16", channels=1,
-                               device=self.cfg.get("input_device"), callback=callback):
-            while self.running:
-                data = audio.get()
-                if ptt:
-                    pressed = keyboard.is_pressed(key)
-                    if pressed:
-                        rec.AcceptWaveform(data)
-                    elif was_pressed:
-                        self._emit(rec.FinalResult())
-                        rec = self._make_recognizer(model)
-                    was_pressed = pressed
-                elif rec.AcceptWaveform(data):
-                    self._emit(rec.Result())
+        try:
+            with sd.RawInputStream(samplerate=self.cfg.get("sample_rate", 16000), blocksize=4000, dtype="int16",
+                                   channels=1, device=self.cfg.get("input_device"), callback=callback):
+                while self.running:
+                    try:
+                        data = audio.get(timeout=0.5)
+                    except queue.Empty:
+                        continue
+                    ptt = self.cfg.get("mode") == "push_to_talk"
+                    if ptt:
+                        self.status = f"segure '{self.cfg.get('push_to_talk_key')}' para falar"
+                        pressed = self._key_pressed()
+                        self.listening = pressed
+                        if pressed:
+                            rec.AcceptWaveform(data)
+                        elif was_pressed:
+                            self._emit(rec.FinalResult())
+                            rec = self._make_recognizer(model)
+                        was_pressed = pressed
+                    else:
+                        self.status = "ouvindo sempre"
+                        self.listening = True
+                        if rec.AcceptWaveform(data):
+                            self._emit(rec.Result())
+        except Exception as exc:
+            self.status = f"erro no microfone: {exc}"
+            print(f"[voz] {self.status}")
+        self.running = False
 
     def _emit(self, result_json: str):
         text = json.loads(result_json).get("text", "").replace("[unk]", "").strip()
         if text:
             self.on_text(text)
-
-    def stop(self):
-        self.running = False

@@ -69,9 +69,13 @@ class Awareness:
         if jg is not None and jg.name not in frame.enemies:
             self._jungler_left_camp(now, still_visible=False)
 
-        self._check_mia(enemies, now)
-        self._check_danger(frame, enemies, now)
-        self._check_ally_health(frame, now)
+        alerts = self.vcfg.get("alerts", {})
+        if alerts.get("mia", True):
+            self._check_mia(enemies, now)
+        if alerts.get("danger", True):
+            self._check_danger(frame, enemies, now)
+        if alerts.get("ally_health", True):
+            self._check_ally_health(frame, now)
 
     # ------------------------------------------------------------------
     def _jungler_seen(self, jg, pos, place: Place, gap: float, now: float):
@@ -79,7 +83,7 @@ class Awareness:
         important = place.kind in ("river", "pit", "lane") or invading
         appeared = gap >= 4.0
         moved = place.label != self._jg_last_label and important and now - self._jg_last_announce >= 6
-        if appeared or moved:
+        if (appeared or moved) and self.vcfg.get("alerts", {}).get("jungler", True):
             msg = f"{jg.champion} {'apareceu' if appeared else 'está'} {place.label}"
             msg += ". Está invadindo!" if invading else "."
             self.say(msg, key=f"jg:{place.label}", priority=1)

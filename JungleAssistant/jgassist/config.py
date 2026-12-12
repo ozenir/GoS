@@ -103,7 +103,6 @@ DEFAULTS = {
         # Jungler inimigo a menos dessa distância (unidades do jogo) de você = perigo.
         "danger_distance": 2600,
         "ally_health": {
-            "enabled": True,
             "low_ratio": 0.3,
             # Cor da barra de vida dos aliados em HSV do OpenCV (H 0-180).
             "hsv_low": [90, 90, 110],
@@ -111,7 +110,14 @@ DEFAULTS = {
             # Largura da barra de vida de campeão em relação à largura da tela.
             "bar_width_ratio": [0.035, 0.08],
         },
+        # Quais avisos da visão ficam ligados.
+        "alerts": {"jungler": True, "mia": True, "danger": True, "ally_health": True},
         "debug_dir": None,
+    },
+
+    "ui": {
+        # O assistente começa ligado ao abrir.
+        "start_enabled": True,
     },
 
     # Campeão que você joga; usado para dicas específicas (veja profiles.py).
@@ -149,3 +155,23 @@ def save_user_config(path: str, updates: dict) -> dict:
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(merged, fh, ensure_ascii=False, indent=2)
     return merged
+
+
+def get_path(cfg: dict, path: str):
+    node = cfg
+    for part in path.split("."):
+        node = node[part]
+    return node
+
+
+def set_path(cfg: dict, path: str, value) -> dict:
+    """Muda cfg["a"]["b"] = value a partir de "a.b" e devolve o trecho {"a": {"b": value}}."""
+    parts = path.split(".")
+    node = cfg
+    for part in parts[:-1]:
+        node = node.setdefault(part, {})
+    node[parts[-1]] = value
+    patch = value
+    for part in reversed(parts):
+        patch = {part: patch}
+    return patch

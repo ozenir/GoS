@@ -86,8 +86,10 @@ class Advisor:
         seen = self.jungler.fresh(now)
         if seen is None:
             return "jungler deles farmando" if self._farming(jg, now) else None
-        if seen.zone == dst_zone or (jg_time is not None and jg_time < 10):
+        if seen.zone == dst_zone:
             return f"jungler deles perto, visto {self._seen_text(seen)}"
+        if jg_time is not None and jg_time < 10:
+            return f"jungler deles pode já estar chegando, visto {self._seen_text(seen)} há {duration_pt(now - seen.at)}"
         return f"jungler deles visto {self._seen_text(seen)}"
 
     def _enemies_near(self, dst, now, exclude=(), limit=12.0):
