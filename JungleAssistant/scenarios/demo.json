@@ -1,0 +1,30 @@
+{
+  "_comment": "Partida de exemplo para o simulador. Tempos em segundos de jogo.",
+  "me": "VoceShaco",
+  "players": [
+    {"name": "AliadoTop", "champion": "Garen",   "team": "ORDER", "position": "TOP",     "spells": ["flash", "teleport"]},
+    {"name": "VoceShaco", "champion": "Shaco",   "team": "ORDER", "position": "JUNGLE",  "spells": ["smite", "flash"]},
+    {"name": "AliadoMid", "champion": "Ahri",    "team": "ORDER", "position": "MIDDLE",  "spells": ["flash", "ignite"]},
+    {"name": "AliadoAdc", "champion": "Jinx",    "team": "ORDER", "position": "BOTTOM",  "spells": ["flash", "heal"]},
+    {"name": "AliadoSup", "champion": "Thresh",  "team": "ORDER", "position": "UTILITY", "spells": ["flash", "ignite"]},
+    {"name": "InimigoTop", "champion": "Darius",  "team": "CHAOS", "position": "TOP",     "spells": ["flash", "ghost"]},
+    {"name": "InimigoJg",  "champion": "LeeSin",  "team": "CHAOS", "position": "JUNGLE",  "spells": ["smite", "flash"]},
+    {"name": "InimigoMid", "champion": "Zed",     "team": "CHAOS", "position": "MIDDLE",  "spells": ["flash", "ignite"]},
+    {"name": "InimigoAdc", "champion": "Caitlyn", "team": "CHAOS", "position": "BOTTOM",  "spells": ["flash", "heal"], "items": [3158]},
+    {"name": "InimigoSup", "champion": "Lux",     "team": "CHAOS", "position": "UTILITY", "spells": ["flash", "barrier"]}
+  ],
+  "events": [
+    {"t": 0, "EventName": "GameStart"},
+    {"t": 200, "EventName": "ChampionKill", "KillerName": "InimigoJg", "VictimName": "AliadoTop", "Assisters": ["InimigoTop"]},
+    {"t": 330, "EventName": "ChampionKill", "KillerName": "AliadoAdc", "VictimName": "InimigoAdc", "Assisters": ["AliadoSup"]},
+    {"t": 333, "EventName": "ChampionKill", "KillerName": "AliadoSup", "VictimName": "InimigoSup", "Assisters": ["AliadoAdc"]},
+    {"t": 365, "EventName": "DragonKill", "DragonType": "Fire", "Stolen": "False", "KillerName": "VoceShaco", "Assisters": ["AliadoAdc", "AliadoSup"]},
+    {"t": 520, "EventName": "ChampionKill", "KillerName": "VoceShaco", "VictimName": "InimigoJg", "Assisters": ["AliadoMid"]}
+  ],
+  "deaths": [
+    {"name": "AliadoTop",  "t": 200, "duration": 14},
+    {"name": "InimigoAdc", "t": 330, "duration": 20},
+    {"name": "InimigoSup", "t": 333, "duration": 20},
+    {"name": "InimigoJg",  "t": 520, "duration": 26}
+  ]
+}

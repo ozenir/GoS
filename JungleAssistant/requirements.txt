@@ -1,0 +1,5 @@
+# Voz (todas opcionais: sem elas o assistente funciona com comandos digitados)
+pyttsx3>=2.90        # fala (Windows: vozes SAPI, use a voz pt-BR "Maria")
+vosk>=0.3.45         # reconhecimento de voz offline
+sounddevice>=0.4.6   # microfone
+keyboard>=0.13.5     # tecla de push-to-talk

@@ -1,0 +1,84 @@
+{
+  "_leia_me": "Edite os valores abaixo. Tempos em segundos de jogo; confira os timers no patch atual.",
+  "live_client_url": "https://127.0.0.1:2999/liveclientdata/allgamedata",
+  "poll_interval": 1.0,
+  "voice": {
+    "enabled": true,
+    "mode": "push_to_talk",
+    "push_to_talk_key": "caps lock",
+    "vosk_model_path": "models/vosk-model-small-pt-0.3",
+    "sample_rate": 16000,
+    "input_device": null,
+    "use_grammar": true
+  },
+  "tts": {
+    "enabled": true,
+    "rate": 200,
+    "volume": 1.0,
+    "voice_hints": [
+      "maria",
+      "brazil",
+      "portug",
+      "pt-br",
+      "pt_br"
+    ],
+    "max_queue_age": 8
+  },
+  "features": {
+    "camp_timers": true,
+    "enemy_camp_timers": true,
+    "objective_timers": true,
+    "enemy_spell_timers": true,
+    "jungler_tracker": true,
+    "advisor": true
+  },
+  "alerts": {
+    "camp_lead": 15,
+    "enemy_camp_lead": 30,
+    "objective_leads": [
+      60,
+      30
+    ],
+    "advisor_interval": 40,
+    "advisor_min_score": 4.0,
+    "min_gap_same_alert": 20
+  },
+  "timers": {
+    "buff_first_spawn": 90,
+    "buff_respawn": 300,
+    "small_first_spawn": 90,
+    "small_respawn": 135,
+    "scuttle_first_spawn": 210,
+    "scuttle_respawn": 150,
+    "dragon_first_spawn": 300,
+    "dragon_respawn": 300,
+    "elder_respawn": 360,
+    "grubs_spawn": 480,
+    "grubs_despawn": 885,
+    "grubs_count": 3,
+    "herald_spawn": 900,
+    "herald_despawn": 1185,
+    "baron_spawn": 1200,
+    "baron_respawn": 360
+  },
+  "objective_kill_time": {
+    "dragon": 35,
+    "grubs": 40,
+    "herald": 40,
+    "baron": 45
+  },
+  "travel": {
+    "same": 8,
+    "adjacent": 18,
+    "cross": 35,
+    "from_base": {
+      "top": 40,
+      "mid": 30,
+      "bot": 40,
+      "base": 0
+    }
+  },
+  "jungler_info_ttl": 60,
+  "champion_profile": "auto",
+  "spell_cooldowns": {}
+}
