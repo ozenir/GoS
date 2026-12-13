@@ -122,6 +122,11 @@ DEFAULTS = {
 
     # Campeão que você joga; usado para dicas específicas (veja profiles.py).
     "champion_profile": "auto",
+
+    # Modo competitivo: desliga o que pode ir contra as regras da Riot para apps de terceiros
+    # (timers de feitiços e de campos inimigos, leitura do minimapa e conselhos do tipo
+    # "faça isso"). Os conselhos viram informação: números, timers e onde o jungler foi visto.
+    "competitive_mode": True,
 }
 
 

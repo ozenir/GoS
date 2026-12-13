@@ -185,5 +185,94 @@ class SpeakerTests(unittest.TestCase):
         self.assertIn("comtypes", sp.test())
 
 
+class CompetitiveModeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.path = os.path.join(self.tmp, "config.json")
+        cfg = load_config(self.path)
+        cfg["tts"]["enabled"] = False
+        cfg["live_client_url"] = "http://127.0.0.1:1/nada"
+        self.c = Controller(cfg, self.path, self.tmp, use_mic=False, use_vision=False)
+        self.spoken = []
+        self.c.speaker.listeners.append(lambda text, gt: self.spoken.append(text))
+
+    def saved(self):
+        if not os.path.exists(self.path):
+            return {}
+        with open(self.path, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_on_by_default_and_locks_risky_features(self):
+        self.assertTrue(self.c.competitive)
+        f = self.c.cfg["features"]
+        self.assertFalse(f["enemy_spell_timers"])
+        self.assertFalse(f["enemy_camp_timers"])
+        self.assertFalse(f["advisor"])
+        self.assertFalse(self.c.cfg["vision"]["enabled"])
+        self.assertTrue(f["camp_timers"])            # seus campos continuam
+        self.assertTrue(f["objective_timers"])
+        self.assertEqual(self.saved(), {})           # nada disso foi gravado no config do usuário
+
+    def test_locked_feature_refused_by_voice(self):
+        self.c.assistant.handle_text("ligar feitiços")
+        self.assertFalse(self.c.cfg["features"]["enemy_spell_timers"])
+        self.assertTrue(any("modo competitivo" in s for s in self.spoken))
+
+    def test_turning_off_restores_and_on_locks_again(self):
+        self.c.assistant.handle_text("desligar modo competitivo")
+        self.assertFalse(self.c.competitive)
+        self.assertTrue(self.c.cfg["features"]["enemy_spell_timers"])
+        self.assertTrue(self.c.cfg["vision"]["enabled"])
+        self.assertFalse(self.saved()["competitive_mode"])
+        self.assertTrue(any("banimento" in s for s in self.spoken))
+        self.c.assistant.handle_text("desligar feitiços")           # escolha do usuário fora do modo
+        self.c.assistant.handle_text("ligar modo competitivo")
+        self.assertFalse(self.c.cfg["features"]["advisor"])
+        self.c.set_competitive(False, announce=False)
+        self.assertFalse(self.c.cfg["features"]["enemy_spell_timers"])   # respeita o que ele desligou
+        self.assertTrue(self.c.cfg["features"]["advisor"])
+
+    def test_parser(self):
+        self.assertEqual(parse("desligar modo competitivo").args, {"target": "competitive", "value": False})
+        self.assertEqual(parse("ligar modo competitivo").args, {"target": "competitive", "value": True})
+        self.assertEqual(parse("desligar campos inimigos").args, {"target": "enemy_camps", "value": False})
+        self.assertEqual(parse("modo contínuo").kind, "voice_mode")
+
+
+class CompetitiveAssistantTests(unittest.TestCase):
+    """O assistente no modo competitivo: só informação."""
+
+    def make(self, t=600):
+        sys.path.insert(0, os.path.join(ROOT, "tests"))
+        from test_assistant import FakeSpeaker, FixedClient, load_demo
+        from jgassist.app import Assistant
+        cfg = load_config(None)
+        for path in ("enemy_spell_timers", "enemy_camp_timers", "advisor"):
+            cfg["features"][path] = False
+        sp = FakeSpeaker()
+        a = Assistant(cfg, FixedClient(load_demo(), t), sp)
+        a.poll()
+        return a, sp
+
+    def test_spell_refused(self):
+        a, sp = self.make()
+        a.handle_text("mid sem flash")
+        self.assertIn("regras da Riot", sp.said[-1])
+
+    def test_what_do_i_do_is_information(self):
+        a, sp = self.make()
+        a.handle_text("o que eu faço")
+        text = sp.said[-1]
+        self.assertIn("contra", text)
+        for order in ("Gank", "Deixe", "Troque", "Coloque", "Volte", "faça"):
+            self.assertNotIn(order, text)
+
+    def test_enemy_camp_is_only_a_sighting(self):
+        a, sp = self.make()
+        a.handle_text("azul inimigo")
+        self.assertIn("jungler deles visto", sp.said[-1])
+        self.assertNotIn("volta às", sp.said[-1])
+
+
 if __name__ == "__main__":
     unittest.main()

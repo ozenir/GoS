@@ -92,6 +92,7 @@ OBJECTIVE_WORDS = {
 ON_WORDS = {"ligar", "liga", "ligue", "ativar", "ativa", "ative", "habilitar", "habilita"}
 OFF_WORDS = {"desligar", "desliga", "desligue", "desativar", "desativa", "desative", "desabilitar", "desabilita"}
 SETTING_TARGETS = [
+    ({"competitivo", "seguro"}, "competitive"),
     ({"assistente", "sistema", "tudo"}, "assistant"),
     ({"visao", "minimapa"}, "vision"),
     ({"feiticos", "feitico"}, "spells"),
@@ -246,6 +247,8 @@ def _parse_setting(tokens, tokset, padded) -> Command | None:
     on = bool(tokset & ON_WORDS) and not off
     if not (on or off):
         return None
+    if tokset & {"campos", "campo", "acampamentos"} and tokset & ENEMY_WORDS:
+        return Command("setting", {"target": "enemy_camps", "value": on})
     for keys, target in SETTING_TARGETS:
         if tokset & keys:
             return Command("setting", {"target": target, "value": on})

@@ -72,7 +72,8 @@ class Advisor:
             return f"Sem informação do {jg.champion}.{lvl}" + (" Está farmando." if farming else "")
         ago = now - seen.at
         old = "" if ago <= self.jungler.ttl else " Informação antiga, cuidado."
-        return f"{jg.champion} visto {self._seen_text(seen)} há {duration_pt(ago)}.{lvl}{old}"
+        when = "agora" if ago < 5 else f"há {duration_pt(ago)}"
+        return f"{jg.champion} visto {self._seen_text(seen)} {when}.{lvl}{old}"
 
     def _farming(self, p, now: float, window: float = 20) -> bool:
         return now - self.cs_change.get(p.name, -INF) <= window
@@ -367,6 +368,37 @@ class Advisor:
         if len(recs) > 1 and recs[1].kind != "farm" and recs[1].score >= best.score - 1 and recs[1].score >= 3:
             text += " Alternativa: " + recs[1].text.split(".")[0] + "."
         return text
+
+    # ------------------------------------------------------------------
+    # Modo competitivo: só informação, sem dizer o que fazer
+    # ------------------------------------------------------------------
+    def numbers_text(self) -> str:
+        allies, enemies, _ = self.numbers()
+        text = f"{allies} contra {enemies}."
+        dead = sorted((p for p in self.state.enemies() if p.is_dead), key=lambda p: p.respawn_timer)
+        if dead:
+            text += " " + ", ".join(f"{p.champion} morto por {duration_pt(p.respawn_timer)}" for p in dead[:3]) + "."
+        return text
+
+    def situation(self, now: float) -> str:
+        """Resposta do "o que eu faço" no modo competitivo: números, objetivos e jungler."""
+        parts = [self.numbers_text()]
+        objs = []
+        for obj in ("dragon", "grubs", "herald", "baron"):
+            rem = self.objectives.remaining(obj, now)
+            if rem is None:
+                continue
+            name = cap(self.objectives.name(obj))
+            plural = self.objectives.plural(obj)
+            if rem <= 0:
+                objs.append((0, f"{name} {'vivas' if plural else 'vivo'}"))
+            else:
+                objs.append((rem, f"{name} em {duration_pt(rem)}"))
+        objs.sort(key=lambda x: x[0])
+        if objs:
+            parts.append(". ".join(t for _, t in objs[:2]) + ".")
+        parts.append(self.jungler_info(now))
+        return " ".join(parts)
 
     def spells_summary(self, now: float) -> str:
         parts = []

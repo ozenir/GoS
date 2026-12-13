@@ -1,5 +1,16 @@
 # Novidades
 
+## 0.4.0
+- **Modo competitivo**, ligado por padrão: segue as regras da Riot para apps de terceiros.
+  - Desliga os timers de feitiços inimigos, os timers de campos inimigos, a leitura do minimapa e os conselhos de jogada.
+  - "O que eu faço?" responde só com informação: quantos estão vivos de cada lado, quem está morto e por quanto tempo, próximos objetivos e onde o jungler foi visto.
+  - Tira as previsões e as frases que mandam fazer algo ("deixe uma caixa", "bom momento para voltar", "o lado de baixo está livre").
+  - Ligar ou desligar pelo cartão do topo da página Avisos, ou por voz: "ligar/desligar modo competitivo". Para desligar pela janela, ele pede confirmação e avisa do risco de banimento.
+  - Os recursos bloqueados ficam cinza na janela, e suas escolhas voltam quando o modo é desligado.
+  - Selo no menu lateral: MODO COMPETITIVO ou MODO LIVRE · RISCO.
+- Timers de campos inimigos agora têm uma chave própria ("desligar campos inimigos").
+- "Visto agora" no lugar de "há 0 segundos".
+
 ## 0.3.2
 - **Voz corrigida**: agora fala direto pela voz do Windows (SAPI), sem depender do pyttsx3, que às vezes ficava mudo. Se um jeito de falar falhar, ele tenta o próximo sozinho (SAPI pelo pywin32, SAPI pelo comtypes, PowerShell e pyttsx3).
 - Encontra também as vozes instaladas em Configurações → Hora e idioma → Fala (como a Maria pt-BR).

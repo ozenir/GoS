@@ -138,7 +138,8 @@ para avisar quando você não está olhando.
 | Você fala | O que acontece |
 |---|---|
 | `pausar` · `continuar` | Pausa ou retoma o assistente |
-| `desligar feitiços`, `ligar visão`, `desligar sumidos` | Liga/desliga um tipo de aviso (também: `campos`, `objetivos`, `jungler`, `perigo`, `vida dos aliados`, `conselhos`) |
+| `ligar modo competitivo` · `desligar modo competitivo` | Só avisos dentro das regras da Riot, ou modo livre (risco) |
+| `desligar feitiços`, `ligar visão`, `desligar sumidos` | Liga/desliga um tipo de aviso (também: `campos`, `campos inimigos`, `objetivos`, `jungler`, `perigo`, `vida dos aliados`, `conselhos`) |
 | `mais alto` · `mais baixo` | Volume |
 | `mais rápido` · `mais devagar` | Velocidade da fala |
 | `modo contínuo` · `modo tecla` | Sempre ouvindo ou segurar a tecla |
@@ -165,18 +166,34 @@ valores possíveis estão em `config.padrao.json`. Exemplo:
 - `vision.debug_dir`: uma pasta onde ele salva a cada 5 s o que leu do minimapa.
 - `alerts`: com quanto tempo de antecedência avisar e a nota mínima para falar sozinho.
 
-## Atenção à política da Riot
+## Modo competitivo (ligado por padrão)
 
-A Live Client Data API é oficial e liberada. Já os apps que **ditam decisões** e os
-**timers de feitiços inimigos** são vistos com rigor. Guias de conformidade, como o
-do Overwolf, proíbem esses timers em apps publicados. Avisos automáticos tirados do
-minimapa também ficam numa zona cinzenta. Este programa roda só no seu PC, não injeta
-nada no jogo e não lê a memória, mas o risco de usar em ranqueada é seu. Você pode
-desligar partes dele:
+O modo competitivo segue as regras da Riot para apps de terceiros. Ele usa só a API
+oficial da partida e o que você fala, e **não diz o que fazer**: dá informação.
 
-```json
-{ "features": { "enemy_spell_timers": false }, "vision": { "enabled": false } }
-```
+| No modo competitivo | Fora dele (modo livre, por sua conta e risco) |
+|---|---|
+| Timers dos seus campos, caranguejos e objetivos | Também timers de campos inimigos |
+| Eventos da partida: abates, dragões, vastilarvas, torres, lente do oráculo | Igual |
+| Jungler inimigo visto (eventos e o que você fala), nível 3 e 4, lado em que começou | Também previsões de rota e janela de gank |
+| "O que eu faço?" responde com números (5 contra 4, quem está morto e por quanto tempo), próximos objetivos e onde o jungler foi visto | Conselhos de jogada: gank, objetivo, troca de lado, voltar à base |
+| Feitiços inimigos: **desligado** | Timers de feitiços inimigos |
+| Leitura do minimapa: **desligada** | Jungler no minimapa, laner sumido, perigo, aliado com pouca vida |
+
+- **Ligar ou desligar**: na página **Avisos** da janela (o cartão do topo) ou por voz:
+  *"ligar modo competitivo"* / *"desligar modo competitivo"*.
+- Para desligar pela janela, ele pede confirmação. Por voz, ele avisa do risco.
+- No modo competitivo, as chaves dos recursos bloqueados ficam cinza. Suas escolhas
+  são guardadas e voltam quando o modo é desligado.
+- O menu lateral mostra **MODO COMPETITIVO** (verde) ou **MODO LIVRE · RISCO** (amarelo).
+
+**O que se sabe das regras:** a Riot proíbe timers de ultimates inimigas, incluindo os
+informados à mão, desde 13/03/2025. O guia de conformidade da Overwolf lista como
+proibido acompanhar os feitiços inimigos. A regra geral é que nenhum app pode dar
+vantagem injusta. A leitura do minimapa e os conselhos de jogada não têm regra escrita
+clara, por isso também ficam fora do modo competitivo. O programa não injeta nada no
+jogo, não lê a memória e não aperta teclas. Mesmo assim, as regras mudam: confira a
+política atual da Riot antes de distribuir o assistente.
 
 ## Limitações (sinceras)
 

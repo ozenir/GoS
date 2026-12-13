@@ -116,5 +116,6 @@
   "ui": {
     "start_enabled": true
   },
-  "champion_profile": "auto"
+  "champion_profile": "auto",
+  "competitive_mode": true
 }

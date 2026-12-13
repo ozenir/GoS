@@ -58,6 +58,11 @@ class Assistant:
         self.on_vision_problem = None  # função do Controller: f("nao_calibrado" | "sem_voce")
         self._reset_game()
 
+    @property
+    def competitive(self) -> bool:
+        """Modo competitivo: só informação, sem ordens nem previsões (regras da Riot)."""
+        return bool(self.cfg.get("competitive_mode", True))
+
     def attach_vision(self, service):
         self.vision = service
 
@@ -224,7 +229,7 @@ class Assistant:
         elif jg.level == 4 and now < 260:
             msg = f"{jg.champion} nível 4 aos {clock(now)}: provavelmente terminou o full clear."
             recent = self.jungler.fresh(now)
-            if self.jg_start_half and (recent is None or now - recent.at > 40):
+            if self.jg_start_half and not self.competitive and (recent is None or now - recent.at > 40):
                 end = "bot" if self.jg_start_half == "top" else "top"
                 msg += f" Deve estar no lado de {'baixo' if end == 'bot' else 'cima'}, perto do caranguejo ou gankando o {end}."
                 self.jungler.report(end, now - 10, "rota")
@@ -239,6 +244,9 @@ class Assistant:
         name = jg.champion if jg else "O jungler inimigo"
         other = "baixo" if half == "top" else "cima"
         lane = "top" if half == "top" else "bot"
+        if self.competitive:
+            self.say(f"{name} começou no lado de {'cima' if half == 'top' else 'baixo'}.", key="jg_start", priority=2)
+            return
         self.say(f"{name} começou no lado de {'cima' if half == 'top' else 'baixo'}. Se fizer três campos, "
                  f"risco de gank no {lane} perto de 2:45. Se fizer full clear, termina no lado de {other} "
                  f"perto de 3:30.", key="jg_start", priority=2)
@@ -324,7 +332,8 @@ class Assistant:
                 else:
                     text = f"O inimigo pegou uma vastilarva, mesmo sem visão: {theirs} para eles, {ours} para vocês."
                     if jg_there:
-                        text += " O jungler deles está no topo: o lado de baixo está livre."
+                        text += (" O jungler deles está no topo." if self.competitive
+                                 else " O jungler deles está no topo: o lado de baixo está livre.")
                 self.say(text, key=key, priority=2)
                 if jg_there:
                     self._after_jungler_info(None)
@@ -349,11 +358,11 @@ class Assistant:
                 return
             if owner == self.state.my_team:
                 text = f"Caiu sua torre {tier} do {lane}."
-                if lane in ("top", "bot"):
+                if lane in ("top", "bot") and not self.competitive:
                     text += f" Sua selva do lado de {'cima' if lane == 'top' else 'baixo'} fica mais exposta."
             else:
                 text = f"Seu time derrubou a torre {tier} do {lane} deles."
-                if lane in ("top", "bot"):
+                if lane in ("top", "bot") and not self.competitive:
                     text += " Fica mais fácil invadir aquele lado."
             self.say(text, key=key, priority=3)
 
@@ -392,7 +401,8 @@ class Assistant:
 
         if f["objective_timers"]:
             self._objective_alerts(now, a)
-            self._recall_alert(now)
+            if not self.competitive:
+                self._recall_alert(now)
 
         if f["enemy_spell_timers"]:
             for name, spell in self.spells.pop_returned(now):
@@ -458,9 +468,11 @@ class Assistant:
                 plural = "m" if self.objectives.plural(obj) else ""
                 msg = f"{cap(self.objectives.name(obj))} nasce{plural} em {duration_pt(rem)}."
                 tip = self.advisor.profile.get("tips", {}).get("objective_prep")
-                if i == 0 and tip:
+                if i == 0 and tip and not self.competitive:
                     msg += " " + tip
-                if i == len(leads) - 1:
+                if i == len(leads) - 1 and self.competitive:
+                    msg += " " + self.advisor.numbers_text()
+                elif i == len(leads) - 1:
                     rec = next((r for r in self.advisor.recommendations(now)
                                 if r.kind == "objective" and r.target == obj), None)
                     if rec:
@@ -512,6 +524,12 @@ class Assistant:
             self.say(msg, priority=3)
 
     def _advise(self, force: bool):
+        if self.competitive:
+            # Sem conselhos de jogada: depois de uma luta, só a informação dos números.
+            if force:
+                text = self.advisor.numbers_text()
+                self.say(text, key=f"numbers:{text}", priority=2)
+            return
         now = self.now()
         recs = self.advisor.recommendations(now)
         best = recs[0]
@@ -525,7 +543,7 @@ class Assistant:
 
     def _after_jungler_info(self, _place):
         """Nova informação do jungler: se abriu uma boa jogada, fala na hora."""
-        if self.advisor is None:
+        if self.advisor is None or not self.cfg["features"]["advisor"]:
             return
         now = self.now()
         recs = self.advisor.recommendations(now)
@@ -543,7 +561,7 @@ class Assistant:
         best_zone = max(far, key=lambda z: self.jungler.time_to_reach(z, now) or 0)
         window = self.jungler.time_to_reach(best_zone, now) or 0
         msg = f"{name} {how} no {ZONE_SHORT_PT.get(zone, zone)}."
-        if window >= 10:
+        if window >= 10 and not self.competitive:
             msg += f" Você tem cerca de {duration_pt(window)} no {ZONE_SHORT_PT[best_zone]}."
         self.say(msg, key=f"jgseen:{zone}", priority=2, force=force)
         self._after_jungler_info(None)
@@ -600,7 +618,11 @@ class Assistant:
     def _cmd_camp_cleared(self, now, owner, camp, by_me=False):
         timer = self.camps.mark_cleared(owner, camp, now)
         label = SCUTTLES[camp]["label"] if camp in SCUTTLES else CAMPS[camp][owner]
-        self.say(f"Anotado: {label}, volta às {clock(timer.next_spawn)}.", priority=1, force=True)
+        if owner == "enemy" and not self.cfg["features"]["enemy_camp_timers"]:
+            self.say(f"Anotado: jungler deles visto no {label}." if not by_me else f"Anotado: {label}.",
+                     priority=1, force=True)
+        else:
+            self.say(f"Anotado: {label}, volta às {clock(timer.next_spawn)}.", priority=1, force=True)
         # Campo inimigo limpo por ELE (não roubado por você) mostra onde o jungler esteve.
         if owner == "enemy" and not by_me and self.cfg["features"]["jungler_tracker"]:
             self.jungler.report(CAMP_POS[(self.state.enemy_team, camp)], now, "campo")
@@ -615,7 +637,11 @@ class Assistant:
 
     def _cmd_spell_used(self, now, spell, role, champion):
         if not self.cfg["features"]["enemy_spell_timers"]:
-            self.say("Timers de feitiço inimigo estão desligados no config.", force=True)
+            if self.competitive:
+                self.say("No modo competitivo não marco feitiços inimigos: isso vai contra as regras da Riot.",
+                         force=True)
+            else:
+                self.say("Timers de feitiço inimigo estão desligados.", force=True)
             return
         p = self._resolve_enemy(role, champion)
         if p is None:
@@ -652,11 +678,15 @@ class Assistant:
 
     def _cmd_query(self, now, topic, objective=None):
         if topic == "advice":
-            self.say(self.advisor.summary(now), force=True, priority=1)
+            text = self.advisor.situation(now) if self.competitive else self.advisor.summary(now)
+            self.say(text, force=True, priority=1)
         elif topic == "jungler":
             self.say(self.advisor.jungler_info(now), force=True, priority=1)
         elif topic == "spells":
-            self.say(self.advisor.spells_summary(now), force=True, priority=1)
+            if not self.cfg["features"]["enemy_spell_timers"]:
+                self.say("Timers de feitiços inimigos desligados.", force=True, priority=1)
+            else:
+                self.say(self.advisor.spells_summary(now), force=True, priority=1)
         elif topic == "timers":
             self.say(self._timers_text(now), force=True, priority=1)
         elif topic == "objective":
@@ -672,7 +702,7 @@ class Assistant:
             parts.append("Vivos: " + ", ".join(CAMPS[c]["own"].split(" ", 1)[1] for c, _ in up))
         for cid, rem in sorted(down, key=lambda x: x[1]):
             parts.append(f"{CAMPS[cid]['own'].split(' ', 1)[1]} em {duration_pt(rem)}")
-        for cid, t in self.camps.cleared("enemy"):
+        for cid, t in (self.camps.cleared("enemy") if self.cfg["features"]["enemy_camp_timers"] else []):
             rem = t.next_spawn - now
             parts.append(f"{CAMPS[cid]['enemy']} " + ("vivo" if rem <= 0 else f"em {duration_pt(rem)}"))
         return ". ".join(parts) + "."
@@ -695,7 +725,9 @@ class Assistant:
                      f"{self.objectives.grubs_by_team[self.state.enemy_team]}.")
         rec = next((r for r in self.advisor.recommendations(now)
                     if r.kind == "objective" and r.target == obj), None)
-        if rec and rem <= 45:
+        if self.competitive:
+            text += " " + self.advisor.numbers_text()
+        elif rec and rem <= 45:
             text = rec.text
         return text
 

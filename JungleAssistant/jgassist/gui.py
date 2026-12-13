@@ -48,8 +48,9 @@ SUBTITLES = {"painel": "tudo o que o assistente falou e ouviu",
 TOGGLES = [
     ("Jogo e decisão", [
         ("advisor", "Conselhos automáticos", "gank, objetivo, troca de lado"),
-        ("jungler", "Rastreio do jungler inimigo", "onde ele aparece no minimapa"),
-        ("camps", "Timers dos campos", "seus e do inimigo"),
+        ("jungler", "Rastreio do jungler inimigo", "eventos da partida, minimapa e voz"),
+        ("camps", "Timers dos seus campos", "avisa antes de nascer"),
+        ("enemy_camps", "Timers de campos inimigos", "quando o jungler deles limpa"),
         ("objectives", "Timers de objetivos", "dragão, vastilarvas, arauto, barão"),
         ("spells", "Feitiços inimigos", "informados por voz"),
     ]),
@@ -144,7 +145,17 @@ class Switch(tk.Canvas):
         var.trace_add("write", lambda *_: self._draw())
         self._draw()
 
+    disabled = False
+
+    def set_disabled(self, value: bool):
+        if value != self.disabled:
+            self.disabled = value
+            self.config(cursor="arrow" if value else "hand2")
+            self._draw()
+
     def _click(self, _e=None):
+        if self.disabled:
+            return
         self.var.set(not self.var.get())
         if self.command:
             self.command(self.var.get())
@@ -152,13 +163,14 @@ class Switch(tk.Canvas):
     def _draw(self):
         self.delete("all")
         on = bool(self.var.get())
-        color = ACCENT if on else OFF
+        color = BORDER if self.disabled else (ACCENT if on else OFF)
         r = self.H / 2
         self.create_oval(0, 0, self.H, self.H, fill=color, outline=color)
         self.create_oval(self.W - self.H, 0, self.W, self.H, fill=color, outline=color)
         self.create_rectangle(r, 0, self.W - r, self.H, fill=color, outline=color)
         x = self.W - self.H + 3 if on else 3
-        self.create_oval(x, 3, x + self.H - 6, self.H - 3, fill="#ffffff", outline="#ffffff")
+        knob = MUTED if self.disabled else "#ffffff"
+        self.create_oval(x, 3, x + self.H - 6, self.H - 3, fill=knob, outline=knob)
 
 
 def flat_button(parent, text, command, kind="normal", small=False, bg=None):
@@ -208,6 +220,7 @@ class App:
         except Exception:
             pass
         self.vars: dict[str, tk.Variable] = {}
+        self.switch_rows: dict = {}
         self.pages: dict[str, tk.Frame] = {}
         self.nav: dict[str, tk.Label] = {}
         self.current = None
@@ -248,13 +261,16 @@ class App:
         side.grid_propagate(False)
         side.pack_propagate(False)
         brand = tk.Frame(side, bg=SIDEBAR)
-        brand.pack(fill="x", padx=14, pady=(16, 18))
+        brand.pack(fill="x", padx=14, pady=(16, 10))
         logo = tk.Canvas(brand, width=34, height=34, bg=SIDEBAR, highlightthickness=0)
         logo.create_oval(1, 1, 33, 33, fill=ACCENT, outline=ACCENT)
         logo.create_text(17, 17, text="JG", fill="#0b1a12", font=(FONT, 10, "bold"))
         logo.pack(side="left")
         tk.Label(brand, text="Assistente\nde Jungle", bg=SIDEBAR, fg=TEXT, justify="left",
                  font=(FONT, 10, "bold")).pack(side="left", padx=8)
+        self.badge = tk.Label(side, font=(FONT, 8, "bold"), pady=3, cursor="hand2")
+        self.badge.pack(fill="x", padx=14, pady=(0, 14))
+        self.badge.bind("<Button-1>", lambda _e: self.show("avisos"))
         for key, icon, name, _title in PAGES:
             item = tk.Label(side, text=f"  {icon}   {name}", bg=SIDEBAR, fg=MUTED, anchor="w",
                             font=(FONT, 10), padx=10, pady=8, cursor="hand2")
@@ -420,30 +436,42 @@ class App:
         row = tk.Frame(parent, bg=CARD)
         row.pack(fill="x", pady=5)
         var = self._toggle_var(target)
-        Switch(row, var, lambda v, t=target: self.c.set_target(t, v)).pack(side="right", padx=(8, 0))
+        command = self._set_competitive if target == "competitive" else \
+            (lambda v, t=target: self.c.set_target(t, v))
+        sw = Switch(row, var, command)
+        sw.pack(side="right", padx=(8, 0))
         text = tk.Frame(row, bg=CARD)
         text.pack(side="left", fill="x", expand=True)
-        label(text, title, 10).pack(anchor="w")
+        title_lbl = label(text, title, 10)
+        title_lbl.pack(anchor="w")
+        desc_lbl = label(text, desc, 8, MUTED)
         if desc:
-            label(text, desc, 8, MUTED).pack(anchor="w")
+            desc_lbl.pack(anchor="w")
+        self.switch_rows[target] = (sw, title_lbl, desc_lbl, desc)
         return var
 
     def _page_alerts(self, p):
         p.columnconfigure((0, 1), weight=1, uniform="cols")
+        comp = tk.Frame(p, bg=CARD, highlightbackground=ACCENT, highlightthickness=1)
+        comp.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        self.comp_frame = comp
+        cb = tk.Frame(comp, bg=CARD)
+        cb.pack(fill="x", padx=12, pady=8)
+        self._switch_row(cb, "competitive", "Modo competitivo",
+                         "Ligado: só o que as regras da Riot permitem. Desligado: libera feitiços e campos "
+                         "inimigos, leitura do minimapa e conselhos de jogada, com risco de banimento.")
+        self.switch_rows["competitive"][2].config(wraplength=560)
         for col, (title, items) in enumerate(TOGGLES):
             outer, body = card(p, title)
-            outer.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 6 if col == 0 else 0))
+            outer.grid(row=1, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 6 if col == 0 else 0))
             for target, name, desc in items:
                 self._switch_row(body, target, name, desc)
         nums, nb = card(p, "Tempos dos avisos (segundos)")
-        nums.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        nums.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(12, 0))
         nb.columnconfigure((0, 1, 2), weight=1, uniform="n")
         self._spin(nb, "Sumido depois de", "vision.mia_seconds", 3, 30, 0, 0)
         self._spin(nb, "Campo nascendo: avisar antes", "alerts.camp_lead", 5, 60, 0, 1)
         self._spin(nb, "Conselho no máximo a cada", "alerts.advisor_interval", 15, 180, 0, 2)
-        label(p, "Timers de feitiços inimigos e avisos tirados do minimapa ficam numa zona cinzenta da "
-                 "política da Riot. Desligue se preferir jogar ranqueada sem eles.", 8, MUTED, bg=BG,
-              wraplength=640).grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
 
     def _spin(self, parent, text, path, lo, hi, row, col):
         cell = tk.Frame(parent, bg=CARD)
@@ -538,6 +566,8 @@ class App:
         p.rowconfigure(0, weight=1)
         lc, lb = card(p, "Calibração")
         lc.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        self.mm_note = label(lb, "", 9, WARN, wraplength=260)
+        self.mm_note.pack(anchor="w", pady=(0, 6))
         label(lb, "LoL em modo Sem bordas e dentro de uma\npartida (a ferramenta de prática serve).",
               9, MUTED).pack(anchor="w", pady=(0, 10))
         for text, cmd, kind in (("Calibrar automático (5 s)", self._calibrate_auto, "accent"),
@@ -590,6 +620,19 @@ class App:
         if text:
             self.c.assistant.submit(text)
             self.entry.delete(0, "end")
+
+    def _set_competitive(self, value: bool):
+        if not value:
+            from tkinter import messagebox
+            ok = messagebox.askyesno(
+                "Desligar o modo competitivo?",
+                "Fora do modo competitivo o assistente marca feitiços e campos inimigos, lê o minimapa e "
+                "dá conselhos de jogada.\n\nIsso pode ir contra as regras da Riot para apps de terceiros e "
+                "levar a banimento da conta.\n\nDesligar mesmo assim?", icon="warning", parent=self.root)
+            if not ok:
+                self.vars["t:competitive"].set(True)
+                return
+        self.c.set_competitive(value)
 
     def _test_voice(self):
         msg = self.c.test_voice()
@@ -793,6 +836,25 @@ class App:
         if not self.cal_status.cget("text") and st["minimap_rect"]:
             self.cal_status.config(text=f"Minimapa calibrado em {st['minimap_rect']}.\n"
                                         f"Ícone: {st['icon_ratio']:.3f} da largura.")
+
+        comp = self.c.competitive
+        if comp:
+            self.badge.config(text="MODO COMPETITIVO", bg="#16352a", fg=ACCENT)
+            self.comp_frame.config(highlightbackground=ACCENT)
+        else:
+            self.badge.config(text="MODO LIVRE · RISCO", bg="#3a2c12", fg=WARN)
+            self.comp_frame.config(highlightbackground=WARN)
+        self.mm_note.config(text="A leitura do minimapa fica desligada no modo competitivo (regras da Riot)."
+                            if comp else "")
+        for target, (sw, title_lbl, desc_lbl, desc) in self.switch_rows.items():
+            locked = self.c.is_locked(target)
+            sw.set_disabled(locked)
+            title_lbl.config(fg=MUTED if locked else TEXT)
+            new_desc = "bloqueado no modo competitivo" if locked else desc
+            if desc_lbl.cget("text") != new_desc:
+                desc_lbl.config(text=new_desc, fg=WARN if locked else MUTED)
+                if new_desc and not desc_lbl.winfo_ismapped():
+                    desc_lbl.pack(anchor="w")
 
         # Mudanças feitas por voz aparecem aqui também.
         for name, var in self.vars.items():

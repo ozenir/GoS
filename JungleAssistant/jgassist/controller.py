@@ -19,7 +19,8 @@ TARGETS = {
     "vision": ["vision.enabled"],
     "spells": ["features.enemy_spell_timers"],
     "advisor": ["features.advisor"],
-    "camps": ["features.camp_timers", "features.enemy_camp_timers"],
+    "camps": ["features.camp_timers"],
+    "enemy_camps": ["features.enemy_camp_timers"],
     "objectives": ["features.objective_timers"],
     "jungler": ["features.jungler_tracker", "vision.alerts.jungler"],
     "mia": ["vision.alerts.mia"],
@@ -33,7 +34,9 @@ TARGET_PT = {
     "vision": "visão do minimapa",
     "spells": "timers de feitiços inimigos",
     "advisor": "conselhos automáticos",
-    "camps": "timers de campos",
+    "camps": "timers dos seus campos",
+    "enemy_camps": "timers de campos inimigos",
+    "competitive": "modo competitivo",
     "objectives": "timers de objetivos",
     "jungler": "avisos do jungler inimigo",
     "mia": "avisos de laners sumidos",
@@ -43,6 +46,13 @@ TARGET_PT = {
     "mic": "microfone",
 }
 VOLUME_STEP, RATE_STEP = 0.15, 25
+
+# O que o modo competitivo desliga (pode ir contra as regras da Riot para apps de terceiros).
+COMPETITIVE_LOCKED = ("spells", "enemy_camps", "advisor", "vision", "mia", "danger", "ally_health")
+COMPETITIVE_PATHS = [p for t in COMPETITIVE_LOCKED for p in TARGETS[t]]
+COMPETITIVE_WARNING = ("Modo competitivo desligado. Timers de feitiços e de campos inimigos, leitura do "
+                       "minimapa e conselhos de jogada podem ir contra as regras da Riot e dar banimento. "
+                       "Use por sua conta e risco.")
 
 
 class Controller:
@@ -67,6 +77,9 @@ class Controller:
         self.assistant.on_vision_problem = self._vision_problem
         self.calibration_busy = False
         self.last_calibration = None
+        self._unlocked: dict[str, object] = {}     # valores do usuário guardados enquanto travados
+        if self.competitive:
+            self._lock(apply=False)
         self._thread = None
 
     # ------------------------------------------------------------------
@@ -103,11 +116,55 @@ class Controller:
         except (KeyError, TypeError):
             return None
 
+    # ------------------------------------------------------------------
+    # Modo competitivo
+    # ------------------------------------------------------------------
+    @property
+    def competitive(self) -> bool:
+        return bool(self.cfg.get("competitive_mode", True))
+
+    def is_locked(self, target: str) -> bool:
+        return self.competitive and target in COMPETITIVE_LOCKED
+
+    def _lock(self, apply: bool = True):
+        """Desliga na memória (sem salvar) o que o modo competitivo não permite."""
+        for path in COMPETITIVE_PATHS:
+            if path not in self._unlocked:
+                self._unlocked[path] = self.get(path)
+            set_path(self.cfg, path, False)
+            if apply:
+                self._apply(path, False)
+
+    def _unlock(self):
+        """Volta às escolhas do usuário de antes do modo competitivo."""
+        for path, value in self._unlocked.items():
+            set_path(self.cfg, path, value)
+            self._apply(path, value)
+        self._unlocked = {}
+
+    def set_competitive(self, value: bool, announce: bool = True):
+        save_user_config(self.config_path, set_path(self.cfg, "competitive_mode", bool(value)))
+        if value:
+            self._lock()
+        else:
+            self._unlock()
+        if announce:
+            self.say("Modo competitivo ligado. Só avisos permitidos pelas regras da Riot." if value
+                     else COMPETITIVE_WARNING)
+
     def set(self, path: str, value, persist: bool = True):
+        if self.competitive and path in COMPETITIVE_PATHS and value:
+            self._unlocked[path] = value      # vale quando o modo competitivo for desligado
+            if persist:
+                save_user_config(self.config_path, set_path({}, path, value))
+            return False
+        if self.competitive and path in COMPETITIVE_PATHS:
+            self._unlocked[path] = value
         patch = set_path(self.cfg, path, value)
         if persist:
             save_user_config(self.config_path, patch)
         self._apply(path, value)
+        return True
 
     def _apply(self, path: str, value):
         if path == "vision.enabled" and self.vision is not None:
@@ -138,11 +195,21 @@ class Controller:
     def target_value(self, target: str) -> bool:
         if target == "assistant":
             return self.enabled
+        if target == "competitive":
+            return self.competitive
         return all(bool(self.get(p)) for p in TARGETS[target])
 
     def set_target(self, target: str, value: bool, announce: bool = False):
         if target == "assistant":
             self.set_enabled(value, announce)
+            return
+        if target == "competitive":
+            self.set_competitive(value, announce)
+            return
+        if value and self.is_locked(target):
+            if announce:
+                self.say(f"No modo competitivo, {TARGET_PT[target]} fica desligado. "
+                         "Diga desligar modo competitivo para liberar, por sua conta e risco.")
             return
         for path in TARGETS[target]:
             self.set(path, value)
@@ -165,6 +232,7 @@ class Controller:
         on = [TARGET_PT[t] for t in TARGETS if t not in ("tts", "mic") and self.target_value(t)]
         off = [TARGET_PT[t] for t in TARGETS if t not in ("tts", "mic") and not self.target_value(t)]
         parts = ["Assistente " + ("ligado" if self.enabled else "pausado") + "."]
+        parts.append("Modo competitivo " + ("ligado." if self.competitive else "desligado."))
         if self.vision is not None:
             parts.append(f"Visão: {self.vision.status}.")
         if off:
