@@ -1,5 +1,13 @@
 # Novidades
 
+## 0.3.1
+- **Jungler inimigo em todo lugar**: avisa na hora sempre que ele aparece ou muda de lugar no minimapa: lane do top, mid, lane do bot, qualquer campo (seu ou dele), rio (com "perto do mid/top/bot"), caranguejos, pits e base. Antes, andando visível, só rio, lanes e invasões eram ditos.
+- Fala só a posição mais nova: se ele se mexe enquanto o aviso anterior ainda está na fila, o antigo é descartado.
+- Sem falas repetidas quando o ícone treme na divisa entre duas áreas ou some e volta no mesmo lugar.
+- **Calibração automática no começo da partida** quando o minimapa nunca foi calibrado.
+- **Autoverificação da visão**: se o seu próprio ícone não aparece no minimapa por 25 s, recalibra sozinho e avisa.
+- Avisa em voz quando a visão está indisponível ou quando o ícone do jungler inimigo não pôde ser baixado.
+
 ## 0.3.0
 - **Janela do assistente** (interface gráfica): botão grande para ligar/pausar, status da partida e do jungler inimigo, registro de tudo o que foi falado e ouvido, e caixa para digitar comandos.
 - Abas para escolher os **avisos** (cada um liga/desliga), a **voz** (qual voz, volume, velocidade, testar), o **microfone** (segurar tecla ou sempre ouvindo, trocar a tecla) e o **minimapa**.

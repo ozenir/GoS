@@ -137,7 +137,7 @@ class AwarenessTests(unittest.TestCase):
         self.camps = CampTracker(CFG["timers"])
         self.presence = PresenceTracker(CFG["move_speed"], CFG["path_factor"], 60)
         self.aw = Awareness(CFG, self.state, self.presence, self.camps,
-                            lambda text, key=None, priority=3: self.said.append(text))
+                            lambda text, key=None, priority=3, group=None: self.said.append(text))
 
     def frame(self, enemies, me=None, bars=()):
         return VisionFrame(0.0, {n: det_at(p) for n, p in enemies.items()},
@@ -152,6 +152,50 @@ class AwarenessTests(unittest.TestCase):
         self.aw.on_frame(self.frame({"bJUNGLE": (9866, 4414)}), 206)   # foi para o dragão
         self.assertFalse(self.camps.is_up("own", "raptors", 210))
         self.assertTrue(any("pit do dragão" in s for s in self.said))
+
+    def jg_path(self, points):
+        """Jungler visível andando: (tempo, posição) a cada 0,25 s."""
+        for t, pos in points:
+            self.aw.on_frame(self.frame({"bJUNGLE": pos}), t)
+
+    def test_jungler_every_place_announced_while_visible(self):
+        # Começa no azul dele (CHAOS), vai para o mid, depois para o rio de baixo e o bot.
+        steps = []
+        t = 300.0
+        for pos in (CAMP_POS[("CHAOS", "blue")], (7435, 7435), (8800, 6000), (12000, 1200),
+                    CAMP_POS[("ORDER", "krugs")], CAMP_POS[("CHAOS", "raptors")]):
+            for _ in range(4):
+                steps.append((t, pos))
+                t += 0.25
+            t += 2.0
+        self.jg_path(steps)
+        self.assertEqual(self.said, [
+            "LeeSin apareceu no azul dele.",
+            "LeeSin no mid.",
+            "LeeSin no rio de baixo, perto do mid.",
+            "LeeSin na lane do bot.",
+            "LeeSin nos seus krugs. Está invadindo!",
+            "LeeSin nos raptores dele.",
+        ])
+
+    def test_jungler_lanes_top_mid_bot(self):
+        for i, (pos, text) in enumerate((((1000, 9000), "na lane do top"), ((7400, 7400), "no mid"),
+                                         ((12000, 1200), "na lane do bot"))):
+            self.said.clear()
+            self.aw.on_frame(self.frame({}), 500 + i * 20)
+            self.aw.on_frame(self.frame({"bJUNGLE": pos}), 510 + i * 20)
+            self.assertEqual(self.said, [f"LeeSin apareceu {text}."])
+
+    def test_jungler_no_spam_on_flicker_or_walking_in_camp(self):
+        blue = CAMP_POS[("CHAOS", "blue")]
+        near = (blue[0] + 1200, blue[1] - 300)      # selva dele, ainda perto do azul
+        self.jg_path([(300, blue), (300.25, blue), (300.5, near), (300.75, near), (301, near),
+                      (301.25, blue), (301.5, near), (301.75, blue)])
+        self.assertEqual(self.said, ["LeeSin apareceu no azul dele."])
+        # Some no fog e volta no mesmo lugar logo depois: não repete.
+        self.aw.on_frame(self.frame({}), 303)
+        self.aw.on_frame(self.frame({"bJUNGLE": blue}), 306)
+        self.assertEqual(len(self.said), 1)
 
     def test_mia_after_seven_seconds_and_roam(self):
         lane = (7400, 7400)

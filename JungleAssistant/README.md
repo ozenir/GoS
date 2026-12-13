@@ -69,8 +69,13 @@ para avisar quando você não está olhando.
 ## O que ele avisa
 
 **Jungler inimigo**
-- Quando aparece no minimapa: *"Lee Sin apareceu no rio de cima"*, *"…nos seus raptores.
-  Está invadindo!"*, *"…no pit do dragão"*.
+- Toda vez que ele aparece ou muda de lugar no minimapa, na hora: lanes (*"Lee Sin na
+  lane do top"*, *"no mid"*, *"na lane do bot"*), campos seus e dele (*"nos raptores
+  dele"*, *"nos seus krugs. Está invadindo!"*), rio (*"no rio de baixo, perto do mid"*),
+  caranguejos, pits e base. Se várias mudanças acontecem enquanto ele fala, só a posição
+  mais nova é dita.
+- Se o minimapa não estiver calibrado, ele calibra sozinho no começo da partida. Se não
+  achar você no minimapa por 25 s, recalibra e avisa.
 - Se ele fica alguns segundos num campo e sai, o campo é anotado como feito. Isso
   serve para os seus campos e para os dele.
 - Vastilarvas pegas por ele, mesmo sem visão: o evento mostra que ele está no topo.

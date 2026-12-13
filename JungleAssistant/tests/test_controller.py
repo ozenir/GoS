@@ -97,5 +97,55 @@ class AutoMinimapTests(unittest.TestCase):
             self.assertLessEqual(abs(fs - s), 8)
 
 
+class SpeakerGroupTests(unittest.TestCase):
+    def test_newer_jungler_position_replaces_queued_one(self):
+        import sys
+        import time
+        import types
+
+        spoken = []
+
+        class Engine:
+            def __init__(self):
+                self.pending = []
+
+            def getProperty(self, name):
+                return []
+
+            def setProperty(self, *a):
+                pass
+
+            def say(self, text):
+                self.pending.append(text)
+
+            def runAndWait(self):
+                time.sleep(0.3)
+                spoken.extend(self.pending)
+                self.pending.clear()
+
+        fake = types.ModuleType("pyttsx3")
+        fake.init = Engine
+        old = sys.modules.get("pyttsx3")
+        sys.modules["pyttsx3"] = fake
+        try:
+            from jgassist.voice import Speaker
+            sp = Speaker({"enabled": True})
+            for _ in range(50):
+                if sp.status == "ok":
+                    break
+                time.sleep(0.02)
+            sp.say("Lee Sin no azul dele.", priority=1, group="jg_pos")
+            time.sleep(0.1)                      # já está falando o primeiro
+            sp.say("Lee Sin no rio de cima.", priority=1, group="jg_pos")
+            sp.say("Lee Sin no mid.", priority=1, group="jg_pos")
+            time.sleep(1.0)
+        finally:
+            if old is None:
+                sys.modules.pop("pyttsx3", None)
+            else:
+                sys.modules["pyttsx3"] = old
+        self.assertEqual(spoken, ["Lee Sin no azul dele.", "Lee Sin no mid."])
+
+
 if __name__ == "__main__":
     unittest.main()

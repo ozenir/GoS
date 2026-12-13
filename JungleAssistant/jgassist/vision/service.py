@@ -70,6 +70,10 @@ class VisionService:
                 me_name = me.name
         if missing:
             print(f"[visão] Sem ícone para: {', '.join(missing)} (sem internet?).")
+            jg = next((p for p in enemies if p.position == "JUNGLE"), None)
+            if jg is not None and jg.champion in missing:
+                self.out.put(f"Não consegui baixar o ícone do {jg.champion}. "
+                             "Não vou conseguir ver o jungler inimigo no minimapa.")
         with self._lock:
             self.detector, self.enemy_names, self.me_name = det, names, me_name
             self.ready = bool(names)

@@ -32,12 +32,17 @@ class Speaker:
         self._recent: dict[str, float] = {}
         self._queue: "queue.PriorityQueue" = queue.PriorityQueue()
         self._counter = 0
+        self._latest: dict[str, int] = {}
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
     def say(self, text: str, key: str | None = None, priority: int = 5, game_time: float | None = None,
-            force: bool = False):
-        """priority: menor = mais urgente. key: evita repetir o mesmo aviso em sequência."""
+            force: bool = False, group: str | None = None):
+        """priority: menor = mais urgente. key: evita repetir o mesmo aviso em sequência.
+
+        group: avisos do mesmo grupo se substituem (ex.: posição do jungler). Se um mais
+        novo entrar na fila antes do antigo ser falado, o antigo é descartado.
+        """
         now = time.monotonic()
         if key and not force:
             last = self._recent.get(key)
@@ -55,12 +60,14 @@ class Speaker:
         if self.muted or not self.cfg.get("enabled", True) or self.status.startswith("indisponível"):
             return
         self._counter += 1
-        self._queue.put((priority, self._counter, now, text))
+        if group:
+            self._latest[group] = self._counter
+        self._queue.put((priority, self._counter, now, text, group))
 
     def configure(self):
         """Reaplica volume, velocidade e voz do config (vale para a próxima fala)."""
         self._counter += 1
-        self._queue.put((_CONTROL, self._counter, time.monotonic(), None))
+        self._queue.put((_CONTROL, self._counter, time.monotonic(), None, None))
 
     def _apply(self, engine):
         engine.setProperty("rate", int(self.cfg.get("rate", 200)))
@@ -93,11 +100,14 @@ class Speaker:
             print(f"[voz] TTS {self.status}. Os avisos aparecem só na tela.")
             return
         while True:
-            priority, _, created, text = self._queue.get()
+            priority, counter, created, text, group = self._queue.get()
             if priority == _CONTROL:
                 self._apply(engine)
                 continue
-            if priority > 1 and time.monotonic() - created > self.cfg.get("max_queue_age", 8):
+            age = time.monotonic() - created
+            if group and (self._latest.get(group) != counter or age > 5):
+                continue   # já existe uma posição mais nova (ou esta ficou velha demais)
+            if priority > 1 and age > self.cfg.get("max_queue_age", 8):
                 continue
             try:
                 engine.say(text)

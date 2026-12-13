@@ -21,6 +21,8 @@ CAMP_POS = {
 SCUTTLE_POS = {"scuttle_top": (4400, 9600), "scuttle_bot": (10500, 5100)}
 PIT_POS = {"dragon": (9866, 4414), "baron": (5007, 10471)}
 FOUNTAIN = {"ORDER": (400, 420), "CHAOS": (14340, 14390)}
+MID_CENTER = (7435, 7435)
+LANE_EDGE = 2400          # faixa (em unidades) junto à borda que conta como lane do top/bot
 
 # Destinos usados no cálculo de "quanto tempo ele leva para chegar".
 DEST_POS = {
@@ -111,18 +113,36 @@ def classify(pos, my_team: str) -> Place:
             where = "de cima" if sid == "scuttle_top" else "de baixo"
             return Place(zone, "scuttle", None, sid, f"no caranguejo {where}")
 
-    if x < 2200 or y > 12670:
+    if x < LANE_EDGE or y > MAP_SIZE - LANE_EDGE:
         return Place("top", "lane", None, None, "na lane do top")
-    if y < 2200 or x > 12670:
+    if y < LANE_EDGE or x > MAP_SIZE - LANE_EDGE:
         return Place("bot", "lane", None, None, "na lane do bot")
     if abs(x - y) < 1100:
         return Place("mid", "lane", None, None, "no mid")
     if abs(x + y - MAP_SIZE) < 1500:
-        return Place(zone, "river", None, None, "no rio de cima" if y > x else "no rio de baixo")
+        upper = y > x
+        label = "no rio de cima" if upper else "no rio de baixo"
+        if dist(pos, MID_CENTER) < 2600:
+            label += ", perto do mid"
+        elif (upper and x < 4300) or (not upper and y < 4300):
+            label += ", perto do top" if upper else ", perto do bot"
+        return Place(zone, "river", None, None, label)
 
     owner = "ORDER" if x + y < MAP_SIZE else "CHAOS"
-    half = "de cima" if y > x else "de baixo"
-    label = f"na sua selva, lado {half}" if owner == my_team else f"na selva dele, lado {half}"
+    near = None
+    for (team, camp), cpos in CAMP_POS.items():
+        d = dist(pos, cpos)
+        if team == owner and d < 2200 and (near is None or d < near[0]):
+            near = (d, camp)
+    if near:
+        camp = near[1]
+        if owner == my_team:
+            label = f"na sua selva, perto {'dos seus' if CAMP_PREP[camp] == 'nos' else 'do seu'} {CAMP_NAMES[camp]}"
+        else:
+            label = f"na selva dele, perto {'dos' if CAMP_PREP[camp] == 'nos' else 'do'} {CAMP_NAMES[camp]} dele"
+    else:
+        half = "de cima" if y > x else "de baixo"
+        label = f"na sua selva, lado {half}" if owner == my_team else f"na selva dele, lado {half}"
     return Place(zone, "jungle", owner, None, label)
 
 

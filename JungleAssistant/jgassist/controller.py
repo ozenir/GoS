@@ -64,6 +64,7 @@ class Controller:
             if vision_available()[0]:
                 self.vision = VisionService(cfg["vision"], self.cache_dir, self.assistant.vision_frames)
                 self.assistant.attach_vision(self.vision)
+        self.assistant.on_vision_problem = self._vision_problem
         self.calibration_busy = False
         self.last_calibration = None
         self._thread = None
@@ -219,6 +220,13 @@ class Controller:
             self.say(f"Minimapa calibrado. Encontrei {n} campeões.")
         else:
             self.say("Minimapa calibrado. Entre numa partida e calibre de novo para ajustar o tamanho dos ícones.")
+
+    def _vision_problem(self, why: str):
+        """Chamado pelo assistente na partida: minimapa sem calibração ou você sumiu do minimapa."""
+        if self.vision is None or self.calibration_busy:
+            return
+        # Espera a tela da partida aparecer (a API responde um pouco antes).
+        self.calibrate_auto(delay=4 if why == "nao_calibrado" else 0)
 
     # ------------------------------------------------------------------
     # Comandos de voz de configuração

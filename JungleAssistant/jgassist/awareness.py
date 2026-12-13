@@ -31,6 +31,8 @@ class Awareness:
         self._jg_camp = None          # (dono, campo, desde, último)
         self._jg_last_label = None
         self._jg_last_announce = -INF
+        self._jg_said: Place | None = None          # último local falado
+        self._jg_candidate = None                   # (rótulo, desde, leituras) ainda não falado
         self._ally_low_at = -INF
         self._danger_at = -INF
 
@@ -79,17 +81,34 @@ class Awareness:
 
     # ------------------------------------------------------------------
     def _jungler_seen(self, jg, pos, place: Place, gap: float, now: float):
-        invading = place.owner == self.state.my_team and place.kind in ("camp", "jungle")
-        important = place.kind in ("river", "pit", "lane") or invading
-        appeared = gap >= 4.0
-        moved = place.label != self._jg_last_label and important and now - self._jg_last_announce >= 6
-        if (appeared or moved) and self.vcfg.get("alerts", {}).get("jungler", True):
-            msg = f"{jg.champion} {'apareceu' if appeared else 'está'} {place.label}"
-            msg += ". Está invadindo!" if invading else "."
-            self.say(msg, key=f"jg:{place.label}", priority=1)
-            self._jg_last_announce = now
-            if self.on_jungler_seen:
-                self.on_jungler_seen(place)
+        """Fala onde o jungler inimigo está toda vez que ele muda de lugar no minimapa.
+
+        - Reapareceu depois do fog: fala na hora (mesmo frame).
+        - Mudou de lugar estando visível: espera 2 leituras iguais (evita tremida do
+          ícone na divisa entre duas áreas) e no mínimo `jungler_repeat_gap` segundos
+          entre falas.
+        - Saiu de um campo para a selva do mesmo dono: não fala (é ele andando no campo).
+        """
+        appeared = gap >= 3.0
+        said = self._jg_said
+        if appeared:
+            self._jg_candidate = None
+            same_spot = said is not None and said.label == place.label and now - self._jg_last_announce < 15
+            if not same_spot:
+                self._announce_jungler(jg, place, now, appeared=True)
+        elif said is None or place.label != said.label:
+            label, first, count = self._jg_candidate or (None, now, 0)
+            if label == place.label:
+                count += 1
+            else:
+                first, count = now, 1
+            self._jg_candidate = (place.label, first, count)
+            stable = count >= 2 or now - first >= 0.6
+            min_gap = self.vcfg.get("jungler_repeat_gap", 2.5)
+            if stable and now - self._jg_last_announce >= min_gap and self._worth_saying(place, said):
+                self._announce_jungler(jg, place, now, appeared=False)
+        else:
+            self._jg_candidate = None
         self._jg_last_label = place.label
 
         # Campo: se ele fica uns segundos no campo e sai, o campo foi feito.
@@ -114,6 +133,27 @@ class Awareness:
             self.camps.mark_cleared(owner, camp, last)
             label = "seu campo" if owner == "own" else "campo dele"
             print(f"[visão] {label} '{camp}' marcado como feito pelo jungler inimigo.")
+
+    @staticmethod
+    def _worth_saying(place: Place, said) -> bool:
+        if said is None or place.kind != "jungle":
+            return True
+        # Andando dentro da selva do mesmo time (saindo de um campo, indo ao próximo): só fala
+        # quando chegar no próximo campo, rio ou lane.
+        return not (said.kind in ("camp", "jungle") and said.owner == place.owner)
+
+    def _announce_jungler(self, jg, place: Place, now: float, appeared: bool):
+        self._jg_said = place
+        self._jg_last_announce = now
+        if not self.vcfg.get("alerts", {}).get("jungler", True):
+            return
+        invading = place.owner == self.state.my_team and place.kind in ("camp", "jungle")
+        msg = f"{jg.champion} apareceu {place.label}." if appeared else f"{jg.champion} {place.label}."
+        if invading:
+            msg = msg[:-1] + ". Está invadindo!"
+        self.say(msg, key=None, priority=1, group="jg_pos")
+        if self.on_jungler_seen:
+            self.on_jungler_seen(place)
 
     def _laner_seen(self, p, place: Place, now: float):
         if p.name in self.mia:

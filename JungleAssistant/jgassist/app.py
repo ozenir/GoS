@@ -55,6 +55,7 @@ class Assistant:
         self.running = True
         self.enabled = cfg.get("ui", {}).get("start_enabled", True)
         self.on_setting = None      # função do Controller para comandos de configuração
+        self.on_vision_problem = None  # função do Controller: f("nao_calibrado" | "sem_voce")
         self._reset_game()
 
     def attach_vision(self, service):
@@ -82,6 +83,10 @@ class Assistant:
         self.prev_level: dict[str, int] = {}
         self.prev_items: dict[str, set] = {}
         self.jg_start_half = None
+        self._me_seen_at = None
+        self._vision_frames_at = None
+        self._vision_warned_at = -1e9
+        self._vision_recalibrated = False
         self._last_grub_at = -1e9
         self.last_advice_at = -1e9
         self.last_advice_key = None
@@ -101,14 +106,14 @@ class Assistant:
     def game_time_at(self, mono: float) -> float:
         return self.state.game_time + max(-2.0, min(mono - self._poll_mono, 2.0))
 
-    def say(self, text, key=None, priority=5, force=False):
+    def say(self, text, key=None, priority=5, force=False, group=None):
         if not self.enabled and not force:
             return
         self.speaker.say(text, key=key, priority=priority, game_time=self.now() if self.in_game else None,
-                         force=force)
+                         force=force, group=group)
 
-    def _say_from_awareness(self, text, key=None, priority=3):
-        self.say(text, key=key, priority=priority)
+    def _say_from_awareness(self, text, key=None, priority=3, group=None):
+        self.say(text, key=key, priority=priority, group=group)
 
     # ------------------------------------------------------------------
     def poll(self):
@@ -161,6 +166,22 @@ class Assistant:
         self.say(msg, priority=1, force=True)
         if self.vision is not None:
             self.vision.configure(self.state.enemies(), me)
+        self._check_vision_at_start()
+
+    def _check_vision_at_start(self):
+        """Sem visão o sistema não sabe onde o jungler aparece: avisa em voz e tenta resolver."""
+        if not self.cfg["vision"].get("enabled", True):
+            return
+        if self.vision is None:
+            self.say("Atenção: a visão do minimapa não está disponível neste computador. "
+                     "Não vou conseguir dizer onde o jungler inimigo aparece.", priority=1, force=True)
+            return
+        if not self.cfg["vision"].get("minimap_rect"):
+            self.say("O minimapa ainda não foi calibrado.", priority=1, force=True)
+            if self.on_vision_problem:
+                self.on_vision_problem("nao_calibrado")
+        elif not self.vision.running:
+            self.vision.start()
 
     # ------------------------------------------------------------------
     # Placar: mortes, CS, nível e itens
@@ -388,12 +409,40 @@ class Assistant:
                 frame = self.vision_frames.get_nowait()
             except queue.Empty:
                 return
-            self.awareness.on_frame(frame, self.game_time_at(frame.mono))
+            if isinstance(frame, str):          # recado da thread da visão
+                self.say(frame, key=f"vision:{frame}", priority=1)
+                continue
+            now = self.game_time_at(frame.mono)
+            self._vision_health(frame, now)
+            self.awareness.on_frame(frame, now)
             jg = self.state.enemy_jungler()
             if jg is not None and jg.name in frame.enemies:
                 seen = self.presence.get(jg.name)
                 if seen and seen.zone in ("top", "bot"):
                     self._note_start_side(seen.zone, seen.at)
+
+    def _vision_health(self, frame, now):
+        """O seu ícone sempre aparece no minimapa. Se a visão não acha você, a calibração
+        provavelmente está errada (resolução mudou, minimapa mudou de tamanho ou de lado)."""
+        if self._vision_frames_at is None:
+            self._vision_frames_at = now
+        me = self.state.me
+        if frame.me is not None or (me is not None and me.is_dead) or now < 20:
+            self._me_seen_at = now
+            return
+        if self.vision is None or not getattr(self.vision, "me_name", None):
+            return  # sem o ícone do seu campeão não dá para conferir
+        since = self._me_seen_at if self._me_seen_at is not None else self._vision_frames_at
+        if now - since < 25 or now - self._vision_warned_at < 300:
+            return
+        self._vision_warned_at = now
+        if not self._vision_recalibrated and self.on_vision_problem:
+            self._vision_recalibrated = True
+            self.say("Não estou achando você no minimapa. Vou recalibrar o minimapa sozinho.", priority=1)
+            self.on_vision_problem("sem_voce")
+        else:
+            self.say("Não estou achando você no minimapa: os avisos de posição podem falhar. "
+                     "Use a calibração por clique na janela do assistente.", priority=1)
 
     def _objective_alerts(self, now, a):
         leads = sorted(a["objective_leads"], reverse=True)
