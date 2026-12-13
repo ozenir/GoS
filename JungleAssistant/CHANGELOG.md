@@ -1,5 +1,12 @@
 # Novidades
 
+## 0.3.2
+- **Voz corrigida**: agora fala direto pela voz do Windows (SAPI), sem depender do pyttsx3, que às vezes ficava mudo. Se um jeito de falar falhar, ele tenta o próximo sozinho (SAPI pelo pywin32, SAPI pelo comtypes, PowerShell e pyttsx3).
+- Encontra também as vozes instaladas em Configurações → Hora e idioma → Fala (como a Maria pt-BR).
+- **Testar voz** fala mesmo com o assistente pausado ou em silêncio e mostra o resultado: por qual motor e voz falou ou o motivo do erro.
+- **Janela nova**: tema escuro, menu lateral com o estado de cada parte, cartões compactos, chaves liga/desliga e janela menor (cabe em 780×500).
+- A calibração automática só salva se achar campeões no recorte. Isso evita guardar um minimapa errado.
+
 ## 0.3.1
 - **Jungler inimigo em todo lugar**: avisa na hora sempre que ele aparece ou muda de lugar no minimapa: lane do top, mid, lane do bot, qualquer campo (seu ou dele), rio (com "perto do mid/top/bot"), caranguejos, pits e base. Antes, andando visível, só rio, lanes e invasões eram ditos.
 - Fala só a posição mais nova: se ele se mexe enquanto o aviso anterior ainda está na fila, o antigo é descartado.

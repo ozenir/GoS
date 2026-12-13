@@ -1,6 +1,6 @@
 """Voz: síntese (TTS) e reconhecimento (STT) offline.
 
-- TTS: pyttsx3 (Windows usa as vozes SAPI; instale a voz pt-BR "Maria").
+- TTS: voz do Windows (SAPI) direto, com PowerShell e pyttsx3 como reserva (tts.py).
 - STT: Vosk com modelo pequeno em português, offline e com baixa latência.
 - Push-to-talk: biblioteca `keyboard` (segure a tecla, fale, solte).
 
@@ -19,9 +19,13 @@ _CONTROL = -100   # prioridade dos comandos internos da fila de fala
 
 
 class Speaker:
-    """Fila de falas em uma thread própria, com descarte de avisos repetidos ou velhos."""
+    """Fila de falas em uma thread própria, com descarte de avisos repetidos ou velhos.
 
-    def __init__(self, cfg: dict, min_gap: float = 20.0):
+    Usa o primeiro motor de fala que funcionar (veja tts.py). Se um motor der erro ao
+    falar, passa para o próximo e repete a fala.
+    """
+
+    def __init__(self, cfg: dict, min_gap: float = 20.0, backends=None):
         self.cfg = cfg
         self.min_gap = min_gap
         self.muted = False
@@ -29,6 +33,11 @@ class Speaker:
         self.listeners = []          # funções chamadas a cada fala: f(texto, tempo_de_jogo)
         self.voices: list[tuple[str, str]] = []
         self.status = "iniciando"
+        self.backend_name = ""
+        self.voice_name = ""
+        self.last_error = ""
+        self.test_result = ""        # resultado do botão "Testar voz"
+        self._backends = backends
         self._recent: dict[str, float] = {}
         self._queue: "queue.PriorityQueue" = queue.PriorityQueue()
         self._counter = 0
@@ -59,61 +68,96 @@ class Speaker:
                 pass
         if self.muted or not self.cfg.get("enabled", True) or self.status.startswith("indisponível"):
             return
+        self._put(priority, text, group)
+
+    def test(self, text: str = "Teste de voz. Dragão nasce em 30 segundos.") -> str:
+        """Fala mesmo com a voz desligada ou em silêncio. Devolve o que mostrar na tela."""
+        if self.status.startswith("indisponível"):
+            self.test_result = f"Sem voz: {self.status}. {self.last_error}".strip()
+            return self.test_result
+        notes = []
+        if not self.cfg.get("enabled", True):
+            notes.append("a fala dos avisos está desligada (este teste fala assim mesmo)")
+        if self.muted:
+            notes.append("o assistente está em silêncio; diga \"pode falar\"")
+        if float(self.cfg.get("volume", 1.0)) < 0.3:
+            notes.append("o volume do assistente está baixo")
+        self.test_result = "Falando..." + (" Atenção: " + "; ".join(notes) + "." if notes else "")
+        print(f"🔊 {text}", flush=True)
+        self._put(-1, text, "__test__")
+        return self.test_result
+
+    def _put(self, priority, text, group):
         self._counter += 1
         if group:
             self._latest[group] = self._counter
-        self._queue.put((priority, self._counter, now, text, group))
+        self._queue.put((priority, self._counter, time.monotonic(), text, group))
 
     def configure(self):
         """Reaplica volume, velocidade e voz do config (vale para a próxima fala)."""
         self._counter += 1
         self._queue.put((_CONTROL, self._counter, time.monotonic(), None, None))
 
+    # ------------------------------------------------------------------
     def _apply(self, engine):
-        engine.setProperty("rate", int(self.cfg.get("rate", 200)))
-        engine.setProperty("volume", float(self.cfg.get("volume", 1.0)))
-        wanted = self.cfg.get("voice_id")
-        ids = [v[0] for v in self.voices]
-        if wanted and wanted in ids:
-            engine.setProperty("voice", wanted)
-            return
-        hints = [h.lower() for h in self.cfg.get("voice_hints", [])]
-        for vid, name in self.voices:
-            if any(h in f"{vid} {name}".lower() for h in hints):
-                engine.setProperty("voice", vid)
-                return
+        from .tts import pick_voice
+        wanted = pick_voice(self.voices, self.cfg.get("voice_id"), self.cfg.get("voice_hints"))
+        engine.apply(self.cfg.get("rate", 200), self.cfg.get("volume", 1.0), wanted)
+        self.voice_name = engine.current_name()
+        self.status = f"ok: {self.voice_name}"
+
+    def _start_engine(self, skip=0):
+        """Liga o primeiro motor que funcionar, a partir da posição `skip` da lista."""
+        from .tts import candidates
+        options = self._backends if self._backends is not None else candidates()
+        errors = []
+        for i, (label, make) in enumerate(options):
+            if i < skip:
+                continue
+            try:
+                engine = make()
+                self.voices = engine.voices()
+                self.backend_name = label
+                self._apply(engine)
+                print(f"[voz] Fala pelo {label}, voz: {self.voice_name}.")
+                return engine, i
+            except Exception as exc:
+                errors.append(f"{label}: {exc}")
+        self.last_error = " | ".join(errors)[:400]
+        self.status = "indisponível (nenhum motor de voz funcionou)"
+        print(f"[voz] TTS {self.status}. Os avisos aparecem só na tela. Detalhes: {self.last_error}")
+        return None, len(options)
 
     def _run(self):
-        try:
-            try:
-                import pythoncom  # Windows: COM na thread do TTS
-                pythoncom.CoInitialize()
-            except Exception:
-                pass
-            import pyttsx3
-            engine = pyttsx3.init()
-            self.voices = [(v.id, v.name) for v in engine.getProperty("voices")]
-            self._apply(engine)
-            self.status = "ok"
-        except Exception as exc:  # sem pyttsx3 / sem driver de voz
-            self.status = f"indisponível ({exc})"
-            print(f"[voz] TTS {self.status}. Os avisos aparecem só na tela.")
-            return
-        while True:
+        engine, index = self._start_engine()
+        while engine is not None:
             priority, counter, created, text, group = self._queue.get()
             if priority == _CONTROL:
-                self._apply(engine)
+                try:
+                    self._apply(engine)
+                except Exception as exc:
+                    print(f"[voz] erro ao aplicar a voz: {exc}")
                 continue
             age = time.monotonic() - created
-            if group and (self._latest.get(group) != counter or age > 5):
+            if group and group != "__test__" and (self._latest.get(group) != counter or age > 5):
                 continue   # já existe uma posição mais nova (ou esta ficou velha demais)
             if priority > 1 and age > self.cfg.get("max_queue_age", 8):
                 continue
-            try:
-                engine.say(text)
-                engine.runAndWait()
-            except Exception as exc:
-                print(f"[voz] erro no TTS: {exc}")
+            while engine is not None:
+                started = time.monotonic()
+                try:
+                    engine.speak(text)
+                    if group == "__test__":
+                        self.test_result = (f"Falou pelo {self.backend_name} com a voz {self.voice_name} "
+                                            f"({time.monotonic() - started:.1f} s). Se não ouviu nada, confira o "
+                                            "volume e a saída de som do Windows.")
+                    break
+                except Exception as exc:
+                    self.last_error = f"{self.backend_name}: {exc}"
+                    print(f"[voz] erro no {self.backend_name}: {exc}. Tentando outro jeito de falar...")
+                    engine, index = self._start_engine(skip=index + 1)
+                    if engine is None and group == "__test__":
+                        self.test_result = f"Não consegui falar. {self.last_error}"
 
 
 class VoiceListener:

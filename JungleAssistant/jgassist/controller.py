@@ -90,6 +90,10 @@ class Controller:
     def say(self, text: str):
         self.assistant.say(text, priority=0, force=True)
 
+    def test_voice(self) -> str:
+        """Botão "Testar voz": fala mesmo pausado ou em silêncio e diz o que aconteceu."""
+        return self.speaker.test()
+
     # ------------------------------------------------------------------
     # Configurações
     # ------------------------------------------------------------------
@@ -190,7 +194,10 @@ class Controller:
                     time.sleep(delay)
                 result = auto_calibrate(self.cfg, self.config_path, self.cache_dir)
                 if result is None:
-                    self.say("Não achei o minimapa sozinho. Use a calibração por clique na janela do assistente.")
+                    if not self.assistant.in_game:
+                        self.say("Para calibrar, entre numa partida. A ferramenta de prática serve.")
+                    else:
+                        self.say("Não achei o minimapa sozinho. Use a calibração por clique na janela do assistente.")
                 else:
                     self._after_calibration(result)
             except Exception as exc:

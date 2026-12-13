@@ -38,19 +38,29 @@ Depois de instalar:
 
 ## A janela do assistente
 
-- **Botão grande LIGADO / PAUSADO**: pausa e retoma tudo. Pausado, ele não fala
-  nada, só escuta os comandos de configuração. Também por voz: *"pausar"* e
-  *"continuar"*. O estado é lembrado na próxima vez que abrir.
-- **Painel**: situação da partida, último local do jungler inimigo, registro de tudo
-  o que foi falado e ouvido, e uma caixa para digitar comandos (útil sem microfone).
-- **Avisos**: liga e desliga cada tipo de aviso (campos, objetivos, feitiços, jungler,
-  sumidos, perigo, aliado com vida baixa, conselheiro) e ajusta os tempos.
-- **Voz e microfone**: escolher a voz, volume, velocidade, ligar ou desligar o
-  microfone, trocar entre *segurar tecla* e *sempre ouvindo*, e trocar a tecla.
-- **Minimapa**: calibração automática ou por clique (dois cliques nos cantos do
-  minimapa), prévia do que a visão está enxergando e a sensibilidade.
-- **Avançado**: tempos para fazer cada objetivo, ouro para voltar à base e o botão
-  para abrir a pasta do assistente.
+Tema escuro, menu lateral e páginas compactas.
+
+- **Menu lateral**: as páginas, o estado de cada parte (partida, voz, microfone, visão;
+  verde = ok, amarelo = atenção, vermelho = problema; clique para ir à página certa) e o
+  botão **LIGADO / PAUSADO**. Pausado, ele não fala nada e só escuta os comandos de
+  configuração. Também por voz: *"pausar"* e *"continuar"*.
+- **Painel**: relógio da partida, cartão do jungler inimigo (último local visto),
+  atalhos (*O que faço?*, *Tempos*, *Feitiços*...), **Testar voz**, o registro de tudo o
+  que foi falado e ouvido e uma caixa para digitar comandos. O botão **?** mostra os
+  comandos de voz.
+- **Avisos**: chaves para ligar e desligar cada tipo de aviso e os tempos.
+- **Voz e microfone**: voz, volume, velocidade, **Testar voz** (mostra por qual motor
+  falou ou o motivo de não falar), microfone, modo *segurar tecla* ou *sempre ouvindo* e
+  a tecla.
+- **Minimapa**: calibração automática ou por clique, prévia do que a visão enxerga e
+  sensibilidade.
+- **Avançado**: tempos para fazer cada objetivo, ouro para voltar à base e a pasta do
+  assistente.
+
+**Sem som?** Abra *Voz e microfone* e clique em **Testar voz**. A mensagem embaixo diz
+por qual motor ele falou (voz do Windows direto, PowerShell ou pyttsx3) ou por que não
+conseguiu. Se ele diz que falou e você não ouviu, confira o volume e a saída de som do
+Windows (fone ou caixa).
 
 Toda mudança vale na hora e fica salva no `config.json`.
 

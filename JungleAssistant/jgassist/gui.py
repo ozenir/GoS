@@ -1,7 +1,8 @@
-"""Interface gráfica: ligar/desligar, avisos, voz, microfone e calibração do minimapa.
+"""Interface gráfica: ligar/pausar, avisos, voz, microfone e calibração do minimapa.
 
-Tudo o que se muda aqui também pode ser mudado por voz (ex.: "desligar feitiços",
-"mais alto", "calibrar minimapa") e fica salvo no config.json.
+Tema escuro, menu lateral e páginas compactas. Tudo o que se muda aqui também pode
+ser mudado por voz (ex.: "desligar feitiços", "mais alto", "calibrar minimapa") e
+fica salvo no config.json.
 """
 
 import os
@@ -14,30 +15,60 @@ from tkinter import ttk
 
 from .util import clock
 
-GREEN, GRAY, RED, DARK = "#2e7d32", "#757575", "#c62828", "#1b1f24"
+# Paleta
+BG = "#0f1218"
+SIDEBAR = "#141821"
+CARD = "#1a1f2b"
+CARD_HI = "#222837"
+BORDER = "#283042"
+INPUT = "#232a39"
+TEXT = "#e7eaf0"
+MUTED = "#8b93a7"
+ACCENT = "#3ddc97"      # verde
+ACCENT_DK = "#2bb57b"
+BLUE = "#5b9dff"
+WARN = "#f5b041"
+BAD = "#ff6b6b"
+OFF = "#5c6477"
+
+FONT = "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"
+MONO = "Consolas" if sys.platform == "win32" else "DejaVu Sans Mono"
+
+# (chave, ícone, nome no menu, título da página)
+PAGES = [("painel", "▦", "Painel", "Painel"), ("avisos", "⚑", "Avisos", "Avisos"),
+         ("voz", "♪", "Voz", "Voz e microfone"), ("minimapa", "◎", "Minimapa", "Minimapa"),
+         ("avancado", "⚙", "Avançado", "Avançado")]
+
+SUBTITLES = {"painel": "tudo o que o assistente falou e ouviu",
+             "avisos": "ligue só o que quiser ouvir · também por voz",
+             "voz": "diga \"mais alto\", \"mais devagar\", \"modo contínuo\"",
+             "minimapa": "é pelo minimapa que ele vê onde o jungler aparece",
+             "avancado": ""}
 
 TOGGLES = [
     ("Jogo e decisão", [
-        ("advisor", "Conselhos automáticos (gank, objetivo, troca de lado)"),
-        ("jungler", "Rastreio do jungler inimigo"),
-        ("camps", "Timers dos campos (seus e do inimigo)"),
-        ("objectives", "Timers de objetivos (dragão, vastilarvas, arauto, barão)"),
-        ("spells", "Timers de feitiços inimigos (informados por voz)"),
+        ("advisor", "Conselhos automáticos", "gank, objetivo, troca de lado"),
+        ("jungler", "Rastreio do jungler inimigo", "onde ele aparece no minimapa"),
+        ("camps", "Timers dos campos", "seus e do inimigo"),
+        ("objectives", "Timers de objetivos", "dragão, vastilarvas, arauto, barão"),
+        ("spells", "Feitiços inimigos", "informados por voz"),
     ]),
     ("Visão da tela", [
-        ("vision", "Ler o minimapa (precisa calibrar)"),
-        ("mia", "Laner inimigo sumido do minimapa"),
-        ("danger", "Jungler inimigo perto de você"),
-        ("ally_health", "Aliado perto com pouca vida (experimental)"),
+        ("vision", "Ler o minimapa", "precisa calibrar uma vez"),
+        ("mia", "Laner sumido", "\"mid inimigo desaparecido\""),
+        ("danger", "Perigo perto de você", "jungler inimigo chegando"),
+        ("ally_health", "Aliado com pouca vida", "experimental"),
     ]),
 ]
 
+QUICK = [("O que faço?", "o que eu faço"), ("Tempos", "tempos"), ("Feitiços", "feitiços"),
+         ("Jungler?", "onde está o jungler"), ("Dragão", "dragão")]
+
 VOICE_HELP = (
-    "Durante o jogo: fiz azul · azul inimigo · mid sem flash · jungler inimigo top · "
-    "o que eu faço · dragão · tempos · feitiços · onde está o jungler\n"
-    "Configurar por voz: pausar · continuar · desligar feitiços · ligar visão · desligar sumidos · "
-    "mais alto · mais baixo · mais rápido · mais devagar · modo contínuo · modo tecla · "
-    "calibrar minimapa · configurações"
+    "No jogo: fiz azul · azul inimigo · mid sem flash · jungler inimigo top · o que eu faço · "
+    "dragão · tempos · feitiços · onde está o jungler.   Ajustes: pausar · continuar · "
+    "desligar feitiços · ligar visão · mais alto · mais baixo · mais rápido · mais devagar · "
+    "modo contínuo · modo tecla · calibrar minimapa · configurações"
 )
 
 
@@ -74,6 +105,93 @@ def keysym_to_hotkey(keysym: str) -> str:
     return keysym.lower().replace("_", " ")
 
 
+def state_color(text: str) -> str:
+    """Cor do indicador a partir do texto de estado de cada parte."""
+    t = (text or "").lower()
+    if any(w in t for w in ("indispon", "erro", "falhou")):
+        return BAD
+    if any(w in t for w in ("não calibrado", "iniciando", "carregando", "esperando")):
+        return WARN
+    if t.startswith("desligad") or "pausado" in t:
+        return OFF
+    return ACCENT
+
+
+def short(text: str, n: int = 17) -> str:
+    """Encurta o estado para caber no menu lateral (o texto inteiro fica nas páginas)."""
+    text = (text or "").split(" (")[0].split(":")[0].strip()
+    swaps = {"minimapa não calibrado": "não calibrada", "ligada, esperando a partida": "esperando partida",
+             "desligado": "desligado", "desligada": "desligada"}
+    text = swaps.get(text, text)
+    if text.startswith("ligada, vendo"):
+        text = text.replace("ligada, vendo", "vendo").replace(" inimigo(s)", "")
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+# ----------------------------------------------------------------------
+# Peças visuais
+# ----------------------------------------------------------------------
+class Switch(tk.Canvas):
+    """Chave liga/desliga desenhada (ligada à BooleanVar)."""
+
+    W, H = 38, 20
+
+    def __init__(self, parent, var: tk.BooleanVar, command=None, bg=CARD):
+        super().__init__(parent, width=self.W, height=self.H, bg=bg, highlightthickness=0, cursor="hand2")
+        self.var = var
+        self.command = command
+        self.bind("<Button-1>", self._click)
+        var.trace_add("write", lambda *_: self._draw())
+        self._draw()
+
+    def _click(self, _e=None):
+        self.var.set(not self.var.get())
+        if self.command:
+            self.command(self.var.get())
+
+    def _draw(self):
+        self.delete("all")
+        on = bool(self.var.get())
+        color = ACCENT if on else OFF
+        r = self.H / 2
+        self.create_oval(0, 0, self.H, self.H, fill=color, outline=color)
+        self.create_oval(self.W - self.H, 0, self.W, self.H, fill=color, outline=color)
+        self.create_rectangle(r, 0, self.W - r, self.H, fill=color, outline=color)
+        x = self.W - self.H + 3 if on else 3
+        self.create_oval(x, 3, x + self.H - 6, self.H - 3, fill="#ffffff", outline="#ffffff")
+
+
+def flat_button(parent, text, command, kind="normal", small=False, bg=None):
+    """Botão plano com cor de fundo e realce ao passar o mouse."""
+    colors = {"normal": (CARD_HI, "#2b3245", TEXT), "accent": (ACCENT, ACCENT_DK, "#0b1a12"),
+              "ghost": (bg or CARD, CARD_HI, MUTED), "chip": (INPUT, "#2d3548", TEXT)}
+    base, hover, fg = colors[kind]
+    btn = tk.Button(parent, text=text, command=command, bg=base, fg=fg, activebackground=hover,
+                    activeforeground=fg, relief="flat", bd=0, highlightthickness=0, cursor="hand2",
+                    font=(FONT, 9 if small else 10, "bold" if kind == "accent" else "normal"),
+                    padx=10 if small else 14, pady=3 if small else 6)
+    btn.bind("<Enter>", lambda _e: btn.config(bg=hover))
+    btn.bind("<Leave>", lambda _e: btn.config(bg=base))
+    return btn
+
+
+def card(parent, title=None, pad=12):
+    """Cartão: moldura com borda fina. Devolve (moldura de fora, área de conteúdo)."""
+    outer = tk.Frame(parent, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+    if title:
+        tk.Label(outer, text=title.upper(), bg=CARD, fg=MUTED, font=(FONT, 8, "bold"),
+                 anchor="w").pack(fill="x", padx=pad, pady=(pad - 2, 4))
+    body = tk.Frame(outer, bg=CARD)
+    body.pack(fill="both", expand=True, padx=pad, pady=(0 if title else pad, pad))
+    return outer, body
+
+
+def label(parent, text="", size=10, color=TEXT, bold=False, bg=CARD, **kw):
+    return tk.Label(parent, text=text, bg=bg, fg=color, font=(FONT, size, "bold" if bold else "normal"),
+                    anchor="w", justify="left", **kw)
+
+
+# ----------------------------------------------------------------------
 class App:
     def __init__(self, controller, root_dir: str):
         self.c = controller
@@ -82,102 +200,260 @@ class App:
         self.ui_q: "queue.Queue" = queue.Queue()      # funções a rodar na thread da interface
         self.root = tk.Tk()
         self.root.title("Assistente de Jungle")
-        self.root.geometry("880x740")
-        self.root.minsize(760, 620)
+        self.root.geometry("920x600")
+        self.root.minsize(780, 500)
+        self.root.configure(bg=BG)
         try:
             self.root.iconbitmap(os.path.join(root_dir, "assets", "icone.ico"))
         except Exception:
             pass
         self.vars: dict[str, tk.Variable] = {}
+        self.pages: dict[str, tk.Frame] = {}
+        self.nav: dict[str, tk.Label] = {}
+        self.current = None
         self._preview_img = None
+        self._debounce_ids: dict = {}
+        self._style()
         self._build()
+        self.show("painel")
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
     # ------------------------------------------------------------------
-    def _build(self):
-        style = ttk.Style(self.root)
+    def _style(self):
+        st = ttk.Style(self.root)
         try:
-            style.theme_use("vista" if sys.platform == "win32" else "clam")
+            st.theme_use("clam")
         except tk.TclError:
             pass
+        st.configure(".", background=CARD, foreground=TEXT, font=(FONT, 10))
+        for name in ("TCombobox", "TSpinbox"):
+            st.configure(name, fieldbackground=INPUT, background=INPUT, foreground=TEXT, arrowcolor=TEXT,
+                         bordercolor=BORDER, lightcolor=INPUT, darkcolor=INPUT, insertcolor=TEXT, padding=4)
+            st.map(name, fieldbackground=[("readonly", INPUT)], foreground=[("readonly", TEXT)],
+                   selectbackground=[("readonly", INPUT)], selectforeground=[("readonly", TEXT)])
+        st.configure("Horizontal.TScale", background=ACCENT, troughcolor=INPUT, bordercolor=CARD,
+                     lightcolor=ACCENT, darkcolor=ACCENT, sliderthickness=12, gripcount=0, sliderlength=16)
+        self.root.option_add("*TCombobox*Listbox.background", INPUT)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", BLUE)
+        self.root.option_add("*TCombobox*Listbox.font", (FONT, 10))
 
-        top = tk.Frame(self.root, bg=DARK, padx=12, pady=10)
-        top.pack(fill="x")
-        self.power = tk.Button(top, width=14, font=("Segoe UI", 13, "bold"), fg="white", relief="flat",
-                               command=self.toggle_power, cursor="hand2")
-        self.power.pack(side="left")
-        info = tk.Frame(top, bg=DARK, padx=14)
-        info.pack(side="left", fill="x", expand=True)
-        self.lbl_game = tk.Label(info, bg=DARK, fg="white", font=("Segoe UI", 11, "bold"), anchor="w")
-        self.lbl_game.pack(fill="x")
-        self.lbl_jg = tk.Label(info, bg=DARK, fg="#cfd8dc", anchor="w")
-        self.lbl_jg.pack(fill="x")
-        self.lbl_sys = tk.Label(info, bg=DARK, fg="#90a4ae", anchor="w", font=("Segoe UI", 9))
-        self.lbl_sys.pack(fill="x")
+    def _build(self):
+        self.root.columnconfigure(1, weight=1)
+        self.root.rowconfigure(0, weight=1)
 
-        nb = ttk.Notebook(self.root)
-        nb.pack(fill="both", expand=True, padx=8, pady=8)
-        nb.add(self._tab_panel(nb), text="Painel")
-        nb.add(self._tab_alerts(nb), text="Avisos")
-        nb.add(self._tab_voice(nb), text="Voz e microfone")
-        nb.add(self._tab_minimap(nb), text="Minimapa")
-        nb.add(self._tab_advanced(nb), text="Avançado")
+        # Menu lateral
+        side = tk.Frame(self.root, bg=SIDEBAR, width=184)
+        side.grid(row=0, column=0, sticky="ns")
+        side.grid_propagate(False)
+        side.pack_propagate(False)
+        brand = tk.Frame(side, bg=SIDEBAR)
+        brand.pack(fill="x", padx=14, pady=(16, 18))
+        logo = tk.Canvas(brand, width=34, height=34, bg=SIDEBAR, highlightthickness=0)
+        logo.create_oval(1, 1, 33, 33, fill=ACCENT, outline=ACCENT)
+        logo.create_text(17, 17, text="JG", fill="#0b1a12", font=(FONT, 10, "bold"))
+        logo.pack(side="left")
+        tk.Label(brand, text="Assistente\nde Jungle", bg=SIDEBAR, fg=TEXT, justify="left",
+                 font=(FONT, 10, "bold")).pack(side="left", padx=8)
+        for key, icon, name, _title in PAGES:
+            item = tk.Label(side, text=f"  {icon}   {name}", bg=SIDEBAR, fg=MUTED, anchor="w",
+                            font=(FONT, 10), padx=10, pady=8, cursor="hand2")
+            item.pack(fill="x", padx=8, pady=1)
+            item.bind("<Button-1>", lambda _e, k=key: self.show(k))
+            item.bind("<Enter>", lambda _e, k=key: self._nav_hover(k, True))
+            item.bind("<Leave>", lambda _e, k=key: self._nav_hover(k, False))
+            self.nav[key] = item
 
-    def _tab_panel(self, nb):
-        f = ttk.Frame(nb, padding=8)
-        quick = ttk.Frame(f)
-        quick.pack(fill="x")
-        for text, cmd in [("O que eu faço?", "o que eu faço"), ("Tempos", "tempos"), ("Feitiços", "feitiços"),
-                          ("Onde está o jungler?", "onde está o jungler"), ("Dragão", "dragão"),
-                          ("Configurações", "configurações")]:
-            ttk.Button(quick, text=text, command=lambda c=cmd: self.c.assistant.submit(c)).pack(side="left", padx=2)
-        self.log = tk.Text(f, height=20, wrap="word", state="disabled", font=("Consolas", 10),
-                           bg="#fafafa")
-        self.log.pack(fill="both", expand=True, pady=6)
-        self.log.tag_config("say", foreground="#1b5e20")
-        self.log.tag_config("heard", foreground="#0d47a1")
-        self.log.tag_config("sys", foreground="#757575")
-        entry_row = ttk.Frame(f)
-        entry_row.pack(fill="x")
-        ttk.Label(entry_row, text="Comando:").pack(side="left")
-        self.entry = ttk.Entry(entry_row)
-        self.entry.pack(side="left", fill="x", expand=True, padx=6)
+        bottom = tk.Frame(side, bg=SIDEBAR)
+        bottom.pack(side="bottom", fill="x", padx=12, pady=14)
+        status = tk.Frame(side, bg=SIDEBAR)
+        status.pack(side="bottom", fill="x", padx=14, pady=(0, 4))
+        tk.Label(status, text="ESTADO", bg=SIDEBAR, fg=OFF, font=(FONT, 8, "bold"), anchor="w").pack(fill="x")
+        self.chips = {}
+        for key, page in (("jogo", "painel"), ("voz", "voz"), ("mic", "voz"), ("visao", "minimapa")):
+            row = tk.Frame(status, bg=SIDEBAR, cursor="hand2")
+            row.pack(fill="x", pady=1)
+            dot = tk.Label(row, text="●", bg=SIDEBAR, fg=OFF, font=(FONT, 8))
+            dot.pack(side="left")
+            txt = tk.Label(row, bg=SIDEBAR, fg=MUTED, font=(FONT, 8), anchor="w")
+            txt.pack(side="left", fill="x", padx=(4, 0))
+            for w in (row, dot, txt):
+                w.bind("<Button-1>", lambda _e, p=page: self.show(p))
+            self.chips[key] = (dot, txt)
+        self.power = tk.Button(bottom, command=self.toggle_power, relief="flat", bd=0, highlightthickness=0,
+                               cursor="hand2", font=(FONT, 11, "bold"), pady=9)
+        self.power.pack(fill="x")
+        self.power_hint = tk.Label(bottom, bg=SIDEBAR, fg=MUTED, font=(FONT, 8))
+        self.power_hint.pack(fill="x", pady=(4, 0))
+        version = self._read_version()
+        tk.Label(bottom, text=f"versão {version}" if version else "", bg=SIDEBAR, fg=OFF,
+                 font=(FONT, 8)).pack(fill="x", pady=(8, 0))
+
+        # Área principal
+        main = tk.Frame(self.root, bg=BG)
+        main.grid(row=0, column=1, sticky="nsew")
+        main.columnconfigure(0, weight=1)
+        main.rowconfigure(1, weight=1)
+        head = tk.Frame(main, bg=BG)
+        head.grid(row=0, column=0, sticky="ew", padx=16, pady=(12, 8))
+        self.title = tk.Label(head, bg=BG, fg=TEXT, font=(FONT, 15, "bold"))
+        self.title.pack(side="left")
+        self.subtitle = tk.Label(head, bg=BG, fg=MUTED, font=(FONT, 9))
+        self.subtitle.pack(side="right")
+
+        holder = tk.Frame(main, bg=BG)
+        holder.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 14))
+        holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
+        for key, builder in (("painel", self._page_panel), ("avisos", self._page_alerts),
+                             ("voz", self._page_voice), ("minimapa", self._page_minimap),
+                             ("avancado", self._page_advanced)):
+            page = tk.Frame(holder, bg=BG)
+            page.grid(row=0, column=0, sticky="nsew")
+            builder(page)
+            self.pages[key] = page
+
+    def _read_version(self):
+        try:
+            with open(os.path.join(self.root_dir, "VERSION"), encoding="utf-8") as fh:
+                return fh.read().strip()
+        except OSError:
+            return ""
+
+    def show(self, key):
+        self.current = key
+        self.pages[key].tkraise()
+        self.title.config(text={k: t for k, _, _, t in PAGES}[key])
+        self.subtitle.config(text=SUBTITLES.get(key, ""))
+        for k, item in self.nav.items():
+            active = k == key
+            item.config(bg=CARD_HI if active else SIDEBAR, fg=TEXT if active else MUTED,
+                        font=(FONT, 10, "bold" if active else "normal"))
+
+    def _nav_hover(self, key, inside):
+        if key != self.current:
+            self.nav[key].config(bg=CARD if inside else SIDEBAR)
+
+    # ------------------------------------------------------------------
+    # Páginas
+    # ------------------------------------------------------------------
+    def _page_panel(self, p):
+        p.columnconfigure((0, 1), weight=1, uniform="cards")
+        p.rowconfigure(2, weight=1)
+
+        game, gb = card(p, "Partida")
+        game.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        self.lbl_clock = label(gb, "--:--", 20, bold=True)
+        self.lbl_clock.pack(anchor="w")
+        self.lbl_game = label(gb, "Aguardando partida", 9, MUTED)
+        self.lbl_game.pack(anchor="w", fill="x")
+
+        jg, jb = card(p, "Jungler inimigo")
+        jg.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        self.lbl_jg_name = label(jb, "—", 20, bold=True)
+        self.lbl_jg_name.pack(anchor="w")
+        self.lbl_jg = label(jb, "Sem informação ainda", 9, MUTED, wraplength=300)
+        self.lbl_jg.pack(anchor="w", fill="x")
+        jb.bind("<Configure>", lambda e: self.lbl_jg.config(wraplength=max(120, e.width - 4)))
+
+        quick = tk.Frame(p, bg=BG)
+        quick.grid(row=1, column=0, columnspan=2, sticky="ew", pady=10)
+        for text, cmd in QUICK:
+            flat_button(quick, text, lambda c=cmd: self.c.assistant.submit(c), "chip", small=True,
+                        ).pack(side="left", padx=(0, 6))
+        flat_button(quick, "♪ Testar voz", self._test_voice, "chip", small=True).pack(side="right")
+
+        logc, lb = card(p, pad=0)
+        logc.grid(row=2, column=0, columnspan=2, sticky="nsew")
+        lb.rowconfigure(0, weight=1)
+        lb.columnconfigure(0, weight=1)
+        self.log = tk.Text(lb, wrap="word", state="disabled", font=(MONO, 9), bg=CARD, fg=TEXT, bd=0,
+                           highlightthickness=0, padx=12, pady=10, insertbackground=TEXT, spacing1=1, spacing3=1)
+        self.log.grid(row=0, column=0, sticky="nsew")   # rola com a roda do mouse
+        self.log.tag_config("say", foreground="#8ff0c3")
+        self.log.tag_config("heard", foreground="#8fbcff")
+        self.log.tag_config("sys", foreground=MUTED)
+        self.log.tag_config("err", foreground=BAD)
+
+        bar = tk.Frame(p, bg=BG)
+        bar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        bar.columnconfigure(0, weight=1)
+        wrap = tk.Frame(bar, bg=INPUT, highlightbackground=BORDER, highlightthickness=1)
+        wrap.grid(row=0, column=0, sticky="ew")
+        self.entry = tk.Entry(wrap, bg=INPUT, fg=TEXT, insertbackground=TEXT, relief="flat", bd=0,
+                              font=(FONT, 10), highlightthickness=0)
+        self.entry.pack(fill="x", padx=10, pady=7)
         self.entry.bind("<Return>", self._send_entry)
-        ttk.Button(entry_row, text="Enviar", command=self._send_entry).pack(side="left")
-        ttk.Label(f, text=VOICE_HELP, wraplength=840, foreground="#555", justify="left").pack(fill="x", pady=(6, 0))
-        return f
+        self._placeholder(self.entry, "Digite um comando: fiz azul, mid sem flash, o que eu faço...")
+        flat_button(bar, "Enviar", self._send_entry, "accent").grid(row=0, column=1, padx=(8, 0))
+        flat_button(bar, "?", self._toggle_help, "normal").grid(row=0, column=2, padx=(6, 0))
+        self.help = label(bar, VOICE_HELP, 9, MUTED, bg=BG)
+        bar.bind("<Configure>", lambda e: self.help.config(wraplength=max(200, e.width)))
+
+    def _placeholder(self, entry, text):
+        def show(_e=None):
+            if not entry.get():
+                entry.insert(0, text)
+                entry.config(fg=MUTED)
+
+        def hide(_e=None):
+            if entry.cget("fg") == MUTED:
+                entry.delete(0, "end")
+                entry.config(fg=TEXT)
+        entry.bind("<FocusIn>", hide, add="+")
+        entry.bind("<FocusOut>", show, add="+")
+        entry._placeholder = text
+        show()
+
+    def _toggle_help(self):
+        if self.help.winfo_ismapped():
+            self.help.grid_forget()
+        else:
+            self.help.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(8, 0))
 
     def _toggle_var(self, target):
         var = tk.BooleanVar(value=self.c.target_value(target))
         self.vars[f"t:{target}"] = var
         return var
 
-    def _tab_alerts(self, nb):
-        f = ttk.Frame(nb, padding=12)
-        for title, items in TOGGLES:
-            box = ttk.LabelFrame(f, text=title, padding=8)
-            box.pack(fill="x", pady=4)
-            for target, label in items:
-                var = self._toggle_var(target)
-                ttk.Checkbutton(box, text=label, variable=var,
-                                command=lambda t=target, v=var: self.c.set_target(t, v.get())).pack(anchor="w")
-        nums = ttk.LabelFrame(f, text="Tempos dos avisos (segundos)", padding=8)
-        nums.pack(fill="x", pady=4)
-        self._spin(nums, "Laner é 'sumido' depois de", "vision.mia_seconds", 3, 30, 0)
-        self._spin(nums, "Avisar campo nascendo com antecedência de", "alerts.camp_lead", 5, 60, 1)
-        self._spin(nums, "Conselho automático no máximo a cada", "alerts.advisor_interval", 15, 180, 2)
-        ttk.Label(f, foreground="#8d6e63", wraplength=760, text=(
-            "Timers de feitiços inimigos e avisos tirados do minimapa ficam numa zona cinzenta da "
-            "política da Riot. Desligue se preferir jogar ranqueada sem eles.")).pack(fill="x", pady=6)
-        return f
+    def _switch_row(self, parent, target, title, desc):
+        row = tk.Frame(parent, bg=CARD)
+        row.pack(fill="x", pady=5)
+        var = self._toggle_var(target)
+        Switch(row, var, lambda v, t=target: self.c.set_target(t, v)).pack(side="right", padx=(8, 0))
+        text = tk.Frame(row, bg=CARD)
+        text.pack(side="left", fill="x", expand=True)
+        label(text, title, 10).pack(anchor="w")
+        if desc:
+            label(text, desc, 8, MUTED).pack(anchor="w")
+        return var
 
-    def _spin(self, parent, label, path, lo, hi, row):
-        ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", pady=2)
+    def _page_alerts(self, p):
+        p.columnconfigure((0, 1), weight=1, uniform="cols")
+        for col, (title, items) in enumerate(TOGGLES):
+            outer, body = card(p, title)
+            outer.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 6 if col == 0 else 0))
+            for target, name, desc in items:
+                self._switch_row(body, target, name, desc)
+        nums, nb = card(p, "Tempos dos avisos (segundos)")
+        nums.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        nb.columnconfigure((0, 1, 2), weight=1, uniform="n")
+        self._spin(nb, "Sumido depois de", "vision.mia_seconds", 3, 30, 0, 0)
+        self._spin(nb, "Campo nascendo: avisar antes", "alerts.camp_lead", 5, 60, 0, 1)
+        self._spin(nb, "Conselho no máximo a cada", "alerts.advisor_interval", 15, 180, 0, 2)
+        label(p, "Timers de feitiços inimigos e avisos tirados do minimapa ficam numa zona cinzenta da "
+                 "política da Riot. Desligue se preferir jogar ranqueada sem eles.", 8, MUTED, bg=BG,
+              wraplength=640).grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
+
+    def _spin(self, parent, text, path, lo, hi, row, col):
+        cell = tk.Frame(parent, bg=CARD)
+        cell.grid(row=row, column=col, sticky="w", pady=2, padx=(0, 10))
+        label(cell, text, 9, MUTED).pack(anchor="w")
         var = tk.IntVar(value=int(self.c.get(path) or lo))
         self.vars[f"n:{path}"] = var
-        sp = ttk.Spinbox(parent, from_=lo, to=hi, width=6, textvariable=var,
+        sp = ttk.Spinbox(cell, from_=lo, to=hi, width=6, textvariable=var,
                          command=lambda: self.c.set(path, int(var.get())))
-        sp.grid(row=row, column=1, padx=8)
+        sp.pack(anchor="w", pady=(2, 0))
         sp.bind("<FocusOut>", lambda _e: self._safe_set_int(path, var))
         sp.bind("<Return>", lambda _e: self._safe_set_int(path, var))
 
@@ -187,92 +463,118 @@ class App:
         except (tk.TclError, ValueError):
             var.set(int(self.c.get(path) or 0))
 
-    def _tab_voice(self, nb):
-        f = ttk.Frame(nb, padding=12)
-        speak = ttk.LabelFrame(f, text="Fala do assistente", padding=8)
-        speak.pack(fill="x", pady=4)
-        var = self._toggle_var("tts")
-        ttk.Checkbutton(speak, text="Falar os avisos em voz alta", variable=var,
-                        command=lambda: self.c.set_target("tts", var.get())).grid(row=0, column=0, columnspan=3, sticky="w")
-        ttk.Label(speak, text="Voz:").grid(row=1, column=0, sticky="w")
-        self.voice_combo = ttk.Combobox(speak, state="readonly", width=48)
-        self.voice_combo.grid(row=1, column=1, sticky="w", padx=6, pady=2)
-        self.voice_combo.bind("<<ComboboxSelected>>", self._voice_selected)
-        ttk.Label(speak, text="Volume:").grid(row=2, column=0, sticky="w")
-        self.vol = tk.DoubleVar(value=float(self.c.get("tts.volume") or 1.0))
-        ttk.Scale(speak, from_=0.1, to=1.0, variable=self.vol, length=260,
-                  command=lambda _v: self._debounce("vol", lambda: self.c.set("tts.volume", round(self.vol.get(), 2)))
-                  ).grid(row=2, column=1, sticky="w", padx=6)
-        ttk.Label(speak, text="Velocidade:").grid(row=3, column=0, sticky="w")
-        self.rate = tk.IntVar(value=int(self.c.get("tts.rate") or 200))
-        ttk.Scale(speak, from_=120, to=320, variable=self.rate, length=260,
-                  command=lambda _v: self._debounce("rate", lambda: self.c.set("tts.rate", int(self.rate.get())))
-                  ).grid(row=3, column=1, sticky="w", padx=6)
-        ttk.Button(speak, text="Testar voz", command=lambda: self.c.say("Dragão nasce em 30 segundos.")
-                   ).grid(row=1, column=2, rowspan=3, padx=8)
+    def _slider(self, parent, text, path, lo, hi, fmt, cast):
+        row = tk.Frame(parent, bg=CARD)
+        row.pack(fill="x", pady=(8, 0))
+        label(row, text, 9, MUTED).pack(side="left")
+        value = label(row, "", 9)
+        value.pack(side="right")
+        var = tk.DoubleVar(value=float(self.c.get(path) or lo))
 
-        mic = ttk.LabelFrame(f, text="Microfone (comandos de voz)", padding=8)
-        mic.pack(fill="x", pady=4)
-        mvar = self._toggle_var("mic")
-        ttk.Checkbutton(mic, text="Ouvir comandos de voz", variable=mvar,
-                        command=lambda: self.c.set_target("mic", mvar.get())).grid(row=0, column=0, columnspan=3, sticky="w")
+        def changed(_v=None):
+            value.config(text=fmt(var.get()))
+            self._debounce(path, lambda: self.c.set(path, cast(var.get())))
+        ttk.Scale(parent, from_=lo, to=hi, variable=var, command=changed).pack(fill="x", pady=(2, 0))
+        value.config(text=fmt(var.get()))
+        return var
+
+    def _page_voice(self, p):
+        p.columnconfigure((0, 1), weight=1, uniform="cols")
+        sp, sb = card(p, "Fala do assistente")
+        sp.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        self._switch_row(sb, "tts", "Falar os avisos em voz alta", "")
+        label(sb, "Voz", 9, MUTED).pack(anchor="w", pady=(6, 2))
+        self.voice_combo = ttk.Combobox(sb, state="readonly")
+        self.voice_combo.pack(fill="x")
+        self.voice_combo.bind("<<ComboboxSelected>>", self._voice_selected)
+        self.vol = self._slider(sb, "Volume", "tts.volume", 0.1, 1.0, lambda v: f"{int(round(v * 100))}%",
+                                lambda v: round(v, 2))
+        self.rate = self._slider(sb, "Velocidade", "tts.rate", 120, 320, lambda v: f"{int(v)} palavras/min",
+                                 lambda v: int(v))
+        flat_button(sb, "♪  Testar voz", self._test_voice, "accent").pack(anchor="w", pady=(14, 6))
+        self.tts_result = label(sb, "", 9, MUTED, wraplength=300)
+        self.tts_result.pack(anchor="w", fill="x")
+        sb.bind("<Configure>", lambda e: self.tts_result.config(wraplength=max(150, e.width - 4)))
+
+        mp, mb = card(p, "Microfone (comandos de voz)")
+        mp.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        self._switch_row(mb, "mic", "Ouvir comandos de voz", "reconhecimento offline em português")
+        label(mb, "Modo", 9, MUTED).pack(anchor="w", pady=(8, 2))
+        seg = tk.Frame(mb, bg=INPUT)
+        seg.pack(fill="x")
         self.mode = tk.StringVar(value=self.c.get("voice.mode") or "push_to_talk")
         self.vars["s:voice.mode"] = self.mode
-        ttk.Radiobutton(mic, text="Segurar uma tecla para falar", value="push_to_talk", variable=self.mode,
-                        command=lambda: self.c.set("voice.mode", self.mode.get())).grid(row=1, column=0, sticky="w")
-        ttk.Radiobutton(mic, text="Sempre ouvindo", value="continuous", variable=self.mode,
-                        command=lambda: self.c.set("voice.mode", self.mode.get())).grid(row=2, column=0, sticky="w")
-        ttk.Label(mic, text="Tecla:").grid(row=1, column=1, sticky="e", padx=(20, 4))
-        self.key_lbl = ttk.Label(mic, text=self.c.get("voice.push_to_talk_key"), font=("Segoe UI", 10, "bold"))
-        self.key_lbl.grid(row=1, column=2, sticky="w")
-        self.key_btn = ttk.Button(mic, text="Trocar tecla", command=self._capture_key)
-        self.key_btn.grid(row=1, column=3, padx=6)
-        self.mic_status = ttk.Label(mic, text="", foreground="#555")
-        self.mic_status.grid(row=3, column=0, columnspan=4, sticky="w", pady=(6, 0))
-        return f
+        self.seg_btns = {}
+        for value, text in (("push_to_talk", "Segurar tecla"), ("continuous", "Sempre ouvindo")):
+            b = tk.Label(seg, text=text, bg=INPUT, fg=MUTED, font=(FONT, 9), pady=6, cursor="hand2")
+            b.pack(side="left", fill="x", expand=True, padx=2, pady=2)
+            b.bind("<Button-1>", lambda _e, v=value: self._set_mode(v))
+            self.seg_btns[value] = b
+        self.mode.trace_add("write", lambda *_: self._draw_mode())
+        self._draw_mode()
+        keyrow = tk.Frame(mb, bg=CARD)
+        keyrow.pack(fill="x", pady=(12, 0))
+        label(keyrow, "Tecla para falar", 9, MUTED).pack(side="left")
+        self.key_btn = flat_button(keyrow, "Trocar", self._capture_key, "normal", small=True)
+        self.key_btn.pack(side="right")
+        self.key_lbl = tk.Label(keyrow, text=self.c.get("voice.push_to_talk_key"), bg=INPUT, fg=TEXT,
+                                font=(FONT, 9, "bold"), padx=8, pady=2)
+        self.key_lbl.pack(side="right", padx=6)
+        self.mic_status = label(mb, "", 9, MUTED)
+        self.mic_status.pack(anchor="w", pady=(12, 0))
 
-    def _tab_minimap(self, nb):
-        f = ttk.Frame(nb, padding=12)
-        left = ttk.Frame(f)
-        left.pack(side="left", fill="y")
-        ttk.Label(left, text="Use o LoL em modo Sem bordas e esteja\ndentro de uma partida (prática serve).",
-                  justify="left").pack(anchor="w", pady=(0, 8))
-        ttk.Button(left, text="Calibrar automático (5 s)", command=self._calibrate_auto).pack(fill="x", pady=2)
-        ttk.Button(left, text="Calibrar clicando nos cantos (5 s)", command=self._calibrate_click).pack(fill="x", pady=2)
-        ttk.Button(left, text="Ver o que a visão enxerga agora", command=self._snapshot).pack(fill="x", pady=2)
-        ttk.Label(left, text="Por voz: \"calibrar minimapa\"", foreground="#555").pack(anchor="w", pady=(4, 10))
-        ttk.Label(left, text="Sensibilidade da detecção:").pack(anchor="w")
-        self.thr = tk.DoubleVar(value=float(self.c.get("vision.match_threshold") or 0.62))
-        ttk.Scale(left, from_=0.85, to=0.45, variable=self.thr, length=220,
-                  command=lambda _v: self._debounce("thr", lambda: self.c.set(
-                      "vision.match_threshold", round(self.thr.get(), 3)))).pack(anchor="w")
-        ttk.Label(left, text="← menos alarmes falsos     mais detecções →", foreground="#555",
-                  font=("Segoe UI", 8)).pack(anchor="w")
-        self.cal_status = ttk.Label(left, text="", wraplength=260, justify="left")
-        self.cal_status.pack(anchor="w", pady=10)
-        self.preview = tk.Label(f, bg="#263238", text="(prévia do minimapa)", fg="white")
-        self.preview.pack(side="left", padx=12, fill="both", expand=True)
-        return f
+    def _set_mode(self, value):
+        self.mode.set(value)
+        self.c.set("voice.mode", value)
 
-    def _tab_advanced(self, nb):
-        f = ttk.Frame(nb, padding=12)
-        box = ttk.LabelFrame(f, text="Tempo que seu time leva para matar cada objetivo (s)", padding=8)
-        box.pack(fill="x", pady=4)
-        for i, (obj, label) in enumerate([("dragon", "Dragão"), ("grubs", "Vastilarvas"),
-                                          ("herald", "Arauto"), ("baron", "Barão")]):
-            self._spin(box, label, f"objective_kill_time.{obj}", 10, 120, i)
-        rec = ttk.LabelFrame(f, text="Voltar à base antes do objetivo", padding=8)
-        rec.pack(fill="x", pady=4)
-        self._spin(rec, "Sugerir com ouro a partir de", "recall.gold", 300, 4000, 0)
-        start = ttk.LabelFrame(f, text="Ao abrir", padding=8)
-        start.pack(fill="x", pady=4)
-        ttk.Label(start, text="O assistente abre ligado ou pausado conforme você deixou da última vez.").pack(anchor="w")
-        ttk.Button(f, text="Abrir pasta do assistente (config.json, logs)",
-                   command=lambda: self._open(self.root_dir)).pack(anchor="w", pady=10)
-        ttk.Label(f, foreground="#555", wraplength=760, text=(
-            "Os tempos de nascimento de campos e objetivos ficam em config.json (veja config.padrao.json). "
-            "Confira no patch atual.")).pack(anchor="w")
-        return f
+    def _draw_mode(self):
+        for value, b in self.seg_btns.items():
+            on = self.mode.get() == value
+            b.config(bg=CARD_HI if on else INPUT, fg=TEXT if on else MUTED,
+                     font=(FONT, 9, "bold" if on else "normal"))
+
+    def _page_minimap(self, p):
+        p.columnconfigure(1, weight=1)
+        p.rowconfigure(0, weight=1)
+        lc, lb = card(p, "Calibração")
+        lc.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        label(lb, "LoL em modo Sem bordas e dentro de uma\npartida (a ferramenta de prática serve).",
+              9, MUTED).pack(anchor="w", pady=(0, 10))
+        for text, cmd, kind in (("Calibrar automático (5 s)", self._calibrate_auto, "accent"),
+                                ("Calibrar clicando nos cantos", self._calibrate_click, "normal"),
+                                ("Ver o que a visão enxerga", self._snapshot, "normal")):
+            flat_button(lb, text, cmd, kind).pack(fill="x", pady=3)
+        label(lb, "Por voz: \"calibrar minimapa\"", 8, MUTED).pack(anchor="w", pady=(4, 12))
+        self.thr = self._slider(lb, "Sensibilidade", "vision.match_threshold", 0.85, 0.45,
+                                lambda v: f"{int(round((0.85 - v) / 0.4 * 100))}%", lambda v: round(v, 3))
+        label(lb, "menos alarmes falsos  ←→  mais detecções", 8, MUTED).pack(anchor="w")
+        self.cal_status = label(lb, "", 9, TEXT, wraplength=240)
+        self.cal_status.pack(anchor="w", pady=(12, 0))
+
+        pc, pb = card(p, "Prévia do minimapa")
+        pc.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        self.preview = tk.Label(pb, bg=INPUT, fg=MUTED, text="Calibre ou clique em\n\"Ver o que a visão enxerga\"",
+                                font=(FONT, 9))
+        self.preview.pack(fill="both", expand=True)
+
+    def _page_advanced(self, p):
+        p.columnconfigure((0, 1), weight=1, uniform="cols")
+        oc, ob = card(p, "Tempo para matar cada objetivo (s)")
+        oc.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        ob.columnconfigure((0, 1), weight=1)
+        for i, (obj, name) in enumerate([("dragon", "Dragão"), ("grubs", "Vastilarvas"),
+                                         ("herald", "Arauto"), ("baron", "Barão")]):
+            self._spin(ob, name, f"objective_kill_time.{obj}", 10, 120, i // 2, i % 2)
+        rc, rb = card(p, "Voltar à base antes do objetivo")
+        rc.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        self._spin(rb, "Sugerir com ouro a partir de", "recall.gold", 300, 4000, 0, 0)
+        fc, fb = card(p, "Arquivos")
+        fc.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        label(fb, "O assistente abre ligado ou pausado como você deixou. Os tempos de nascimento de campos e "
+                  "objetivos ficam em config.json (veja config.padrao.json); confira no patch atual.",
+              9, MUTED, wraplength=620).pack(anchor="w")
+        flat_button(fb, "Abrir pasta do assistente", lambda: self._open(self.root_dir), "normal"
+                    ).pack(anchor="w", pady=(10, 0))
 
     # ------------------------------------------------------------------
     # Ações
@@ -282,16 +584,24 @@ class App:
         self._refresh_power()
 
     def _send_entry(self, _event=None):
+        if self.entry.cget("fg") == MUTED:
+            return
         text = self.entry.get().strip()
         if text:
             self.c.assistant.submit(text)
             self.entry.delete(0, "end")
 
+    def _test_voice(self):
+        msg = self.c.test_voice()
+        self.tts_result.config(text=msg)
+        if self.current != "voz":
+            print(f"[voz] {msg}")
+
     def _voice_selected(self, _event=None):
         idx = self.voice_combo.current()
         if 0 <= idx < len(self.c.speaker.voices):
             self.c.set("tts.voice_id", self.c.speaker.voices[idx][0])
-            self.c.say("Esta é a nova voz.")
+            self.c.speaker.test("Esta é a nova voz.")
 
     def _capture_key(self):
         self.key_btn.config(text="Aperte a tecla...")
@@ -302,7 +612,7 @@ class App:
             self.root.unbind("<KeyPress>")
             self.c.set("voice.push_to_talk_key", key)
             self.key_lbl.config(text=key)
-            self.key_btn.config(text="Trocar tecla")
+            self.key_btn.config(text="Trocar")
             self.c.say(f"Tecla de falar: {key}.")
             return "break"
 
@@ -360,9 +670,9 @@ class App:
 
     def _calibration_done(self, result):
         if result is None:
-            self.cal_status.config(text="Não consegui calibrar. Tente 'clicando nos cantos'.")
+            self.cal_status.config(text="Não consegui calibrar. Tente \"clicando nos cantos\".")
             return
-        self.cal_status.config(text=f"Minimapa: {result['rect']}\n{result['message']}")
+        self.cal_status.config(text=f"Minimapa em {result['rect']}.\n{result['message']}")
         self._show_image_file(result["image"])
 
     def _snapshot(self):
@@ -400,16 +710,15 @@ class App:
             from PIL import Image, ImageTk
         except ImportError:
             return
-        size = 360
+        self.preview.update_idletasks()
+        size = max(160, min(self.preview.winfo_width(), self.preview.winfo_height()) - 8)
         rgb = cv2.cvtColor(cv2.resize(img_bgr, (size, size), interpolation=cv2.INTER_NEAREST), cv2.COLOR_BGR2RGB)
         self._preview_img = ImageTk.PhotoImage(Image.fromarray(rgb), master=self.root)
-        self.preview.config(image=self._preview_img, text="", width=size, height=size)
+        self.preview.config(image=self._preview_img, text="")
 
     def _open(self, path):
         if hasattr(os, "startfile"):
             os.startfile(path)
-
-    _debounce_ids: dict = {}
 
     def _debounce(self, key, fn, ms=400):
         old = self._debounce_ids.get(key)
@@ -422,12 +731,21 @@ class App:
     # ------------------------------------------------------------------
     def _refresh_power(self):
         if self.c.enabled:
-            self.power.config(text="● LIGADO", bg=GREEN, activebackground=GREEN)
+            self.power.config(text="●  LIGADO", bg=ACCENT, fg="#0b1a12", activebackground=ACCENT_DK)
+            self.power_hint.config(text="clique para pausar")
         else:
-            self.power.config(text="■ PAUSADO", bg=GRAY, activebackground=GRAY)
+            self.power.config(text="❚❚  PAUSADO", bg=OFF, fg=TEXT, activebackground="#4a5163")
+            self.power_hint.config(text="clique para ligar")
+
+    def _chip(self, key, text, color):
+        dot, txt = self.chips[key]
+        dot.config(fg=color)
+        txt.config(text=text)
 
     def _append_log(self, line):
-        tag = "say" if "🔊" in line else "heard" if "🎤" in line else "sys"
+        low = line.lower()
+        tag = "say" if "🔊" in line else "heard" if "🎤" in line else \
+            "err" if ("erro" in low or "indispon" in low) else "sys"
         self.log.config(state="normal")
         self.log.insert("end", line + "\n", tag)
         lines = int(self.log.index("end-1c").split(".")[0])
@@ -452,17 +770,29 @@ class App:
         self._refresh_power()
         if st["in_game"]:
             side = "azul" if st["team"] == "ORDER" else "vermelho"
-            self.lbl_game.config(text=f"Em partida {clock(st['game_time'])} · você: {st['champion']} (lado {side})")
-            self.lbl_jg.config(text=st["jungler_info"] or f"Jungler inimigo: {st['enemy_jungler']}")
+            self.lbl_clock.config(text=clock(st["game_time"]))
+            self.lbl_game.config(text=f"{st['champion']} · lado {side}")
+            self.lbl_jg_name.config(text=st["enemy_jungler"] or "—")
+            self.lbl_jg.config(text=st["jungler_info"] or "Ainda não foi visto.")
+            self._chip("jogo", f"Em partida {clock(st['game_time'])}", ACCENT)
         else:
-            self.lbl_game.config(text="Aguardando partida…")
-            self.lbl_jg.config(text="Abra o LoL e entre numa partida; o assistente detecta sozinho.")
-        talk = " · 🎙 OUVINDO" if st["listening"] else ""
-        self.lbl_sys.config(text=f"Voz: {st['tts']} · Microfone: {st['mic']}{talk} · Visão: {st['vision']}")
-        self.mic_status.config(text=f"Estado: {st['mic']}{talk}")
+            self.lbl_clock.config(text="--:--")
+            self.lbl_game.config(text="Abra o LoL e entre numa partida; o assistente detecta sozinho.")
+            self.lbl_jg_name.config(text="—")
+            self.lbl_jg.config(text="Sem informação ainda.")
+            self._chip("jogo", "Aguardando partida", OFF)
+        self._chip("voz", "Voz" if st["tts"].startswith("ok") else f"Voz: {short(st['tts'])}",
+                   state_color(st["tts"]))
+        listening = " · ouvindo" if st["listening"] else ""
+        self._chip("mic", f"Mic: {short(st['mic'])}{listening}", BLUE if listening else state_color(st["mic"]))
+        self._chip("visao", f"Visão: {short(st['vision'])}", state_color(st["vision"]))
+        self.mic_status.config(text=f"Estado: {st['mic']}{listening}")
+        result = getattr(self.c.speaker, "test_result", "")
+        if result and self.tts_result.cget("text") != result:
+            self.tts_result.config(text=result, fg=BAD if result.startswith(("Sem voz", "Não")) else MUTED)
         if not self.cal_status.cget("text") and st["minimap_rect"]:
-            self.cal_status.config(text=f"Minimapa calibrado: {st['minimap_rect']}\n"
-                                        f"Ícone: {st['icon_ratio']:.3f} da largura")
+            self.cal_status.config(text=f"Minimapa calibrado em {st['minimap_rect']}.\n"
+                                        f"Ícone: {st['icon_ratio']:.3f} da largura.")
 
         # Mudanças feitas por voz aparecem aqui também.
         for name, var in self.vars.items():
@@ -476,12 +806,15 @@ class App:
             if var.get() != value:
                 var.set(value)
         if self.c.speaker.voices and not self.voice_combo["values"]:
+            self.voice_combo["values"] = [n for _, n in self.c.speaker.voices]
+        ids = [v for v, _ in self.c.speaker.voices]
+        current = self.c.get("tts.voice_id")
+        if not current and getattr(self.c.speaker, "voice_name", ""):
             names = [n for _, n in self.c.speaker.voices]
-            self.voice_combo["values"] = names
-            current = self.c.get("tts.voice_id")
-            ids = [v for v, _ in self.c.speaker.voices]
-            if current in ids:
-                self.voice_combo.current(ids.index(current))
+            if self.c.speaker.voice_name in names and self.voice_combo.current() < 0:
+                self.voice_combo.current(names.index(self.c.speaker.voice_name))
+        elif current in ids and self.voice_combo.current() != ids.index(current):
+            self.voice_combo.current(ids.index(current))
         self.key_lbl.config(text=self.c.get("voice.push_to_talk_key"))
         self.root.after(400, self.refresh)
 

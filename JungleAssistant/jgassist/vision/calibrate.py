@@ -178,13 +178,22 @@ def detect_scale(minimap, cfg, cache_dir=CACHE):
     return ratio, found, f"ícones com {ratio:.3f} da largura do minimapa, {len(found)} campeões encontrados"
 
 
-def calibrate_with_rect(img, offset, rect, cfg, config_path=CONFIG, cache_dir=CACHE):
-    """Salva o minimapa escolhido, ajusta o tamanho dos ícones e gera a imagem de conferência."""
+def calibrate_with_rect(img, offset, rect, cfg, config_path=CONFIG, cache_dir=CACHE, require_found=False):
+    """Salva o minimapa escolhido, ajusta o tamanho dos ícones e gera a imagem de conferência.
+
+    require_found: na calibração automática, se a partida e os ícones estão disponíveis mas
+    nenhum campeão aparece no recorte, o recorte está errado (ou não dá para conferir, fora
+    da partida): não salva e devolve None.
+    """
     x, y, w, h = rect
     side = int(min(w, h))
     minimap = img[y:y + side, x:x + side]
     screen_rect = [int(x + offset[0]), int(y + offset[1]), side, side]
     ratio, found, message = detect_scale(minimap, cfg, cache_dir)
+    if require_found and not found:
+        why = "nenhum campeão nele" if ratio is not None else message
+        print(f"[visão] Calibração automática recusada para {screen_rect}: {why}.")
+        return None
 
     updates = {"vision": {"minimap_rect": screen_rect}}
     if ratio:
@@ -214,7 +223,7 @@ def auto_calibrate(cfg, config_path=CONFIG, cache_dir=CACHE, img=None, offset=(0
     if found_rect is None:
         return None
     x, y, s = found_rect
-    return calibrate_with_rect(img, offset, (x, y, s, s), cfg, config_path, cache_dir)
+    return calibrate_with_rect(img, offset, (x, y, s, s), cfg, config_path, cache_dir, require_found=True)
 
 
 def main():

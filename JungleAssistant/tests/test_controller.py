@@ -97,54 +97,92 @@ class AutoMinimapTests(unittest.TestCase):
             self.assertLessEqual(abs(fs - s), 8)
 
 
-class SpeakerGroupTests(unittest.TestCase):
-    def test_newer_jungler_position_replaces_queued_one(self):
-        import sys
+class FakeBackend:
+    spoken: list = []
+    fail = False
+
+    def __init__(self):
+        pass
+
+    def voices(self):
+        return [("id-maria", "Microsoft Maria - Portuguese (Brazil)"), ("id-david", "Microsoft David")]
+
+    def apply(self, rate, volume, voice_id):
+        self.current = voice_id
+
+    def current_name(self):
+        return dict(self.voices()).get(self.current, "padrão")
+
+    def speak(self, text):
         import time
-        import types
+        if type(self).fail:
+            raise RuntimeError("sem saída de som")
+        time.sleep(0.3)
+        type(self).spoken.append(text)
 
-        spoken = []
 
-        class Engine:
-            def __init__(self):
-                self.pending = []
+class BrokenBackend(FakeBackend):
+    fail = True
 
-            def getProperty(self, name):
-                return []
 
-            def setProperty(self, *a):
-                pass
+def wait_until(cond, timeout=3.0):
+    import time
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(0.02)
+    return False
 
-            def say(self, text):
-                self.pending.append(text)
 
-            def runAndWait(self):
-                time.sleep(0.3)
-                spoken.extend(self.pending)
-                self.pending.clear()
+class SpeakerTests(unittest.TestCase):
+    def setUp(self):
+        FakeBackend.spoken = []
 
-        fake = types.ModuleType("pyttsx3")
-        fake.init = Engine
-        old = sys.modules.get("pyttsx3")
-        sys.modules["pyttsx3"] = fake
-        try:
-            from jgassist.voice import Speaker
-            sp = Speaker({"enabled": True})
-            for _ in range(50):
-                if sp.status == "ok":
-                    break
-                time.sleep(0.02)
-            sp.say("Lee Sin no azul dele.", priority=1, group="jg_pos")
-            time.sleep(0.1)                      # já está falando o primeiro
-            sp.say("Lee Sin no rio de cima.", priority=1, group="jg_pos")
-            sp.say("Lee Sin no mid.", priority=1, group="jg_pos")
-            time.sleep(1.0)
-        finally:
-            if old is None:
-                sys.modules.pop("pyttsx3", None)
-            else:
-                sys.modules["pyttsx3"] = old
-        self.assertEqual(spoken, ["Lee Sin no azul dele.", "Lee Sin no mid."])
+    def make(self, backends, **cfg):
+        from jgassist.voice import Speaker
+        conf = {"enabled": True, "voice_hints": ["maria"]}
+        conf.update(cfg)
+        sp = Speaker(conf, backends=backends)
+        self.assertTrue(wait_until(lambda: sp.status != "iniciando"))
+        return sp
+
+    def test_picks_portuguese_voice(self):
+        sp = self.make([("fake", FakeBackend)])
+        self.assertIn("Maria", sp.status)
+
+    def test_newer_jungler_position_replaces_queued_one(self):
+        import time
+        sp = self.make([("fake", FakeBackend)])
+        sp.say("Lee Sin no azul dele.", priority=1, group="jg_pos")
+        time.sleep(0.1)                      # já está falando o primeiro
+        sp.say("Lee Sin no rio de cima.", priority=1, group="jg_pos")
+        sp.say("Lee Sin no mid.", priority=1, group="jg_pos")
+        self.assertTrue(wait_until(lambda: len(FakeBackend.spoken) >= 2))
+        time.sleep(0.4)
+        self.assertEqual(FakeBackend.spoken, ["Lee Sin no azul dele.", "Lee Sin no mid."])
+
+    def test_falls_back_to_next_engine(self):
+        sp = self.make([("quebrado", BrokenBackend), ("fake", FakeBackend)])
+        sp.say("Dragão em 30 segundos.", priority=1)
+        self.assertTrue(wait_until(lambda: FakeBackend.spoken == ["Dragão em 30 segundos."]))
+        self.assertEqual(sp.backend_name, "fake")
+
+    def test_voice_test_speaks_even_when_disabled_and_reports(self):
+        sp = self.make([("fake", FakeBackend)], enabled=False)
+        sp.muted = True
+        msg = sp.test()
+        self.assertIn("desligada", msg)
+        self.assertIn("silêncio", msg)
+        self.assertTrue(wait_until(lambda: sp.test_result.startswith("Falou")))
+        self.assertEqual(len(FakeBackend.spoken), 1)
+
+    def test_no_engine_reports_reason(self):
+        def broken():
+            raise ImportError("No module named 'comtypes'")
+        sp = self.make([("SAPI", broken)])
+        self.assertTrue(sp.status.startswith("indisponível"))
+        self.assertIn("comtypes", sp.test())
 
 
 if __name__ == "__main__":

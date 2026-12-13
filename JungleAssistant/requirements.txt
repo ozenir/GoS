@@ -1,5 +1,6 @@
 # Voz (sem elas o assistente funciona com comandos digitados)
-pyttsx3>=2.90               # fala (Windows: vozes SAPI, use a voz pt-BR "Maria")
+comtypes>=1.2; sys_platform == "win32"   # fala direto pela voz do Windows (SAPI)
+pyttsx3>=2.90               # fala (reserva)
 vosk>=0.3.45                # reconhecimento de voz offline
 sounddevice>=0.4.6          # microfone
 keyboard>=0.13.5            # tecla de push-to-talk
