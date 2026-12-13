@@ -163,11 +163,26 @@ do jogo não informa o ouro total, então ele estima: valor dos seus itens + our
 um pouco maior. Por voz: *"ouro"* ou *"primeiro item"*. As faixas ficam em `economy` no
 `config.json`.
 
-**Painel por cima do jogo.** Uma janela pequena e semitransparente com as dicas de
-build, os maiores elos inimigos, o ouro por minuto e onde o jungler foi visto. O clique
-passa direto para o jogo. Posição (esquerda, topo ou direita) e opacidade em *Extras*.
-**Precisa do LoL em modo "Sem bordas" ou "Janela"**: em tela cheia, o Windows esconde
-qualquer janela por cima do jogo. Use *Mostrar prévia* para posicionar.
+**Painel por cima do jogo.** Um painel escuro e semitransparente, desenhado com as
+imagens do próprio jogo (Data Dragon da Riot, baixadas uma vez e guardadas em
+`cache/img`):
+
+- **Build sugerida**: selo colorido com o motivo (anticura, tanques, dano mágico...),
+  os rostos dos campeões inimigos que pedem aquilo, os **ícones dos itens** com o preço
+  em ouro e o nome do item principal.
+- **Elo dos inimigos**: rosto de cada campeão, função, **emblema do elo** na cor do elo,
+  % de vitórias (verde alta, vermelha baixa) e número de jogos; o maior elo fica
+  destacado. No topo, a média deles e a nossa.
+- **Economia**: ouro por minuto em destaque, selo da nota e barra com as faixas
+  (na média, bom, excelente); **ícone do primeiro item** com o tempo e a nota; diferença
+  de ouro em itens para o seu oponente de rota.
+- **Jungler inimigo**: rosto dele e onde foi visto.
+
+O clique passa direto para o jogo. Em *Extras* você escolhe o lado (esquerda ou
+direita), o tamanho (ele já se ajusta à resolução), a opacidade e quantas dicas de build
+mostrar. **Precisa do LoL em modo "Sem bordas" ou "Janela"**: em tela cheia, o Windows
+esconde qualquer janela por cima do jogo. Use *Mostrar prévia* para ver como fica fora
+da partida.
 
 ## Comandos de voz
 

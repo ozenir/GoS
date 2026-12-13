@@ -11,6 +11,7 @@ import time
 from .app import Assistant
 from .commands import vocabulary
 from .config import get_path, save_user_config, set_path
+from .assets import Assets
 from .ddragon import StaticData
 from .live_client import LiveClient
 from .voice import Speaker, VoiceListener
@@ -83,6 +84,7 @@ class Controller:
         self.assistant.on_setting = self.handle_voice_setting
         self.gamedata = StaticData(self.cache_dir)
         self.assistant.gamedata = self.gamedata
+        self.assets = Assets(self.cache_dir, self.gamedata)
         self.listener = VoiceListener(cfg["voice"], self.assistant.submit, vocabulary())
         self.vision = None
         if use_vision:

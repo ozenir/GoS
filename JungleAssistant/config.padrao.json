@@ -163,8 +163,9 @@
   "overlay": {
     "enabled": true,
     "position": "direita",
-    "opacity": 0.82,
-    "font_size": 10,
+    "opacity": 0.92,
+    "scale": 1.1,
+    "max_builds": 2,
     "show_builds": true,
     "show_rank": true,
     "show_economy": true,

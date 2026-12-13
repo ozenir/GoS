@@ -87,6 +87,15 @@ class Tip:
     reason: list = field(default_factory=list)     # nomes dos campeões inimigos
     items: list = field(default_factory=list)      # nomes dos itens
     score: float = 0.0
+    item_ids: list = field(default_factory=list)
+    reason_ids: list = field(default_factory=list)  # ids do Data Dragon (ícones)
+    costs: list = field(default_factory=list)
+
+    def as_dict(self) -> dict:
+        """Para o painel desenhado (ícones dos itens e campeões)."""
+        return {"situation": self.situation, "title": self.title,
+                "reason": [{"id": i, "name": n} for i, n in zip(self.reason_ids, self.reason)],
+                "items": [{"id": i, "name": n, "cost": c} for i, n, c in zip(self.item_ids, self.items, self.costs)]}
 
     @property
     def title(self) -> str:
@@ -128,9 +137,11 @@ def analyze(enemies, me, data, style: str = "auto", limit: int = 4) -> list[Tip]
     style = my_style(me, data, style)
     ap, ad, tanks, assassins = [], [], [], []
     healers, shields, supp, stealth, autos = [], [], [], [], []
+    idmap = {}
     for p in enemies:
         c = data.champion(p.champion_id, p.champion) if data else None
         cid = c["id"] if c else p.champion_id
+        idmap[p.champion] = cid
         tags = c["tags"] if c else []
         info = c["info"] if c else None
         (ap if damage_type(cid, info, tags) == "ap" else ad).append(p.champion)
@@ -154,10 +165,11 @@ def analyze(enemies, me, data, style: str = "auto", limit: int = 4) -> list[Tip]
     def add(situation, who, score):
         if score <= 0:
             return
-        items = [data.item_name(i, ITEMS[i]) if data else ITEMS[i]
-                 for i in BY_SITUATION[situation][style] if (data is None or data.item_available(i))]
-        if items:
-            found.append(Tip(situation, who, items[:3], score))
+        ids = [i for i in BY_SITUATION[situation][style] if (data is None or data.item_available(i))][:3]
+        if ids:
+            names = [data.item_name(i, ITEMS[i]) if data else ITEMS[i] for i in ids]
+            costs = [data.item_cost(i) if data else 0 for i in ids]
+            found.append(Tip(situation, who, names, score, ids, [idmap.get(n, n) for n in who], costs))
 
     add("antiheal", healers, len(healers) * 1.2 - 0.5)
     add("magic_heavy", ap, len(ap) - 2.5)

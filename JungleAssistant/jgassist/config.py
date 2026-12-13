@@ -180,9 +180,10 @@ DEFAULTS = {
     # Painel por cima do jogo (precisa do jogo em modo "Sem bordas"/janela).
     "overlay": {
         "enabled": True,
-        "position": "direita",          # "direita", "esquerda" ou "topo"
-        "opacity": 0.82,
-        "font_size": 10,
+        "position": "direita",          # "direita" ou "esquerda"
+        "opacity": 0.92,
+        "scale": 1.1,                   # tamanho (já se ajusta à resolução da tela)
+        "max_builds": 2,                # quantas dicas de build mostrar
         "show_builds": True,
         "show_rank": True,
         "show_economy": True,

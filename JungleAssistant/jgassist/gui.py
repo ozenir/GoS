@@ -233,7 +233,7 @@ class App:
         self._segment_draws: list = []
         self._style()
         self._build()
-        self.overlay = Overlay(self.root, self.c.cfg.setdefault("overlay", {}))
+        self.overlay = Overlay(self.root, self.c.cfg.setdefault("overlay", {}), getattr(self.c, "assets", None))
         self._overlay_at = 0.0
         self.c.on_overlay_change = lambda: self.ui_q.put(self._overlay_changed)
         self.show("painel")
@@ -588,10 +588,16 @@ class App:
 
         oc, ob = card(p, "Painel por cima do jogo")
         oc.grid(row=1, column=1, sticky="nsew", padx=(6, 0), pady=(6, 0))
-        self._switch_row(ob, "overlay", "Painel no jogo", "LoL em modo Sem bordas; o clique passa direto")
-        self._segmented(ob, "overlay.position", [("esquerda", "Esquerda"), ("topo", "Topo"),
-                                                 ("direita", "Direita")]).pack(fill="x", pady=(2, 0))
-        self._slider(ob, "Opacidade", "overlay.opacity", 0.4, 1.0, lambda v: f"{int(round(v * 100))}%",
+        self._switch_row(ob, "overlay", "Painel no jogo", "LoL em modo Sem bordas; não pega o clique")
+        row = tk.Frame(ob, bg=CARD)
+        row.pack(fill="x", pady=(2, 0))
+        self._segmented(row, "overlay.position", [("esquerda", "Esquerda"), ("direita", "Direita")]).pack(
+            side="left", fill="x", expand=True)
+        self._segmented(row, "overlay.max_builds", [(1, "1 dica"), (2, "2"), (3, "3")]).pack(
+            side="left", padx=(6, 0))
+        self._slider(ob, "Tamanho", "overlay.scale", 0.7, 1.5, lambda v: f"{int(round(v * 100))}%",
+                     lambda v: round(v, 2))
+        self._slider(ob, "Opacidade", "overlay.opacity", 0.5, 1.0, lambda v: f"{int(round(v * 100))}%",
                      lambda v: round(v, 2))
         flat_button(ob, "Mostrar prévia (8 s)", self._overlay_preview, "chip", small=True).pack(
             anchor="w", pady=(8, 0))
@@ -611,7 +617,7 @@ class App:
         self._overlay_at = 0
 
     def _overlay_changed(self):
-        self.overlay._content = None
+        self.overlay._sig = None
         self._overlay_at = 0
 
     def _page_voice(self, p):

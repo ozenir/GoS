@@ -1,5 +1,14 @@
 # Novidades
 
+## 0.6.0
+- **Painel por cima do jogo redesenhado**, com as imagens reais do jogo (Data Dragon da Riot):
+  - build sugerida com os ícones dos itens, preço em ouro e os rostos dos campeões que pedem aquela compra;
+  - elo dos cinco inimigos com o rosto do campeão, emblema do elo na cor do elo, % de vitórias e jogos, maior elo destacado e médias dos times;
+  - ouro por minuto em destaque com selo da nota e barra das faixas; ícone do primeiro item com tempo e nota;
+  - jungler inimigo com o rosto e onde foi visto.
+- Desenho liso em qualquer escala (cantos arredondados, textos e emblemas), tamanho automático pela resolução e ajuste de tamanho, opacidade, lado e número de dicas na página Extras.
+- As imagens são baixadas uma vez e ficam em `cache/img`; enquanto não chegam, aparece um marcador com as iniciais.
+
 ## 0.5.0
 - **Corrigido: falso aviso de aliado com pouca vida.** A barra de mana (azul e fina, inclusive a sua) era lida como vida baixa. Agora ele descarta barras finas, manchas irregulares e coisas azuis com fundo escuro, e só avisa se a mesma barra aparecer baixa em duas leituras seguidas. O aviso fica **desligado por padrão** (experimental).
 - **Jungler no minimapa dentro do modo competitivo**: exceção opcional, ligada por padrão, que mantém a leitura do minimapa só para dizer onde o jungler inimigo aparece (lanes, campos seus e dele, rio). Laners sumidos, perigo e vida de aliado continuam desligados. Fica no cartão do topo da página Avisos e está marcada como zona cinzenta.

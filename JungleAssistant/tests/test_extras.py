@@ -257,6 +257,81 @@ class RankTests(unittest.TestCase):
         self.assertIn("Esmeralda 3", svc.summary("ORDER", "CHAOS"))
 
 
+class OverlayDrawingTests(unittest.TestCase):
+    def test_structured_data_for_icons(self):
+        me = player("Shaco", team="ORDER")
+        enemies = [player("Soraka", pos="UTILITY"), player("Aatrox", pos="TOP"), player("Zed", pos="MIDDLE")]
+        tip = analyze(enemies, me, fake_data())[0].as_dict()
+        self.assertEqual(tip["items"][0], {"id": 3033, "name": "Lembrete Mortal", "cost": 3000})
+        self.assertEqual(tip["reason"][0], {"id": "Soraka", "name": "Soraka"})
+
+        eco = Economy(load_config(None), fake_data())
+        st = state_with(player("Shaco", team="ORDER", items=[1036]), [player("LeeSin")], gold=600)
+        eco.update(st, 300)
+        st.me.items = [3071, 3047]
+        eco.update(st, 600)
+        info = eco.overlay_info(st, 600)
+        self.assertEqual((info["gpm"], info["grade_text"]), (430, "excelente"))
+        self.assertEqual(info["first_item"]["id"], 3071)
+        self.assertEqual(info["first_item"]["time"], "10:00")
+        self.assertIn("+4200 em itens vs LeeSin", info["compare"])
+
+    def test_rank_rows_sorted_with_unranked_last(self):
+        from jgassist.rank import PlayerRank
+        svc = RankService(load_config(None))
+        svc.players = [PlayerRank("Lux", "UTILITY", "CHAOS", None, "Lux"),
+                       PlayerRank("Zed", "MIDDLE", "CHAOS", Rank("DIAMOND", "II", 45, 7, 3), "Zed"),
+                       PlayerRank("Shaco", "JUNGLE", "ORDER", Rank("GOLD", "I", 0, 1, 1), "Shaco")]
+        rows, avg = svc.overlay_rows("CHAOS", "ORDER")
+        self.assertEqual([r["champion"] for r in rows], ["Zed", "Lux"])
+        self.assertEqual((rows[0]["tier"], rows[0]["text"], rows[0]["role"]), ("DIAMOND", "Diamante 2", "mid"))
+        self.assertIsNone(rows[1]["tier"])
+        self.assertEqual(avg, "média Diamante 2 · nós Ouro 1")
+
+    def test_render_with_and_without_icons(self):
+        from PIL import Image
+        from jgassist.assets import Assets
+        from jgassist.overlay_render import KEY, PREVIEW, has_content, rank_badge, render, trim
+        img = render(PREVIEW, None, 1.0)                      # sem ícones: marcadores
+        self.assertEqual(img.size[0], 300)
+        self.assertGreater(img.size[1], 300)
+        self.assertEqual(img.getpixel((0, 0))[:3], KEY)       # canto transparente
+        self.assertNotEqual(img.getpixel((150, img.size[1] // 2))[:3], KEY)
+        self.assertEqual(render(PREVIEW, None, 1.5).size[0], 450)
+        cfg = {"max_builds": 1, "show_rank": False}
+        self.assertEqual(len(trim(PREVIEW, cfg)["builds"]), 1)
+        self.assertTrue(has_content({"rank": PREVIEW["rank"]}, {}))
+        self.assertFalse(has_content({"rank": PREVIEW["rank"]}, {"show_rank": False}))
+        self.assertEqual(rank_badge("DIAMOND", 40).size, (40, 40))
+
+        # Ícones baixados do Data Dragon e guardados no disco.
+        tmp = tempfile.mkdtemp()
+        icon = Image.new("RGBA", (64, 64), (200, 30, 30, 255))
+        import io
+        buf = io.BytesIO()
+        icon.save(buf, "PNG")
+        urls = []
+
+        def fetch(url):
+            urls.append(url)
+            return buf.getvalue()
+        data = fake_data()
+        data.version = "99.1.1"
+        a = Assets(tmp, data, fetch=fetch)
+        self.assertIsNone(a.item(3071))                       # primeiro pedido: vai baixar
+        for _ in range(100):
+            if a.version:
+                break
+            import time
+            time.sleep(0.02)
+        self.assertEqual(a.version, 1)
+        self.assertEqual(urls, ["https://ddragon.leagueoflegends.com/cdn/99.1.1/img/item/3071.png"])
+        self.assertIsNotNone(a.item(3071))
+        self.assertTrue(os.path.exists(os.path.join(tmp, "img", "item", "3071.png")))
+        img = render(PREVIEW, a, 1.0)
+        self.assertGreater(img.size[1], 300)
+
+
 class MapReminderTests(unittest.TestCase):
     def test_interval_dead_and_objectives(self):
         beeps, said = [], []
@@ -297,7 +372,11 @@ class AssistantExtrasTests(unittest.TestCase):
         a.handle_text("elo")
         self.assertTrue(any("elo" in s.lower() or "Elo" in s for s in sp.said[-1:]), sp.said[-1:])
         data = a.overlay_data()
-        self.assertEqual(set(data), {"builds", "rank", "economy", "jungler"})
+        self.assertEqual(set(data), {"clock", "builds", "rank", "rank_avg", "economy", "jungler"})
+        self.assertEqual(data["jungler"]["champion_id"], "LeeSin")
+        self.assertFalse(data["jungler"]["text"].startswith("LeeSin"))
+        for tip in data["builds"]:
+            self.assertTrue(all(isinstance(it["id"], int) for it in tip["items"]))
 
 
 if __name__ == "__main__":

@@ -239,16 +239,22 @@ class Assistant:
         self.ranks.lookup_async(self.state)
 
     def overlay_data(self) -> dict:
-        """O que o painel por cima do jogo mostra."""
+        """O que o painel por cima do jogo mostra (com ids para os ícones)."""
         if not self.in_game:
             return {}
         now = self.now()
-        out = {"builds": [t.line() for t in self.build_tips[:3]],
-               "rank": self.ranks.overlay_lines(self.state.enemy_team)[:2],
-               "economy": self.economy.overlay_line(self.state, now) if self.economy else "",
-               "jungler": ""}
-        if self.advisor is not None:
-            out["jungler"] = self.advisor.jungler_info(now).replace(" Informação antiga, cuidado.", " (antigo)")
+        rows, avg = self.ranks.overlay_rows(self.state.enemy_team, self.state.my_team)
+        out = {"clock": clock(now),
+               "builds": [t.as_dict() for t in self.build_tips],
+               "rank": rows, "rank_avg": avg,
+               "economy": self.economy.overlay_info(self.state, now) if self.economy else {},
+               "jungler": {}}
+        jg = self.state.enemy_jungler()
+        if self.advisor is not None and jg is not None:
+            text = self.advisor.jungler_info(now).replace(" Informação antiga, cuidado.", " (informação antiga)")
+            if text.startswith(jg.champion + " "):
+                text = text[len(jg.champion) + 1:]
+            out["jungler"] = {"champion": jg.champion, "champion_id": jg.champion_id, "text": cap(text)}
         return out
 
     def _check_vision_at_start(self):

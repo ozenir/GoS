@@ -102,6 +102,7 @@ class PlayerRank:
     position: str
     team: str
     rank: Rank | None
+    champion_id: str = ""
 
 
 # ----------------------------------------------------------------------
@@ -292,7 +293,7 @@ class RankService:
                     errors.append(str(exc))
         finally:
             self.busy = False
-        self.players = [PlayerRank(p.champion, p.position, p.team, ranks.get(p.name))
+        self.players = [PlayerRank(p.champion, p.position, p.team, ranks.get(p.name), p.champion_id)
                         for p in state.players if p.name in ranks]
         if self.players:
             self.status = f"ok ({self.source})"
@@ -356,3 +357,24 @@ class RankService:
             extra = f" · {int(round(wr * 100))}% em {p.rank.games}" if wr is not None else ""
             lines.append(f"{p.champion} ({ROLE_PT.get(p.position, '')}): {p.rank.text()}{extra}")
         return lines
+
+    def overlay_rows(self, enemy_team: str, my_team: str) -> tuple[list[dict], str]:
+        """Linhas do painel desenhado (maior elo primeiro) e o texto das médias."""
+        players = self.team(enemy_team)
+        if not players:
+            return [], ""
+        players = sorted(players, key=lambda p: -(p.rank.score if p.rank else -1))
+        rows = []
+        for p in players:
+            r = p.rank
+            rows.append({"champion": p.champion, "champion_id": p.champion_id,
+                         "role": ROLE_PT.get(p.position, ""), "tier": r.tier if r else None,
+                         "text": r.text() if r else "", "wr": r.winrate if r else None,
+                         "games": r.games if r else 0})
+        enemy_avg, my_avg = self.average(players), self.average(self.team(my_team))
+        avg = ""
+        if enemy_avg is not None:
+            avg = f"média {rank_from_score(enemy_avg)}"
+            if my_avg is not None:
+                avg += f" · nós {rank_from_score(my_avg)}"
+        return rows, avg

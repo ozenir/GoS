@@ -1,24 +1,19 @@
-"""Painel pequeno por cima do jogo: dicas de build, elo, ouro por minuto e jungler.
+"""Painel por cima do jogo: build com os ícones dos itens, elo dos inimigos com emblemas,
+ouro por minuto com barra e nota, primeiro item e jungler inimigo.
 
-É uma janela comum do Windows, sempre por cima, semitransparente e que deixa o
-clique passar para o jogo. Não injeta nada no jogo. Para aparecer por cima do LoL,
-o jogo precisa estar em modo "Sem bordas" ou "Janela" (em "Tela cheia" o Windows
-esconde qualquer janela por cima).
+O desenho é uma imagem (overlay_render.py). A janela é comum do Windows: sempre por
+cima, semitransparente, com cantos arredondados e o clique passando para o jogo. Não
+injeta nada no jogo. Para aparecer por cima do LoL, o jogo precisa estar em modo
+"Sem bordas" ou "Janela" (em "Tela cheia" o Windows esconde qualquer janela por cima).
 """
 
+import json
 import sys
 import tkinter as tk
 
-BG = "#0f1218"
-TEXT = "#e7eaf0"
-MUTED = "#8b93a7"
-ACCENT = "#3ddc97"
-WARN = "#f5b041"
-FONT = "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"
+from .overlay_render import PREVIEW, has_content, trim  # noqa: F401  (usados aqui e nos testes)
 
-SECTIONS = (("show_builds", "builds", "BUILD"), ("show_rank", "rank", "ELO INIMIGO"),
-            ("show_economy", "economy", "ECONOMIA"), ("show_jungler", "jungler", "JUNGLER"))
-
+KEY_HEX = "#010101"          # mesma cor-chave do overlay_render (cantos transparentes)
 
 def make_click_through(win: tk.Toplevel) -> bool:
     """Windows: o mouse passa pela janela (WS_EX_TRANSPARENT) e ela não rouba o foco."""
@@ -40,30 +35,18 @@ def make_click_through(win: tk.Toplevel) -> bool:
         return False
 
 
-def overlay_lines(data: dict, cfg: dict) -> list[tuple[str, str]]:
-    """(texto, tipo) na ordem em que aparecem. tipo: "head" | "line" | "muted"."""
-    out = []
-    for flag, key, title in SECTIONS:
-        if not cfg.get(flag, True):
-            continue
-        value = data.get(key)
-        lines = value if isinstance(value, list) else ([value] if value else [])
-        lines = [x for x in lines if x]
-        if not lines:
-            continue
-        out.append((title, "head"))
-        out.extend((x, "line") for x in lines[:4])
-    return out
-
-
 class Overlay:
-    def __init__(self, root: tk.Tk, cfg: dict):
+    def __init__(self, root: tk.Tk, cfg: dict, assets=None):
         self.root = root
         self.cfg = cfg
+        self.assets = assets
         self.win = None
-        self._content = None
+        self.label = None
+        self._photo = None
+        self._sig = None
         self._preview_until = 0.0
         self.click_through = False
+        self.last_image = None          # PIL.Image desenhada por último (testes e prévia)
 
     def _ensure(self):
         if self.win is not None:
@@ -71,14 +54,17 @@ class Overlay:
         win = tk.Toplevel(self.root)
         win.withdraw()
         win.overrideredirect(True)
-        win.configure(bg=BG)
+        win.configure(bg=KEY_HEX)
         try:
             win.attributes("-topmost", True)
-            win.attributes("-alpha", float(self.cfg.get("opacity", 0.82)))
         except tk.TclError:
             pass
-        self.body = tk.Frame(win, bg=BG, padx=10, pady=8, highlightbackground="#283042", highlightthickness=1)
-        self.body.pack(fill="both", expand=True)
+        try:
+            win.attributes("-transparentcolor", KEY_HEX)     # só no Windows
+        except tk.TclError:
+            pass
+        self.label = tk.Label(win, bg=KEY_HEX, bd=0, highlightthickness=0)
+        self.label.pack()
         self.win = win
 
     def destroy(self):
@@ -92,6 +78,12 @@ class Overlay:
 
     def preview(self, until: float):
         self._preview_until = until
+        self._sig = None
+
+    def scale(self) -> float:
+        sh = self.root.winfo_screenheight() or 1080
+        auto = max(0.75, min(2.0, sh / 1080))
+        return max(0.6, min(2.5, float(self.cfg.get("scale", 1.0)) * auto))
 
     def update(self, data: dict, now: float):
         cfg = self.cfg
@@ -99,53 +91,48 @@ class Overlay:
             self.hide()
             return
         if now < self._preview_until and not data:
-            data = {"builds": ["Anticura (Soraka, Aatrox): Lembrete Mortal"],
-                    "rank": ["Zed (mid): Diamante 2 · 61% em 140"],
-                    "economy": "Ouro/min 392 (bom) · 1º item 9:42 (bom)",
-                    "jungler": "Lee Sin visto no rio de baixo há 12 segundos."}
-        lines = overlay_lines(data or {}, cfg)
-        if not lines:
+            data = PREVIEW
+        data = trim(data or {}, cfg)
+        if not has_content(data, cfg):
             self.hide()
             return
+        flags = {k: cfg.get(k) for k in ("show_builds", "show_rank", "show_economy", "show_jungler",
+                                          "position", "scale", "max_builds")}
+        sig = json.dumps([data, flags, getattr(self.assets, "version", 0), self.scale()],
+                         sort_keys=True, default=str)
         self._ensure()
-        content = (tuple(lines), cfg.get("font_size", 10), cfg.get("position", "direita"))
-        if content != self._content:
-            self._content = content
-            self._render(lines)
+        if sig != self._sig:
+            self._sig = sig
+            self._draw(data)
         if not self.win.winfo_ismapped():
             self.win.deiconify()
             self.win.update_idletasks()
             if not self.click_through:
                 self.click_through = make_click_through(self.win)
         try:
-            self.win.attributes("-alpha", float(cfg.get("opacity", 0.82)))
+            self.win.attributes("-alpha", float(cfg.get("opacity", 0.92)))
             self.win.attributes("-topmost", True)
             self.win.lift()
         except tk.TclError:
             pass
 
-    def _render(self, lines):
-        for w in self.body.winfo_children():
-            w.destroy()
-        size = int(self.cfg.get("font_size", 10))
-        width = int(26 * size)
-        first = True
-        for text, kind in lines:
-            if kind == "head":
-                tk.Label(self.body, text=text, bg=BG, fg=ACCENT, anchor="w",
-                         font=(FONT, max(7, size - 2), "bold")).pack(fill="x", pady=(0 if first else 6, 0))
-                first = False
-            else:
-                tk.Label(self.body, text=text, bg=BG, fg=TEXT, anchor="w", justify="left", wraplength=width,
-                         font=(FONT, size)).pack(fill="x")
-        self.win.update_idletasks()
-        w, h = self.win.winfo_reqwidth(), self.win.winfo_reqheight()
+    def _draw(self, data):
+        from PIL import ImageTk
+
+        from .overlay_render import render
+        img = render(data, self.assets, self.scale(), self.cfg)
+        self.last_image = img
+        self._photo = ImageTk.PhotoImage(img.convert("RGB"))
+        self.label.config(image=self._photo)
+        w, h = img.size
         sw, sh = self.win.winfo_screenwidth(), self.win.winfo_screenheight()
         pos = self.cfg.get("position", "direita")
+        # Fica acima do minimapa (canto de baixo) e abaixo do placar (canto de cima).
+        y = int(max(8, min(sh * 0.16, sh * 0.72 - h)))
         if pos == "esquerda":
-            x, y = 12, int(sh * 0.30)
+            x = 12
         elif pos == "topo":
-            x, y = (sw - w) // 2, 46
+            x, y = (sw - w) // 2, 44
         else:
-            x, y = sw - w - 12, int(sh * 0.30)
+            x = sw - w - 12
         self.win.geometry(f"{w}x{h}+{x}+{y}")

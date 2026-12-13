@@ -138,3 +138,27 @@ class Economy:
             g = grade(at, tuple(self.cfg.get("first_item_grades") or FIRST_ITEM), higher_is_better=False)
             parts.append(f"1º item {clock(at)} ({FIRST_GRADE_PT[g]})")
         return " · ".join(parts)
+
+    def overlay_info(self, state, now: float) -> dict:
+        """Para o painel desenhado: número, nota, faixas e o primeiro item com ícone."""
+        out = {}
+        gpm = self.gpm_now(state, now)
+        role = state.me.position if state.me else "JUNGLE"
+        if gpm is not None:
+            g = grade(gpm, self._cuts(role))
+            out.update({"gpm": int(round(gpm)), "grade": g, "grade_text": GRADE_PT[g],
+                        "cuts": list(self._cuts(role))})
+            me = state.me
+            rival = next((p for p in state.enemies() if me and p.position == me.position), None)
+            if rival is not None:
+                diff = self.items_value(me) - self.items_value(rival)
+                out["compare"] = (f"itens iguais aos do {rival.champion}" if abs(diff) < 300 else
+                                  f"{'+' if diff > 0 else '−'}{abs(diff)} em itens vs {rival.champion}")
+        if self.first_item:
+            at, iid = self.first_item
+            fi = {"id": iid, "name": self.data.item_name(iid, "item") if self.data else "item"}
+            if at is not None:
+                g = grade(at, tuple(self.cfg.get("first_item_grades") or FIRST_ITEM), higher_is_better=False)
+                fi.update({"time": clock(at), "grade": g, "grade_text": FIRST_GRADE_PT[g]})
+            out["first_item"] = fi
+        return out
