@@ -103,13 +103,18 @@
       "bar_width_ratio": [
         0.035,
         0.08
-      ]
+      ],
+      "bar_height_ratio": [
+        0.0065,
+        0.016
+      ],
+      "confirm_reads": 2
     },
     "alerts": {
       "jungler": true,
       "mia": true,
       "danger": true,
-      "ally_health": true
+      "ally_health": false
     },
     "debug_dir": null
   },
@@ -117,5 +122,52 @@
     "start_enabled": true
   },
   "champion_profile": "auto",
-  "competitive_mode": true
+  "competitive_mode": true,
+  "competitive_exceptions": {
+    "jungler_minimap": true
+  },
+  "map_reminder": {
+    "enabled": true,
+    "mode": "bip",
+    "interval": 10,
+    "faster_near_objectives": true,
+    "start_at": 90,
+    "volume": 0.35
+  },
+  "economy": {
+    "enabled": true,
+    "gpm_alert": true,
+    "report_from": 480,
+    "report_every": 300,
+    "first_item_alert": true,
+    "gpm_grades": {},
+    "first_item_grades": [
+      540,
+      630,
+      720
+    ]
+  },
+  "rank": {
+    "enabled": true,
+    "announce": true,
+    "riot_api_key": "",
+    "platform": "br1",
+    "region": "americas",
+    "league_dir": ""
+  },
+  "builds": {
+    "enabled": true,
+    "announce": true,
+    "style": "auto"
+  },
+  "overlay": {
+    "enabled": true,
+    "position": "direita",
+    "opacity": 0.82,
+    "font_size": 10,
+    "show_builds": true,
+    "show_rank": true,
+    "show_economy": true,
+    "show_jungler": true
+  }
 }

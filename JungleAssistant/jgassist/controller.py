@@ -11,6 +11,7 @@ import time
 from .app import Assistant
 from .commands import vocabulary
 from .config import get_path, save_user_config, set_path
+from .ddragon import StaticData
 from .live_client import LiveClient
 from .voice import Speaker, VoiceListener
 
@@ -26,6 +27,11 @@ TARGETS = {
     "mia": ["vision.alerts.mia"],
     "danger": ["vision.alerts.danger"],
     "ally_health": ["vision.alerts.ally_health"],
+    "map_reminder": ["map_reminder.enabled"],
+    "rank": ["rank.enabled"],
+    "builds": ["builds.enabled"],
+    "economy": ["economy.enabled"],
+    "overlay": ["overlay.enabled"],
     "tts": ["tts.enabled"],
     "mic": ["voice.enabled"],
 }
@@ -42,6 +48,12 @@ TARGET_PT = {
     "mia": "avisos de laners sumidos",
     "danger": "avisos de perigo",
     "ally_health": "aviso de aliado com pouca vida",
+    "map_reminder": "lembrete de olhar o mapa",
+    "rank": "elo dos jogadores",
+    "builds": "dicas de build",
+    "economy": "ouro por minuto e primeiro item",
+    "overlay": "painel por cima do jogo",
+    "jungler_minimap": "jungler no minimapa durante o modo competitivo",
     "tts": "voz",
     "mic": "microfone",
 }
@@ -50,6 +62,8 @@ VOLUME_STEP, RATE_STEP = 0.15, 25
 # O que o modo competitivo desliga (pode ir contra as regras da Riot para apps de terceiros).
 COMPETITIVE_LOCKED = ("spells", "enemy_camps", "advisor", "vision", "mia", "danger", "ally_health")
 COMPETITIVE_PATHS = [p for t in COMPETITIVE_LOCKED for p in TARGETS[t]]
+# Exceção opcional: a visão continua ligada só para o jungler inimigo (zona cinzenta).
+EXCEPTION_PATH = "competitive_exceptions.jungler_minimap"
 COMPETITIVE_WARNING = ("Modo competitivo desligado. Timers de feitiços e de campos inimigos, leitura do "
                        "minimapa e conselhos de jogada podem ir contra as regras da Riot e dar banimento. "
                        "Use por sua conta e risco.")
@@ -67,6 +81,8 @@ class Controller:
         self.speaker = Speaker(cfg["tts"], min_gap=cfg["alerts"]["min_gap_same_alert"])
         self.assistant = Assistant(cfg, LiveClient(cfg["live_client_url"]), self.speaker)
         self.assistant.on_setting = self.handle_voice_setting
+        self.gamedata = StaticData(self.cache_dir)
+        self.assistant.gamedata = self.gamedata
         self.listener = VoiceListener(cfg["voice"], self.assistant.submit, vocabulary())
         self.vision = None
         if use_vision:
@@ -78,12 +94,14 @@ class Controller:
         self.calibration_busy = False
         self.last_calibration = None
         self._unlocked: dict[str, object] = {}     # valores do usuário guardados enquanto travados
+        self.on_overlay_change = None               # a janela redesenha o overlay
         if self.competitive:
             self._lock(apply=False)
         self._thread = None
 
     # ------------------------------------------------------------------
     def start(self, background: bool = True):
+        self.gamedata.load_async()
         if self.vision is not None and self.cfg["vision"]["enabled"]:
             self.vision.start()
         if self.use_mic and self.cfg["voice"]["enabled"]:
@@ -123,12 +141,36 @@ class Controller:
     def competitive(self) -> bool:
         return bool(self.cfg.get("competitive_mode", True))
 
+    @property
+    def jungler_exception(self) -> bool:
+        return bool(self.cfg.get("competitive_exceptions", {}).get("jungler_minimap", True))
+
+    def locked_targets(self) -> tuple:
+        if self.jungler_exception:
+            return tuple(t for t in COMPETITIVE_LOCKED if t != "vision")
+        return COMPETITIVE_LOCKED
+
+    def locked_paths(self) -> list:
+        return [p for t in self.locked_targets() for p in TARGETS[t]]
+
     def is_locked(self, target: str) -> bool:
-        return self.competitive and target in COMPETITIVE_LOCKED
+        return self.competitive and target in self.locked_targets()
+
+    def set_jungler_exception(self, value: bool, announce: bool = True):
+        """Liga/desliga a exceção 'jungler no minimapa' do modo competitivo."""
+        if self.competitive:
+            self._unlock()
+        save_user_config(self.config_path, set_path(self.cfg, EXCEPTION_PATH, bool(value)))
+        if self.competitive:
+            self._lock()
+        if announce:
+            self.say("Modo competitivo: vou avisar onde o jungler inimigo aparece no minimapa. "
+                     "Isso é zona cinzenta nas regras da Riot." if value else
+                     "Modo competitivo: leitura do minimapa desligada.")
 
     def _lock(self, apply: bool = True):
         """Desliga na memória (sem salvar) o que o modo competitivo não permite."""
-        for path in COMPETITIVE_PATHS:
+        for path in self.locked_paths():
             if path not in self._unlocked:
                 self._unlocked[path] = self.get(path)
             set_path(self.cfg, path, False)
@@ -153,12 +195,13 @@ class Controller:
                      else COMPETITIVE_WARNING)
 
     def set(self, path: str, value, persist: bool = True):
-        if self.competitive and path in COMPETITIVE_PATHS and value:
+        locked = self.locked_paths()
+        if self.competitive and path in locked and value:
             self._unlocked[path] = value      # vale quando o modo competitivo for desligado
             if persist:
                 save_user_config(self.config_path, set_path({}, path, value))
             return False
-        if self.competitive and path in COMPETITIVE_PATHS:
+        if self.competitive and path in locked:
             self._unlocked[path] = value
         patch = set_path(self.cfg, path, value)
         if persist:
@@ -181,6 +224,8 @@ class Controller:
                 self.listener.stop()
         elif path.startswith("tts."):
             self.speaker.configure()
+        elif path.startswith("overlay.") and self.on_overlay_change:
+            self.on_overlay_change()
 
     @property
     def enabled(self) -> bool:
@@ -197,6 +242,8 @@ class Controller:
             return self.enabled
         if target == "competitive":
             return self.competitive
+        if target == "jungler_minimap":
+            return self.jungler_exception
         return all(bool(self.get(p)) for p in TARGETS[target])
 
     def set_target(self, target: str, value: bool, announce: bool = False):
@@ -205,6 +252,9 @@ class Controller:
             return
         if target == "competitive":
             self.set_competitive(value, announce)
+            return
+        if target == "jungler_minimap":
+            self.set_jungler_exception(value, announce)
             return
         if value and self.is_locked(target):
             if announce:

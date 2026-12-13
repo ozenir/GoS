@@ -1,5 +1,15 @@
 # Novidades
 
+## 0.5.0
+- **Corrigido: falso aviso de aliado com pouca vida.** A barra de mana (azul e fina, inclusive a sua) era lida como vida baixa. Agora ele descarta barras finas, manchas irregulares e coisas azuis com fundo escuro, e só avisa se a mesma barra aparecer baixa em duas leituras seguidas. O aviso fica **desligado por padrão** (experimental).
+- **Jungler no minimapa dentro do modo competitivo**: exceção opcional, ligada por padrão, que mantém a leitura do minimapa só para dizer onde o jungler inimigo aparece (lanes, campos seus e dele, rio). Laners sumidos, perigo e vida de aliado continuam desligados. Fica no cartão do topo da página Avisos e está marcada como zona cinzenta.
+- **Lembrete de olhar o mapa**: bip curto ou a voz dizendo "mapa", a cada 5, 10 ou 20 s, mais frequente no minuto antes dos objetivos.
+- **Elo da partida**: maior elo inimigo, % de vitórias, média dos dois times e elo do jungler deles, pelo cliente do LoL (ou pela API da Riot com uma chave sua). Por voz: "elo".
+- **Dicas de build** pela composição inimiga (anticura, resistências, penetração, contra escudo, supressão e invisíveis), com nomes de itens do patch atual em português. Por voz: "build".
+- **Ouro por minuto** aos 8 min e a cada 5 min, com nota e comparação com o seu oponente de rota, e **tempo do primeiro item** com nota (bom, na média, atrasado). Por voz: "ouro".
+- **Painel por cima do jogo** (overlay): builds, elo, economia e jungler, semitransparente e sem pegar o clique. Precisa do jogo em modo Sem bordas.
+- Página nova **Extras** na janela; os tempos dos avisos foram para **Avançado**.
+
 ## 0.4.0
 - **Modo competitivo**, ligado por padrão: segue as regras da Riot para apps de terceiros.
   - Desliga os timers de feitiços inimigos, os timers de campos inimigos, a leitura do minimapa e os conselhos de jogada.

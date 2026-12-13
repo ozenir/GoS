@@ -26,6 +26,7 @@ class Player:
     assists: int = 0
     creep_score: int = 0
     aliases: set = field(default_factory=set)
+    riot_id: str = ""          # "Nome#TAG" (para buscar o elo na API da Riot)
 
     @property
     def summoner_haste(self) -> int:
@@ -69,6 +70,8 @@ def _player_from_json(p: dict) -> Player:
         assists=int(scores.get("assists", 0)),
         creep_score=int(scores.get("creepScore", 0)),
         aliases=aliases,
+        riot_id=riot_id if "#" in riot_id else (f"{game_name}#{p['riotIdTagLine']}"
+                                                if game_name and p.get("riotIdTagLine") else ""),
     )
 
 

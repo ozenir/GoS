@@ -12,7 +12,7 @@ class VisionFrame:
     mono: float                                   # time.monotonic() da captura
     enemies: dict = field(default_factory=dict)   # nome -> Detection
     me: object = None                             # Detection ou None
-    ally_bars: list = field(default_factory=list)
+    ally_bars: list | None = None   # None = a tela inteira não foi lida neste frame
 
 
 def vision_available() -> tuple[bool, str]:
@@ -183,10 +183,12 @@ class VisionService:
                                         found.get(me_name) if me_name else None)
                     frame_no += 1
                     hp_cfg = self.cfg.get("ally_health", {})
-                    if self.cfg.get("alerts", {}).get("ally_health", True) and frame_no % 2 == 0:
+                    if self.cfg.get("alerts", {}).get("ally_health", False) and frame_no % 2 == 0:
                         screen = cv2.cvtColor(np.array(sct.grab(monitor)), cv2.COLOR_BGRA2BGR)
-                        frame.ally_bars = find_ally_bars(screen, hp_cfg["hsv_low"], hp_cfg["hsv_high"],
-                                                         hp_cfg.get("bar_width_ratio", (0.035, 0.08)))
+                        frame.ally_bars = find_ally_bars(
+                            screen, hp_cfg["hsv_low"], hp_cfg["hsv_high"],
+                            hp_cfg.get("bar_width_ratio", (0.035, 0.08)),
+                            height_ratio=hp_cfg.get("bar_height_ratio", (0.0065, 0.016)))
                     self.out.put(frame)
                     if debug_dir and started - last_debug > 5:
                         last_debug = started

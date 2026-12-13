@@ -208,7 +208,11 @@ class CompetitiveModeTests(unittest.TestCase):
         self.assertFalse(f["enemy_spell_timers"])
         self.assertFalse(f["enemy_camp_timers"])
         self.assertFalse(f["advisor"])
-        self.assertFalse(self.c.cfg["vision"]["enabled"])
+        # Exceção padrão: a visão fica ligada só para o jungler; o resto da visão fica travado.
+        self.assertTrue(self.c.cfg["vision"]["enabled"])
+        self.assertTrue(self.c.cfg["vision"]["alerts"]["jungler"])
+        for alert in ("mia", "danger", "ally_health"):
+            self.assertFalse(self.c.cfg["vision"]["alerts"][alert])
         self.assertTrue(f["camp_timers"])            # seus campos continuam
         self.assertTrue(f["objective_timers"])
         self.assertEqual(self.saved(), {})           # nada disso foi gravado no config do usuário
@@ -231,6 +235,24 @@ class CompetitiveModeTests(unittest.TestCase):
         self.c.set_competitive(False, announce=False)
         self.assertFalse(self.c.cfg["features"]["enemy_spell_timers"])   # respeita o que ele desligou
         self.assertTrue(self.c.cfg["features"]["advisor"])
+
+    def test_jungler_exception_toggle(self):
+        self.c.set_target("jungler_minimap", False)
+        self.assertFalse(self.c.cfg["vision"]["enabled"])
+        self.assertTrue(self.c.is_locked("vision"))
+        self.assertFalse(self.saved()["competitive_exceptions"]["jungler_minimap"])
+        self.c.set_target("vision", True)                  # travado sem a exceção
+        self.assertFalse(self.c.cfg["vision"]["enabled"])
+        self.c.set_target("jungler_minimap", True)
+        self.assertTrue(self.c.cfg["vision"]["enabled"])
+        self.assertFalse(self.c.cfg["vision"]["alerts"]["mia"])
+        self.assertFalse(self.c.is_locked("vision"))
+        self.assertTrue(self.c.is_locked("mia"))
+
+    def test_extras_allowed_in_competitive(self):
+        for target in ("map_reminder", "rank", "builds", "economy", "overlay"):
+            self.assertFalse(self.c.is_locked(target))
+            self.assertTrue(self.c.target_value(target))
 
     def test_parser(self):
         self.assertEqual(parse("desligar modo competitivo").args, {"target": "competitive", "value": False})

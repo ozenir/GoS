@@ -109,9 +109,14 @@ DEFAULTS = {
             "hsv_high": [115, 255, 255],
             # Largura da barra de vida de campeão em relação à largura da tela.
             "bar_width_ratio": [0.035, 0.08],
+            # Altura da barra em relação à altura da tela (a de mana é mais fina e fica de fora).
+            "bar_height_ratio": [0.0065, 0.016],
+            # Leituras seguidas com a mesma barra baixa antes de avisar.
+            "confirm_reads": 2,
         },
         # Quais avisos da visão ficam ligados.
-        "alerts": {"jungler": True, "mia": True, "danger": True, "ally_health": True},
+        # "ally_health" é experimental e vem desligado (pode confundir com a barra de mana).
+        "alerts": {"jungler": True, "mia": True, "danger": True, "ally_health": False},
         "debug_dir": None,
     },
 
@@ -127,6 +132,62 @@ DEFAULTS = {
     # (timers de feitiços e de campos inimigos, leitura do minimapa e conselhos do tipo
     # "faça isso"). Os conselhos viram informação: números, timers e onde o jungler foi visto.
     "competitive_mode": True,
+    # Exceções que você aceita no modo competitivo (zona cinzenta, por sua conta e risco).
+    # jungler_minimap: a visão do minimapa continua ligada só para dizer onde o jungler
+    # inimigo apareceu (laners sumidos, perigo e vida de aliado continuam desligados).
+    "competitive_exceptions": {"jungler_minimap": True},
+
+    # Lembrete para olhar o minimapa (bip curto ou a voz dizendo "mapa").
+    "map_reminder": {
+        "enabled": True,
+        "mode": "bip",                  # "bip" ou "voz"
+        "interval": 10,                 # segundos (treino 5, normal 10, leve 20)
+        "faster_near_objectives": True, # metade do intervalo no minuto antes de um objetivo
+        "start_at": 90,                 # começa quando os campos nascem
+        "volume": 0.35,
+    },
+
+    # Ouro por minuto e tempo do primeiro item (estimados pelos itens + ouro no bolso).
+    "economy": {
+        "enabled": True,
+        "gpm_alert": True,
+        "report_from": 480,             # primeiro relatório aos 8:00
+        "report_every": 300,            # depois a cada 5 minutos
+        "first_item_alert": True,
+        # Faixas próprias, ex.: {"JUNGLE": [420, 370, 320]} (excelente, bom, na média).
+        "gpm_grades": {},
+        # Primeiro item lendário em segundos: excelente, bom, na média (depois = atrasado).
+        "first_item_grades": [540, 630, 720],
+    },
+
+    # Elo dos jogadores da partida (cliente do LoL; chave da API da Riot é opcional).
+    "rank": {
+        "enabled": True,
+        "announce": True,
+        "riot_api_key": "",
+        "platform": "br1",
+        "region": "americas",
+        "league_dir": "",               # pasta do LoL, se não for C:\\Riot Games\\League of Legends
+    },
+
+    # Dicas de build pela composição inimiga.
+    "builds": {
+        "enabled": True,
+        "announce": True,               # fala a dica principal no começo da partida
+        "style": "auto",                # "auto", "ad", "ap" ou "tank"
+    },
+
+    # Painel por cima do jogo (precisa do jogo em modo "Sem bordas"/janela).
+    "overlay": {
+        "enabled": True,
+        "position": "direita",          # "direita", "esquerda" ou "topo"
+        "opacity": 0.82,
+        "font_size": 10,
+        "show_builds": True,
+        "show_rank": True,
+        "show_economy": True,
+        "show_jungler": True,
+    },
 }
 
 

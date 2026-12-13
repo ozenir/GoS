@@ -34,6 +34,7 @@ class Awareness:
         self._jg_said: Place | None = None          # último local falado
         self._jg_candidate = None                   # (rótulo, desde, leituras) ainda não falado
         self._ally_low_at = -INF
+        self._ally_low_streak: list = []   # barras baixas das últimas leituras seguidas
         self._danger_at = -INF
 
     # ------------------------------------------------------------------
@@ -76,7 +77,7 @@ class Awareness:
             self._check_mia(enemies, now)
         if alerts.get("danger", True):
             self._check_danger(frame, enemies, now)
-        if alerts.get("ally_health", True):
+        if alerts.get("ally_health", False):
             self._check_ally_health(frame, now)
 
     # ------------------------------------------------------------------
@@ -207,9 +208,26 @@ class Awareness:
             self.say(f"Cuidado! {len(near)} inimigos perto de você.", key="danger", priority=0)
 
     def _check_ally_health(self, frame, now: float):
-        low_ratio = self.vcfg.get("ally_health", {}).get("low_ratio", 0.3)
-        low = [b for b in frame.ally_bars if b.ratio <= low_ratio]
-        if low and now - self._ally_low_at >= 12:
+        bars = getattr(frame, "ally_bars", None)
+        if bars is None:
+            return  # tela inteira não foi lida neste frame
+        hp = self.vcfg.get("ally_health", {})
+        low_ratio = hp.get("low_ratio", 0.3)
+        low = [b for b in bars if 0.04 <= b.ratio <= low_ratio]
+        # Só avisa se a MESMA barra aparecer baixa em leituras seguidas (evita piscadas,
+        # efeitos de habilidade e coisas azuis que passam pela tela).
+        prev = self._ally_low_streak[-1] if self._ally_low_streak else []
+        confirmed = [b for b in low if any(abs(b.x - o.x) < 40 and abs(b.y - o.y) < 40
+                                           and abs(b.width - o.width) <= 6 for o in prev)]
+        if not low:
+            self._ally_low_streak = []
+        elif confirmed or not prev:
+            self._ally_low_streak = (self._ally_low_streak + [low])[-5:]
+        else:
+            self._ally_low_streak = [low]
+        if len(self._ally_low_streak) < max(1, int(hp.get("confirm_reads", 2))) or not confirmed:
+            return
+        if now - self._ally_low_at >= 12:
             self._ally_low_at = now
-            pct = int(round(min(b.ratio for b in low) * 100))
+            pct = int(round(min(b.ratio for b in confirmed) * 100))
             self.say(f"Aliado perto com pouca vida, {pct} por cento.", key="ally_low", priority=1)

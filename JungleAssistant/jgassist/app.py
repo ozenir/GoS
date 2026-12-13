@@ -11,10 +11,14 @@ import time
 
 from .advisor import Advisor
 from .awareness import Awareness
+from .builds import analyze as analyze_builds
 from .commands import parse
 from .data import CAMP_HALF, CAMPS, DRAGON_PT, ROLE_PT, ROLE_ZONE, SCUTTLES, SUMMONER_SPELLS, ZONE_SHORT_PT
+from .economy import Economy
+from .mapcheck import MapReminder
 from .mapdata import CAMP_POS, DEST_POS, PIT_POS
 from .profiles import get_profile
+from .rank import RankService
 from .state import GameState
 from .trackers import CampTracker, JunglerTracker, ObjectiveTracker, PresenceTracker, SpellTracker, zone_pos
 from .util import cap, clock, duration_pt
@@ -56,6 +60,9 @@ class Assistant:
         self.enabled = cfg.get("ui", {}).get("start_enabled", True)
         self.on_setting = None      # função do Controller para comandos de configuração
         self.on_vision_problem = None  # função do Controller: f("nao_calibrado" | "sem_voce")
+        self.gamedata = None           # ddragon.StaticData (campeões e itens), posto pelo Controller
+        self.ranks = RankService(cfg)
+        self.map_reminder = MapReminder(cfg, say=lambda t: self.say(t, priority=6, group="map"))
         self._reset_game()
 
     @property
@@ -97,6 +104,15 @@ class Assistant:
         self.last_advice_key = None
         self._poll_mono = time.monotonic()
         self._missing_since = None
+        self.economy = None
+        self.build_tips = []
+        self._builds_said = False
+        self._builds_at = -1e9
+        self._rank_pending = False
+        self._rank_said = False
+        self.map_reminder.last = None
+        self.ranks.players = []
+        self.ranks.status = "aguardando partida"
         if self.vision is not None:
             self.vision.reset()
         while not self.vision_frames.empty():
@@ -172,6 +188,68 @@ class Assistant:
         if self.vision is not None:
             self.vision.configure(self.state.enemies(), me)
         self._check_vision_at_start()
+        self.economy = Economy(self.cfg, self.gamedata)
+        self.ranks.data = self.gamedata
+        if self.cfg.get("rank", {}).get("enabled", True):
+            self._rank_pending = True
+            self.ranks.lookup_async(self.state)
+
+    # ------------------------------------------------------------------
+    # Extras: elo, builds, economia e lembrete de mapa (permitidos no modo competitivo)
+    # ------------------------------------------------------------------
+    def _extras(self, now):
+        me = self.state.me
+        if self.enabled:
+            soon = any(0 < (self.objectives.remaining(o, now) or -1) <= 60
+                       for o in ("dragon", "grubs", "herald", "baron"))
+            self.map_reminder.tick(now, dead=bool(me and me.is_dead), objective_soon=soon)
+
+        data = self.gamedata
+        if self.cfg.get("builds", {}).get("enabled", True) and data is not None and data.ready:
+            if now - self._builds_at >= 60:
+                self._builds_at = now
+                self.build_tips = analyze_builds(self.state.enemies(), me, data,
+                                                 self.cfg["builds"].get("style", "auto"))
+            if self.build_tips and not self._builds_said and self.cfg["builds"].get("announce", True):
+                self._builds_said = True
+                self.say("Dica de build: " + self.build_tips[0].spoken() + ". Veja o painel no jogo.",
+                         priority=4)
+
+        if self.economy is not None and self.cfg.get("economy", {}).get("enabled", True):
+            if self.economy.data is None and data is not None:
+                self.economy.data = data
+            for msg in self.economy.update(self.state, now):
+                self.say(msg, priority=4)
+
+        if self._rank_pending and not self.ranks.busy:
+            self._rank_pending = False
+            if self.ranks.players and self.cfg.get("rank", {}).get("announce", True) and not self._rank_said:
+                self._rank_said = True
+                self.say(self.ranks.summary(self.state.my_team, self.state.enemy_team), priority=3)
+            elif not self.ranks.players:
+                print(f"[elo] {self.ranks.status}")
+
+    def refresh_rank(self):
+        """Busca o elo de novo (botão "Buscar agora" ou depois de pôr a chave da API)."""
+        if not self.in_game or self.ranks.busy:
+            return
+        self.ranks.data = self.gamedata
+        self._rank_pending = True
+        self._rank_said = False
+        self.ranks.lookup_async(self.state)
+
+    def overlay_data(self) -> dict:
+        """O que o painel por cima do jogo mostra."""
+        if not self.in_game:
+            return {}
+        now = self.now()
+        out = {"builds": [t.line() for t in self.build_tips[:3]],
+               "rank": self.ranks.overlay_lines(self.state.enemy_team)[:2],
+               "economy": self.economy.overlay_line(self.state, now) if self.economy else "",
+               "jungler": ""}
+        if self.advisor is not None:
+            out["jungler"] = self.advisor.jungler_info(now).replace(" Informação antiga, cuidado.", " (antigo)")
+        return out
 
     def _check_vision_at_start(self):
         """Sem visão o sistema não sabe onde o jungler aparece: avisa em voz e tenta resolver."""
@@ -385,6 +463,7 @@ class Assistant:
             return
         self._process_vision()
         now = self.now()
+        self._extras(now)
         a = self.cfg["alerts"]
         f = self.cfg["features"]
 
@@ -691,6 +770,24 @@ class Assistant:
             self.say(self._timers_text(now), force=True, priority=1)
         elif topic == "objective":
             self.say(self._objective_text(objective, now), force=True, priority=1)
+        elif topic == "rank":
+            if self.ranks.busy:
+                self.say("Ainda buscando o elo.", force=True, priority=1)
+            else:
+                self.say(self.ranks.summary(self.state.my_team, self.state.enemy_team), force=True, priority=1)
+        elif topic == "builds":
+            tips = self.build_tips
+            if not tips:
+                self.say("Sem dicas de build: a composição deles não pede nada especial, "
+                         "ou ainda não baixei os dados do jogo.", force=True, priority=1)
+            else:
+                self.say("Builds: " + "; ".join(t.spoken() for t in tips[:3]) + ".", force=True, priority=1)
+        elif topic == "economy":
+            if self.economy is None or self.gamedata is None or not self.gamedata.items:
+                self.say("Ainda não tenho a tabela de itens para calcular o ouro.", force=True, priority=1)
+            else:
+                self.say(self.economy.gpm_text(self.state, now, spoken=True) + " "
+                         + self.economy.first_item_text(), force=True, priority=1)
 
     def _timers_text(self, now):
         up, down = [], []
@@ -742,6 +839,9 @@ class Assistant:
             "team": self.state.my_team,
             "enemy_jungler": jg.champion if jg else None,
             "jungler_info": self.advisor.jungler_info(self.now()) if self.advisor and self.in_game else "",
+            "economy": self.economy.overlay_line(self.state, self.now()) if self.economy and self.in_game else "",
+            "rank": (self.ranks.overlay_lines(self.state.enemy_team)[:1] or [""])[0] if self.in_game else "",
+            "rank_status": self.ranks.status,
         }
 
     # ------------------------------------------------------------------

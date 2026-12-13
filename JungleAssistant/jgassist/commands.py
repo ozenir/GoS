@@ -16,6 +16,9 @@ Exemplos:
     "dragão" / "barão" / "arauto" / "larvas" -> tempo do objetivo
     "feitiços"                 -> feitiços inimigos fora
     "onde está o jungler"      -> última informação do jungler
+    "elo"                      -> maior elo inimigo e médias dos times
+    "build" / "itens"          -> dicas de build contra a composição inimiga
+    "ouro" / "primeiro item"   -> ouro por minuto e tempo do primeiro item
     "repete" / "silêncio" / "pode falar"
 """
 
@@ -103,6 +106,11 @@ SETTING_TARGETS = [
     ({"aliados", "aliado", "vida"}, "ally_health"),
     ({"perigo"}, "danger"),
     ({"jungler", "cacador"}, "jungler"),
+    ({"mapa", "lembrete", "bip"}, "map_reminder"),
+    ({"elo", "ranque", "rank"}, "rank"),
+    ({"build", "builds", "itens"}, "builds"),
+    ({"ouro", "economia"}, "economy"),
+    ({"overlay", "sobreposicao", "sobreposto"}, "overlay"),
 ]
 PAUSE_WORDS = {"pausar", "pausa", "pause"}
 RESUME_WORDS = {"continuar", "continua", "retomar", "retoma"}
@@ -114,6 +122,9 @@ ADVICE_PHRASES = ["o que eu faco", "o que faco", "que eu faco", "o que fazer", "
 TIMER_WORDS = {"tempos", "timers", "timer", "campos", "acampamentos"}
 SPELL_QUERY_WORDS = {"feiticos", "spells", "feitico"}
 WHERE_WORDS = {"onde", "cade"}
+RANK_WORDS = {"elo", "ranque", "rank", "elos"}
+BUILD_WORDS = {"build", "builds", "itens", "item", "comprar", "compra"}
+ECONOMY_WORDS = {"ouro", "economia", "gold", "farm"}
 REPEAT_WORDS = {"repete", "repetir", "repita", "denovo"}
 MUTE_PHRASES = ["silencio", "cala a boca", "fica quieto", "mudo"]
 UNMUTE_PHRASES = ["pode falar", "volta a falar", "fala de novo", "desmuta"]
@@ -124,6 +135,7 @@ def vocabulary() -> list[str]:
     words = set(SPELL_WORDS) | set(ROLE_WORDS) | set(CAMP_WORDS) | SCUTTLE_WORDS | set(ZONE_WORDS)
     words |= ENEMY_WORDS | OWN_WORDS | JUNGLER_WORDS | RESET_WORDS | set(OBJECTIVE_WORDS)
     words |= TIMER_WORDS | SPELL_QUERY_WORDS | WHERE_WORDS | REPEAT_WORDS
+    words |= RANK_WORDS | BUILD_WORDS | ECONOMY_WORDS | {"primeiro", "minuto", "por"}
     for phrase in ADVICE_PHRASES + MUTE_PHRASES + UNMUTE_PHRASES:
         words |= set(phrase.split())
     words |= ON_WORDS | OFF_WORDS | PAUSE_WORDS | RESUME_WORDS | CALIBRATE_WORDS
@@ -164,6 +176,12 @@ def parse(text: str, enemy_champions: list[str] | None = None) -> Command | None
         return Command("query", {"topic": "advice"})
     if tokset & SPELL_QUERY_WORDS:
         return Command("query", {"topic": "spells"})
+    if tokset & RANK_WORDS:
+        return Command("query", {"topic": "rank"})
+    if tokset & ECONOMY_WORDS or " primeiro item " in padded:
+        return Command("query", {"topic": "economy"})
+    if tokset & BUILD_WORDS:
+        return Command("query", {"topic": "builds"})
 
     spell = next((SPELL_WORDS[t] for t in tokens if t in SPELL_WORDS), None)
     champion = _find_champion(norm, enemy_champions or [])

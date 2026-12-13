@@ -1,5 +1,6 @@
 """Testes da visão com um minimapa sintético (não precisa do jogo)."""
 
+import copy
 import os
 import sys
 import unittest
@@ -97,6 +98,23 @@ class HealthBarTests(unittest.TestCase):
         self.assertEqual(len(bars), 1)
         self.assertAlmostEqual(bars[0].ratio, 0.25, delta=0.05)
 
+    def test_mana_bar_and_blue_things_are_not_health(self):
+        cfg = CFG["vision"]["ally_health"]
+        screen = np.full((1080, 1920, 3), (60, 90, 70), np.uint8)
+        # Barra de mana: azul, fina (4 px), com a parte gasta escura -> parecia "vida baixa".
+        x, y, total = 800, 420, 105
+        cv2.rectangle(screen, (x - 1, y - 1), (x + total, y + 4), (5, 5, 5), -1)
+        cv2.rectangle(screen, (x, y), (x + 20, y + 3), (220, 150, 40), -1)
+        # Ícone azul com uma faixa escura fina à direita (não é retângulo de barra).
+        cv2.rectangle(screen, (300, 300), (320, 310), (220, 150, 40), -1)
+        cv2.line(screen, (321, 305), (400, 305), (5, 5, 5), 1)
+        # Mancha azul irregular (água do rio).
+        cv2.circle(screen, (1200, 500), 6, (220, 150, 40), -1)
+        cv2.rectangle(screen, (1207, 494), (1290, 506), (10, 10, 10), -1)
+        bars = find_ally_bars(screen, cfg["hsv_low"], cfg["hsv_high"], cfg["bar_width_ratio"],
+                              height_ratio=cfg["bar_height_ratio"])
+        self.assertEqual(bars, [])
+
 
 class MapTests(unittest.TestCase):
     def test_classify_camps_and_lanes(self):
@@ -139,9 +157,9 @@ class AwarenessTests(unittest.TestCase):
         self.aw = Awareness(CFG, self.state, self.presence, self.camps,
                             lambda text, key=None, priority=3, group=None: self.said.append(text))
 
-    def frame(self, enemies, me=None, bars=()):
+    def frame(self, enemies, me=None, bars=None):
         return VisionFrame(0.0, {n: det_at(p) for n, p in enemies.items()},
-                           det_at(me) if me else None, list(bars))
+                           det_at(me) if me else None, None if bars is None else list(bars))
 
     def test_jungler_invading_and_camp_marked(self):
         raptors = CAMP_POS[("ORDER", "raptors")]
@@ -215,10 +233,32 @@ class AwarenessTests(unittest.TestCase):
 
     def test_danger_and_low_ally(self):
         from jgassist.vision.healthbars import Bar
+        self.assertFalse(CFG["vision"]["alerts"]["ally_health"])   # experimental: desligado por padrão
+        cfg = copy.deepcopy(CFG)
+        cfg["vision"]["alerts"]["ally_health"] = True
+        self.aw = Awareness(cfg, self.state, self.presence, self.camps,
+                            lambda text, key=None, priority=3, group=None: self.said.append(text))
         me = (4000, 7000)
-        self.aw.on_frame(self.frame({"bJUNGLE": (4500, 7400)}, me=me, bars=[Bar(0, 0, 100, 0.2)]), 400)
+        self.aw.on_frame(self.frame({"bJUNGLE": (4500, 7400)}, me=me, bars=[Bar(500, 300, 100, 0.2)]), 400)
         self.assertTrue(any(s.startswith("Cuidado! LeeSin") for s in self.said))
+        # Uma leitura só não basta.
+        self.assertFalse(any("pouca vida" in s for s in self.said))
+        self.aw.on_frame(self.frame({}, me=me), 400.25)                        # frame sem leitura da tela
+        self.aw.on_frame(self.frame({}, me=me, bars=[Bar(503, 298, 101, 0.2)]), 400.5)
         self.assertTrue(any("pouca vida" in s for s in self.said))
+
+    def test_low_ally_needs_same_bar(self):
+        from jgassist.vision.healthbars import Bar
+        cfg = copy.deepcopy(CFG)
+        cfg["vision"]["alerts"]["ally_health"] = True
+        self.aw = Awareness(cfg, self.state, self.presence, self.camps,
+                            lambda text, key=None, priority=3, group=None: self.said.append(text))
+        # Coisas diferentes piscando em lugares diferentes não viram aviso.
+        for i, t in enumerate((400, 400.5, 401, 401.5)):
+            self.aw.on_frame(self.frame({}, bars=[Bar(100 + i * 300, 300, 100, 0.2)]), t)
+        self.aw.on_frame(self.frame({}, bars=[]), 402)
+        self.aw.on_frame(self.frame({}, bars=[Bar(500, 300, 100, 0.2)]), 402.5)
+        self.assertFalse(any("pouca vida" in s for s in self.said))
 
 
 if __name__ == "__main__":

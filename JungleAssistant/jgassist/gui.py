@@ -13,6 +13,8 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
+from .mapcheck import PRESETS, play_beep
+from .overlay import Overlay
 from .util import clock
 
 # Paleta
@@ -36,11 +38,13 @@ MONO = "Consolas" if sys.platform == "win32" else "DejaVu Sans Mono"
 
 # (chave, ícone, nome no menu, título da página)
 PAGES = [("painel", "▦", "Painel", "Painel"), ("avisos", "⚑", "Avisos", "Avisos"),
+         ("extras", "★", "Extras", "Mapa, elo, builds e ouro"),
          ("voz", "♪", "Voz", "Voz e microfone"), ("minimapa", "◎", "Minimapa", "Minimapa"),
          ("avancado", "⚙", "Avançado", "Avançado")]
 
 SUBTITLES = {"painel": "tudo o que o assistente falou e ouviu",
              "avisos": "ligue só o que quiser ouvir · também por voz",
+             "extras": "tudo aqui é permitido no modo competitivo",
              "voz": "diga \"mais alto\", \"mais devagar\", \"modo contínuo\"",
              "minimapa": "é pelo minimapa que ele vê onde o jungler aparece",
              "avancado": ""}
@@ -58,17 +62,17 @@ TOGGLES = [
         ("vision", "Ler o minimapa", "precisa calibrar uma vez"),
         ("mia", "Laner sumido", "\"mid inimigo desaparecido\""),
         ("danger", "Perigo perto de você", "jungler inimigo chegando"),
-        ("ally_health", "Aliado com pouca vida", "experimental"),
+        ("ally_health", "Aliado com pouca vida", "experimental: pode errar"),
     ]),
 ]
 
-QUICK = [("O que faço?", "o que eu faço"), ("Tempos", "tempos"), ("Feitiços", "feitiços"),
-         ("Jungler?", "onde está o jungler"), ("Dragão", "dragão")]
+QUICK = [("O que faço?", "o que eu faço"), ("Tempos", "tempos"), ("Jungler?", "onde está o jungler"),
+         ("Dragão", "dragão"), ("Elo", "elo"), ("Build", "build"), ("Ouro", "ouro")]
 
 VOICE_HELP = (
     "No jogo: fiz azul · azul inimigo · mid sem flash · jungler inimigo top · o que eu faço · "
-    "dragão · tempos · feitiços · onde está o jungler.   Ajustes: pausar · continuar · "
-    "desligar feitiços · ligar visão · mais alto · mais baixo · mais rápido · mais devagar · "
+    "dragão · tempos · feitiços · onde está o jungler · elo · build · ouro · primeiro item.   Ajustes: pausar · continuar · "
+    "desligar feitiços · ligar visão · desligar lembrete de mapa · desligar overlay · mais alto · mais baixo · mais rápido · mais devagar · "
     "modo contínuo · modo tecla · calibrar minimapa · configurações"
 )
 
@@ -226,8 +230,12 @@ class App:
         self.current = None
         self._preview_img = None
         self._debounce_ids: dict = {}
+        self._segment_draws: list = []
         self._style()
         self._build()
+        self.overlay = Overlay(self.root, self.c.cfg.setdefault("overlay", {}))
+        self._overlay_at = 0.0
+        self.c.on_overlay_change = lambda: self.ui_q.put(self._overlay_changed)
         self.show("painel")
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -322,7 +330,7 @@ class App:
         holder.rowconfigure(0, weight=1)
         holder.columnconfigure(0, weight=1)
         for key, builder in (("painel", self._page_panel), ("avisos", self._page_alerts),
-                             ("voz", self._page_voice), ("minimapa", self._page_minimap),
+                             ("extras", self._page_extras), ("voz", self._page_voice), ("minimapa", self._page_minimap),
                              ("avancado", self._page_advanced)):
             page = tk.Frame(holder, bg=BG)
             page.grid(row=0, column=0, sticky="nsew")
@@ -363,6 +371,9 @@ class App:
         self.lbl_clock.pack(anchor="w")
         self.lbl_game = label(gb, "Aguardando partida", 9, MUTED)
         self.lbl_game.pack(anchor="w", fill="x")
+        self.lbl_extra = label(gb, "", 9, ACCENT, wraplength=300)
+        self.lbl_extra.pack(anchor="w", fill="x")
+        gb.bind("<Configure>", lambda e: self.lbl_extra.config(wraplength=max(120, e.width - 4)))
 
         jg, jb = card(p, "Jungler inimigo")
         jg.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
@@ -456,22 +467,18 @@ class App:
         comp.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         self.comp_frame = comp
         cb = tk.Frame(comp, bg=CARD)
-        cb.pack(fill="x", padx=12, pady=8)
+        cb.pack(fill="x", padx=12, pady=3)
         self._switch_row(cb, "competitive", "Modo competitivo",
-                         "Ligado: só o que as regras da Riot permitem. Desligado: libera feitiços e campos "
-                         "inimigos, leitura do minimapa e conselhos de jogada, com risco de banimento.")
+                         "Só o que as regras da Riot permitem. Desligado: risco de banimento.")
         self.switch_rows["competitive"][2].config(wraplength=560)
+        self._switch_row(cb, "jungler_minimap", "Exceção: avisar onde o jungler inimigo aparece",
+                         "Lê o minimapa só para o jungler inimigo. Zona cinzenta: por sua conta e risco.")
+        self.switch_rows["jungler_minimap"][2].config(wraplength=560)
         for col, (title, items) in enumerate(TOGGLES):
             outer, body = card(p, title)
             outer.grid(row=1, column=col, sticky="nsew", padx=(0 if col == 0 else 6, 6 if col == 0 else 0))
             for target, name, desc in items:
                 self._switch_row(body, target, name, desc)
-        nums, nb = card(p, "Tempos dos avisos (segundos)")
-        nums.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(12, 0))
-        nb.columnconfigure((0, 1, 2), weight=1, uniform="n")
-        self._spin(nb, "Sumido depois de", "vision.mia_seconds", 3, 30, 0, 0)
-        self._spin(nb, "Campo nascendo: avisar antes", "alerts.camp_lead", 5, 60, 0, 1)
-        self._spin(nb, "Conselho no máximo a cada", "alerts.advisor_interval", 15, 180, 0, 2)
 
     def _spin(self, parent, text, path, lo, hi, row, col):
         cell = tk.Frame(parent, bg=CARD)
@@ -505,6 +512,107 @@ class App:
         ttk.Scale(parent, from_=lo, to=hi, variable=var, command=changed).pack(fill="x", pady=(2, 0))
         value.config(text=fmt(var.get()))
         return var
+
+    def _segmented(self, parent, path, options):
+        """Botões lado a lado (um só ativo) ligados a um valor do config."""
+        seg = tk.Frame(parent, bg=INPUT)
+        btns = {}
+
+        def draw():
+            current = self.c.get(path)
+            for value, b in btns.items():
+                on = current == value
+                b.config(bg=CARD_HI if on else INPUT, fg=TEXT if on else MUTED,
+                         font=(FONT, 9, "bold" if on else "normal"))
+
+        def pick(value):
+            self.c.set(path, value)
+            draw()
+        for value, text in options:
+            b = tk.Label(seg, text=text, bg=INPUT, fg=MUTED, padx=10, pady=4, cursor="hand2", font=(FONT, 9))
+            b.pack(side="left", fill="x", expand=True)
+            b.bind("<Button-1>", lambda _e, v=value: pick(v))
+            btns[value] = b
+        draw()
+        self._segment_draws.append(draw)
+        return seg
+
+    def _page_extras(self, p):
+        p.columnconfigure((0, 1), weight=1, uniform="cols")
+        p.rowconfigure((0, 1), weight=1)
+
+        mc, mb = card(p, "Olhar o mapa")
+        mc.grid(row=0, column=0, sticky="nsew", padx=(0, 6), pady=(0, 6))
+        self._switch_row(mb, "map_reminder", "Lembrete de olhar o mapa",
+                         "O ideal é olhar a cada 3 a 5 s e depois de cada tropa, campo ou luta.")
+        row = tk.Frame(mb, bg=CARD)
+        row.pack(fill="x", pady=(4, 0))
+        self._segmented(row, "map_reminder.mode", [("bip", "Bip"), ("voz", "Voz: \"mapa\"")]).pack(
+            side="left", fill="x", expand=True)
+        flat_button(row, "Testar", lambda: play_beep(float(self.c.get("map_reminder.volume") or 0.35)),
+                    "chip", small=True).pack(side="left", padx=(6, 0))
+        self._segmented(mb, "map_reminder.interval",
+                        [(v, f"{k.capitalize()} · {v}s") for k, v in PRESETS.items()]).pack(fill="x", pady=(6, 0))
+        label(mb, "Fica duas vezes mais frequente no minuto antes de dragão, larvas, arauto e barão.",
+              8, MUTED, wraplength=300).pack(anchor="w", pady=(6, 0))
+
+        rc, rb = card(p, "Elo da partida")
+        rc.grid(row=0, column=1, sticky="nsew", padx=(6, 0), pady=(0, 6))
+        self._switch_row(rb, "rank", "Elo dos inimigos",
+                         "Maior elo, % de vitórias e média dos times no começo da partida.")
+        label(rb, "Chave da API da Riot: opcional, só se o cliente do LoL não responder.", 8, MUTED,
+              wraplength=300).pack(anchor="w", pady=(4, 2))
+        wrap = tk.Frame(rb, bg=INPUT, highlightbackground=BORDER, highlightthickness=1)
+        wrap.pack(fill="x")
+        self.api_key = tk.Entry(wrap, bg=INPUT, fg=TEXT, insertbackground=TEXT, relief="flat", bd=0, show="•",
+                                font=(FONT, 9), highlightthickness=0)
+        self.api_key.pack(fill="x", padx=8, pady=5)
+        self.api_key.insert(0, self.c.get("rank.riot_api_key") or "")
+        for ev in ("<FocusOut>", "<Return>"):
+            self.api_key.bind(ev, lambda _e: self.c.set("rank.riot_api_key", self.api_key.get().strip()))
+        bot = tk.Frame(rb, bg=CARD)
+        bot.pack(fill="x", pady=(6, 0))
+        flat_button(bot, "Buscar agora", self._rank_now, "chip", small=True).pack(side="left")
+        self.rank_status = label(bot, "", 8, MUTED, wraplength=220)
+        self.rank_status.pack(side="left", padx=(8, 0))
+
+        bc, bb = card(p, "Builds e economia")
+        bc.grid(row=1, column=0, sticky="nsew", padx=(0, 6), pady=(6, 0))
+        self._switch_row(bb, "builds", "Dicas de build", "pela composição inimiga: anticura, resistências...")
+        self._segmented(bb, "builds.style", [("auto", "Auto"), ("ad", "AD"), ("ap", "AP"), ("tank", "Tanque")]
+                        ).pack(fill="x", pady=(2, 4))
+        self._switch_row(bb, "economy", "Ouro por minuto e 1º item",
+                         "aos 8 min e a cada 5 min; nota o tempo do 1º item")
+        self.eco_status = label(bb, "", 9, ACCENT)
+        self.eco_status.pack(anchor="w", pady=(2, 0))
+
+        oc, ob = card(p, "Painel por cima do jogo")
+        oc.grid(row=1, column=1, sticky="nsew", padx=(6, 0), pady=(6, 0))
+        self._switch_row(ob, "overlay", "Painel no jogo", "LoL em modo Sem bordas; o clique passa direto")
+        self._segmented(ob, "overlay.position", [("esquerda", "Esquerda"), ("topo", "Topo"),
+                                                 ("direita", "Direita")]).pack(fill="x", pady=(2, 0))
+        self._slider(ob, "Opacidade", "overlay.opacity", 0.4, 1.0, lambda v: f"{int(round(v * 100))}%",
+                     lambda v: round(v, 2))
+        flat_button(ob, "Mostrar prévia (8 s)", self._overlay_preview, "chip", small=True).pack(
+            anchor="w", pady=(8, 0))
+        for t in ("map_reminder", "rank", "builds", "economy", "overlay"):
+            self.switch_rows[t][2].config(wraplength=280)
+
+    def _rank_now(self):
+        a = self.c.assistant
+        if not a.in_game:
+            self.rank_status.config(text="Entre numa partida primeiro.")
+            return
+        a.refresh_rank()
+        self.rank_status.config(text="buscando...")
+
+    def _overlay_preview(self):
+        self.overlay.preview(time.monotonic() + 8)
+        self._overlay_at = 0
+
+    def _overlay_changed(self):
+        self.overlay._content = None
+        self._overlay_at = 0
 
     def _page_voice(self, p):
         p.columnconfigure((0, 1), weight=1, uniform="cols")
@@ -598,8 +706,14 @@ class App:
         rc, rb = card(p, "Voltar à base antes do objetivo")
         rc.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
         self._spin(rb, "Sugerir com ouro a partir de", "recall.gold", 300, 4000, 0, 0)
+        nums, nb = card(p, "Tempos dos avisos (segundos)")
+        nums.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        nb.columnconfigure((0, 1, 2), weight=1, uniform="n")
+        self._spin(nb, "Sumido depois de", "vision.mia_seconds", 3, 30, 0, 0)
+        self._spin(nb, "Campo nascendo: avisar antes", "alerts.camp_lead", 5, 60, 0, 1)
+        self._spin(nb, "Conselho no máximo a cada", "alerts.advisor_interval", 15, 180, 0, 2)
         fc, fb = card(p, "Arquivos")
-        fc.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        fc.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(12, 0))
         label(fb, "O assistente abre ligado ou pausado como você deixou. Os tempos de nascimento de campos e "
                   "objetivos ficam em config.json (veja config.padrao.json); confira no patch atual.",
               9, MUTED, wraplength=620).pack(anchor="w")
@@ -817,12 +931,15 @@ class App:
             self.lbl_game.config(text=f"{st['champion']} · lado {side}")
             self.lbl_jg_name.config(text=st["enemy_jungler"] or "—")
             self.lbl_jg.config(text=st["jungler_info"] or "Ainda não foi visto.")
+            extra = " · ".join(x for x in (st.get("economy"), st.get("rank") and "Maior elo: " + st["rank"]) if x)
+            self.lbl_extra.config(text=extra)
             self._chip("jogo", f"Em partida {clock(st['game_time'])}", ACCENT)
         else:
             self.lbl_clock.config(text="--:--")
             self.lbl_game.config(text="Abra o LoL e entre numa partida; o assistente detecta sozinho.")
             self.lbl_jg_name.config(text="—")
             self.lbl_jg.config(text="Sem informação ainda.")
+            self.lbl_extra.config(text="")
             self._chip("jogo", "Aguardando partida", OFF)
         self._chip("voz", "Voz" if st["tts"].startswith("ok") else f"Voz: {short(st['tts'])}",
                    state_color(st["tts"]))
@@ -844,13 +961,20 @@ class App:
         else:
             self.badge.config(text="MODO LIVRE · RISCO", bg="#3a2c12", fg=WARN)
             self.comp_frame.config(highlightbackground=WARN)
-        self.mm_note.config(text="A leitura do minimapa fica desligada no modo competitivo (regras da Riot)."
-                            if comp else "")
+        if comp and self.c.jungler_exception:
+            note = "Modo competitivo: o minimapa é lido só para avisar onde o jungler inimigo aparece."
+        elif comp:
+            note = "A leitura do minimapa fica desligada no modo competitivo (regras da Riot)."
+        else:
+            note = ""
+        self.mm_note.config(text=note)
         for target, (sw, title_lbl, desc_lbl, desc) in self.switch_rows.items():
             locked = self.c.is_locked(target)
-            sw.set_disabled(locked)
-            title_lbl.config(fg=MUTED if locked else TEXT)
-            new_desc = "bloqueado no modo competitivo" if locked else desc
+            only_comp = target == "jungler_minimap" and not comp
+            sw.set_disabled(locked or only_comp)
+            title_lbl.config(fg=MUTED if (locked or only_comp) else TEXT)
+            new_desc = "bloqueado no modo competitivo" if locked else \
+                "só vale com o modo competitivo ligado" if only_comp else desc
             if desc_lbl.cget("text") != new_desc:
                 desc_lbl.config(text=new_desc, fg=WARN if locked else MUTED)
                 if new_desc and not desc_lbl.winfo_ismapped():
@@ -878,6 +1002,18 @@ class App:
         elif current in ids and self.voice_combo.current() != ids.index(current):
             self.voice_combo.current(ids.index(current))
         self.key_lbl.config(text=self.c.get("voice.push_to_talk_key"))
+        for draw in self._segment_draws:
+            draw()
+        self.rank_status.config(text=st.get("rank_status", "") if st["in_game"] or self.c.assistant.ranks.players
+                                else "busca sozinho no começo da partida")
+        self.eco_status.config(text=st.get("economy", "") if st["in_game"] else "")
+        now = time.monotonic()
+        if now - self._overlay_at >= 1.0:
+            self._overlay_at = now
+            try:
+                self.overlay.update(self.c.assistant.overlay_data(), now)
+            except Exception as exc:
+                print(f"[overlay] {exc}")
         self.root.after(400, self.refresh)
 
     def run(self):
@@ -886,6 +1022,7 @@ class App:
         self.root.mainloop()
 
     def close(self):
+        self.overlay.destroy()
         self.c.stop()
         self.root.destroy()
 
