@@ -1,0 +1,11 @@
+# Voz (sem elas o assistente funciona com comandos digitados)
+comtypes>=1.2; sys_platform == "win32"   # fala direto pela voz do Windows (SAPI)
+pyttsx3>=2.90               # fala (reserva)
+vosk>=0.3.45                # reconhecimento de voz offline
+sounddevice>=0.4.6          # microfone
+keyboard>=0.13.5            # tecla de push-to-talk
+# Visão do minimapa e das barras de vida (opcional)
+numpy>=1.24
+opencv-python-headless>=4.8
+mss>=9.0                    # captura de tela
+pillow>=10.0                # janela de calibração

@@ -1,0 +1,174 @@
+{
+  "live_client_url": "https://127.0.0.1:2999/liveclientdata/allgamedata",
+  "poll_interval": 1.0,
+  "voice": {
+    "enabled": true,
+    "mode": "push_to_talk",
+    "push_to_talk_key": "caps lock",
+    "vosk_model_path": "models/vosk-model-small-pt-0.3",
+    "sample_rate": 16000,
+    "input_device": null,
+    "use_grammar": true
+  },
+  "tts": {
+    "enabled": true,
+    "rate": 200,
+    "volume": 1.0,
+    "voice_hints": [
+      "maria",
+      "brazil",
+      "portug",
+      "pt-br",
+      "pt_br"
+    ],
+    "max_queue_age": 8
+  },
+  "features": {
+    "camp_timers": true,
+    "enemy_camp_timers": true,
+    "objective_timers": true,
+    "enemy_spell_timers": true,
+    "jungler_tracker": true,
+    "advisor": true
+  },
+  "alerts": {
+    "camp_lead": 15,
+    "enemy_camp_lead": 30,
+    "objective_leads": [
+      60,
+      30
+    ],
+    "advisor_interval": 40,
+    "advisor_min_score": 4.0,
+    "min_gap_same_alert": 20
+  },
+  "timers": {
+    "buff_first_spawn": 90,
+    "buff_respawn": 300,
+    "small_first_spawn": 90,
+    "small_respawn": 135,
+    "scuttle_first_spawn": 210,
+    "scuttle_respawn": 150,
+    "dragon_first_spawn": 300,
+    "dragon_respawn": 300,
+    "elder_respawn": 360,
+    "grubs_spawn": 480,
+    "grubs_despawn": 885,
+    "grubs_count": 3,
+    "herald_spawn": 900,
+    "herald_despawn": 1185,
+    "baron_spawn": 1200,
+    "baron_respawn": 360
+  },
+  "objective_kill_time": {
+    "dragon": 35,
+    "grubs": 40,
+    "herald": 40,
+    "baron": 45
+  },
+  "move_speed": 380,
+  "path_factor": 1.3,
+  "jungler_info_ttl": 60,
+  "spell_cooldowns": {},
+  "recall": {
+    "gold": 1100,
+    "hp_ratio": 0.4,
+    "window": [
+      70,
+      130
+    ]
+  },
+  "vision": {
+    "enabled": true,
+    "fps": 4,
+    "minimap_rect": null,
+    "monitor": 1,
+    "icon_ratio": 0.085,
+    "match_threshold": 0.62,
+    "require_red_ring": true,
+    "mia_seconds": 7,
+    "danger_distance": 2600,
+    "ally_health": {
+      "low_ratio": 0.3,
+      "hsv_low": [
+        90,
+        90,
+        110
+      ],
+      "hsv_high": [
+        115,
+        255,
+        255
+      ],
+      "bar_width_ratio": [
+        0.035,
+        0.08
+      ],
+      "bar_height_ratio": [
+        0.0065,
+        0.016
+      ],
+      "confirm_reads": 2
+    },
+    "alerts": {
+      "jungler": true,
+      "mia": true,
+      "danger": true,
+      "ally_health": false
+    },
+    "debug_dir": null
+  },
+  "ui": {
+    "start_enabled": true
+  },
+  "champion_profile": "auto",
+  "competitive_mode": true,
+  "competitive_exceptions": {
+    "jungler_minimap": true
+  },
+  "map_reminder": {
+    "enabled": true,
+    "mode": "bip",
+    "interval": 10,
+    "faster_near_objectives": true,
+    "start_at": 90,
+    "volume": 0.35
+  },
+  "economy": {
+    "enabled": true,
+    "gpm_alert": true,
+    "report_from": 480,
+    "report_every": 300,
+    "first_item_alert": true,
+    "gpm_grades": {},
+    "first_item_grades": [
+      540,
+      630,
+      720
+    ]
+  },
+  "rank": {
+    "enabled": true,
+    "announce": true,
+    "riot_api_key": "",
+    "platform": "br1",
+    "region": "americas",
+    "league_dir": ""
+  },
+  "builds": {
+    "enabled": true,
+    "announce": true,
+    "style": "auto"
+  },
+  "overlay": {
+    "enabled": true,
+    "position": "direita",
+    "opacity": 0.92,
+    "scale": 1.1,
+    "max_builds": 2,
+    "show_builds": true,
+    "show_rank": true,
+    "show_economy": true,
+    "show_jungler": true
+  }
+}
