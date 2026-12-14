@@ -220,8 +220,11 @@ O instalador instala o Node.js se faltar (pede a senha do Mac), baixa o sistema 
 Como o ícone funciona:
 
 - O sistema roda **em segundo plano**, no endereço http://127.0.0.1:8787, sem depender de nenhuma janela do Terminal.
-- Se ele já está rodando e não há versão nova, o clique só abre o navegador.
-- Se há versão nova no GitHub (ou o sistema não está rodando), abre-se uma janela do Terminal que baixa a atualização, instala o que for preciso, reinicia o sistema e abre o navegador. Essa janela pode ser fechada no fim.
+- **A cada clique, o ícone procura uma versão nova no GitHub.** Se houver, aparece uma janela com a lista do que mudou e a pergunta se deve baixar agora:
+  - **Atualizar**: abre-se uma janela do Terminal que baixa a atualização, instala o que for preciso, reinicia o sistema e abre o navegador. Essa janela pode ser fechada no fim.
+  - **Agora não**: o sistema abre como está. A pergunta volta no próximo clique.
+- Sem versão nova (ou sem internet), o clique só abre o navegador; se o sistema não estiver rodando, o Terminal o inicia antes.
+- A lógica do ícone fica em `scripts/mac/abrir.sh`, que chega com as atualizações. Instalações antigas (que atualizavam sem perguntar) trocam o lançador do ícone sozinhas na primeira vez que usam a versão nova.
 - Aulas salvas e a chave da API (`server/.env`) são preservadas nas atualizações. Na primeira vez, o Terminal pede a chave (dá para pular e colocar depois em `server/.env`).
 - Para encerrar o sistema: `bash ~/QuadroInteligente/scripts/mac/iniciar.command --parar` (ele também para ao desligar o Mac). Registro do servidor: `~/QuadroInteligente/quadro.log`.
 

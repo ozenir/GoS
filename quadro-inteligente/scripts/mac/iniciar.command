@@ -1,8 +1,8 @@
 #!/bin/bash
 # Quadro Inteligente - prepara e inicia o sistema em segundo plano (macOS).
-# Aberto pelo ícone quando é preciso atualizar ou iniciar: baixa a versão mais recente,
-# instala dependências, compila, inicia o servidor sem depender desta janela e abre o
-# navegador. No fim, esta janela pode ser fechada; o sistema continua rodando.
+# Aberto pelo ícone quando é preciso atualizar ou iniciar: baixa a versão mais recente (se o
+# professor aceitou), instala dependências, compila, inicia o servidor sem depender desta
+# janela e abre o navegador. No fim, esta janela pode ser fechada; o sistema continua rodando.
 #
 # Para encerrar o sistema:  bash ~/QuadroInteligente/scripts/mac/iniciar.command --parar
 #
@@ -32,9 +32,17 @@ main() {
     return 1
   fi
 
-  # 1. Versão mais recente
-  local updated=0
-  if [ -z "${QI_SEM_ATUALIZAR:-}" ]; then
+  # 1. Versão mais recente — só com o "sim" do professor. Pelo ícone, a pergunta já foi feita
+  #    (scripts/mac/abrir.sh abre atualizar.command ou iniciar-sem-atualizar.command); aberto
+  #    de outro jeito, pergunta aqui.
+  local updated=0 baixar=0
+  QI_DIR="$DEST" bash scripts/mac/instalar.sh --icone
+  if [ -n "${QI_ATUALIZAR:-}" ]; then
+    baixar=1
+  elif [ -z "${QI_SEM_ATUALIZAR:-}" ]; then
+    QI_DIR="$DEST" bash scripts/mac/instalar.sh --perguntar && baixar=1
+  fi
+  if [ "$baixar" = 1 ]; then
     QI_DIR="$DEST" bash scripts/mac/instalar.sh --atualizar
     [ $? -eq 10 ] && updated=1
   fi

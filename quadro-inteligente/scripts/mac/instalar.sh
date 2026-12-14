@@ -11,8 +11,11 @@
 #   4. abre o sistema.
 #
 # Modos usados pelo ícone:
+#   --perguntar   se há versão nova, pergunta numa janela se deve baixar: sai com 0 se o
+#                 professor aceitou, 2 se recusou e 1 se não há versão nova (ou está sem internet)
 #   --verificar   sai com 0 se há versão nova no GitHub (1 se não há ou se está sem internet)
 #   --atualizar   baixa a versão nova, se houver; sai com 10 quando atualizou
+#   --icone       põe no aplicativo do ícone o lançador desta versão
 #
 # Todo o script fica dentro de main(): o bash lê a função inteira antes de executar,
 # então a atualização pode substituir este arquivo enquanto ele roda.
@@ -34,7 +37,21 @@ main() {
   BRANCH="${BRANCH:-$DEFAULT_BRANCH}"
 
   case "$MODE" in
+    --perguntar)
+      atualizar_icone
+      local remote
+      remote="$(remote_version)" || return 1
+      [ "$remote" != "$(cat "$VERSION_FILE" 2>/dev/null)" ] || return 1
+      perguntar && return 0
+      return 2
+      ;;
+    --icone)
+      atualizar_icone
+      return 0
+      ;;
     --verificar)
+      # (o lançador antigo do ícone usa este modo: aproveita para trocá-lo pelo novo)
+      atualizar_icone
       local remote
       remote="$(remote_version)" || return 1
       [ "$remote" != "$(cat "$VERSION_FILE" 2>/dev/null)" ]
@@ -57,6 +74,72 @@ remote_version() {
     "https://api.github.com/repos/$REPO/commits/${BRANCH//\//%2F}" 2>/dev/null | head -c 40)"
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 1
   echo "$sha"
+}
+
+# O que mudou desde a versão instalada: títulos dos commits mais novos (até 5, um por linha).
+novidades() {
+  local here json
+  here="$(cat "$VERSION_FILE" 2>/dev/null)"
+  json="$(mktemp)" || return 0
+  if curl -fsS -m 8 "https://api.github.com/repos/$REPO/commits?sha=${BRANCH//\//%2F}&per_page=20" -o "$json" 2>/dev/null; then
+    QI_JSON="$json" QI_AQUI="$here" osascript -l JavaScript \
+      -e 'ObjC.import("Foundation"); ObjC.import("stdlib");' \
+      -e 'const txt = $.NSString.stringWithContentsOfFileEncodingError($.getenv("QI_JSON"), $.NSUTF8StringEncoding, null).js;' \
+      -e 'const here = $.getenv("QI_AQUI") || ""; const out = [];' \
+      -e 'for (const c of JSON.parse(txt)) { if (c.sha === here) break; const t = c.commit.message.split("\n")[0]; if (/^Merge /.test(t)) continue; out.push(t.length > 80 ? t.slice(0, 79) + "…" : t); }' \
+      -e 'out.slice(0, 5).join("\n")' 2>/dev/null
+  fi
+  rm -f "$json"
+}
+
+# Janela "Há uma versão nova": sai com 0 se o professor escolheu "Atualizar".
+perguntar() {
+  local lista msg resposta l
+  lista="$(novidades)"
+  msg="Há uma versão nova do Quadro Inteligente."
+  if [ -n "$lista" ]; then
+    msg+=$'\n\n'"O que mudou:"
+    while IFS= read -r l; do [ -n "$l" ] && msg+=$'\n'"• $l"; done <<< "$lista"
+  fi
+  msg+=$'\n\n'"Deseja baixar e instalar agora? Suas aulas e a chave da API são preservadas."
+  resposta="$(osascript \
+    -e 'on run argv' \
+    -e 'activate' \
+    -e 'set botoes to {"Agora não", "Atualizar"}' \
+    -e 'try' \
+    -e 'set r to display dialog (item 1 of argv) with title "Quadro Inteligente" buttons botoes default button "Atualizar" with icon ((POSIX file (item 2 of argv)) as alias)' \
+    -e 'on error number n' \
+    -e 'if n is -128 then return "Agora não"' \
+    -e 'set r to display dialog (item 1 of argv) with title "Quadro Inteligente" buttons botoes default button "Atualizar" with icon note' \
+    -e 'end try' \
+    -e 'return button returned of r' \
+    -e 'end run' \
+    "$msg" "$DEST/scripts/mac/QuadroInteligente.icns" 2>/dev/null)"
+  [ "$resposta" = "Atualizar" ]
+}
+
+# Programa que o ícone executa: só chama scripts/mac/abrir.sh, que chega com as atualizações.
+lancador() {
+  cat <<EOF
+#!/bin/bash
+# Quadro Inteligente: verifica se há versão nova (e pergunta se deve baixar) e abre o sistema.
+# A lógica fica em scripts/mac/abrir.sh, que é atualizado junto com o sistema.
+DEST="$DEST"
+if [ -f "\$DEST/scripts/mac/abrir.sh" ]; then
+  exec /bin/bash "\$DEST/scripts/mac/abrir.sh"
+fi
+open -a Terminal "\$DEST/scripts/mac/iniciar.command"
+EOF
+}
+
+# Põe no aplicativo do ícone o lançador desta versão (o antigo atualizava sem perguntar).
+atualizar_icone() {
+  local exe="$APP/Contents/MacOS/QuadroInteligente" novo
+  [ -d "$APP/Contents/MacOS" ] || return 0
+  novo="$(lancador)"
+  [ "$(cat "$exe" 2>/dev/null)" = "$novo" ] && return 0
+  # arquivo novo + renomear: o lançador antigo pode estar rodando neste momento
+  printf '%s\n' "$novo" > "$exe.novo" && chmod +x "$exe.novo" && mv -f "$exe.novo" "$exe"
 }
 
 # Baixa a versão mais recente e copia por cima da instalação. 10 = atualizou, 0 = já estava em dia, 1 = falhou.
@@ -140,17 +223,7 @@ instalar() {
   rm -rf "$APP"
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   cp "$DEST/scripts/mac/QuadroInteligente.icns" "$APP/Contents/Resources/QuadroInteligente.icns"
-  cat > "$APP/Contents/MacOS/QuadroInteligente" <<EOF
-#!/bin/bash
-# Sistema já rodando e sem versão nova: só traz o navegador para a frente.
-# Caso contrário, abre o Terminal para atualizar e iniciar (ele fecha sozinho no fim).
-DEST="$DEST"
-if curl -fs -m 2 -o /dev/null http://127.0.0.1:8787/api/health && ! bash "\$DEST/scripts/mac/instalar.sh" --verificar; then
-  open "http://127.0.0.1:8787"
-else
-  open -a Terminal "\$DEST/scripts/mac/iniciar.command"
-fi
-EOF
+  lancador > "$APP/Contents/MacOS/QuadroInteligente"
   chmod +x "$APP/Contents/MacOS/QuadroInteligente"
   cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -163,8 +236,8 @@ EOF
   <key>CFBundleExecutable</key><string>QuadroInteligente</string>
   <key>CFBundleIconFile</key><string>QuadroInteligente</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.0</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>3.0</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>LSMinimumSystemVersion</key><string>10.13</string>
   <key>LSUIElement</key><true/>
 </dict>
