@@ -287,7 +287,7 @@ export const MATH_CIRCLE_LESSON: LessonContentInput = {
       T("x2-t", "Exercício resolvido 2 · Quantas voltas dá a roda?", "subtitle"),
       ROWW("x2-row", [
         [1, [
-          DIAG("x2-fig", [-1.6, 5.4], [-0.9, 2.3], [
+          DIAG("x2-fig", [-1.6, 5.4], [-0.9, 2.7], [
             ground([-1.5, 0], [5.3, 0], "below"),
             circ([0, 1], 1, "ink"),
             sg([0, 0], [0, 2], "data", "both", "$60\\,\\text{cm}$"),

@@ -10,7 +10,7 @@ const S = 100; // unidades do SVG por unidade do diagrama
 const WIDTH = { sm: 0.38, md: 0.55, lg: 0.78, full: 1 } as const;
 const LABEL_SIZE = { sm: "0.8em", md: "0.95em", lg: "1.15em", xl: "1.35em" } as const;
 
-interface Label { x: number; y: number; dir: [number, number]; text: string; ink: string; size?: string; seg?: [number, number, number, number] }
+interface Label { x: number; y: number; dir: [number, number]; text: string; ink: string; size?: string; seg?: [number, number, number, number]; wedge?: [number, number, number, number, number] }
 interface Layer { ink: string; specs: R.PathSpec[]; fillOpacity?: number; highlight?: boolean; fillInk?: string; weight?: string; labels: Label[]; region?: boolean }
 
 const unit = (v: number[]) => {
@@ -39,10 +39,15 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
     // formas fechadas: outros rótulos evitam ficar dentro delas
     const region = s.kind === "rect" || s.kind === "circle" || s.kind === "body" || (s.kind === "polygon" && s.closed);
     const L: Layer = { ink: s.ink, specs: [], labels: [], region };
-    const label = (at: number[], dir: [number, number], text: string, size?: string, seg?: [number[], number[]]) => {
+    // wedge (rótulo de ângulo): vértice (SVG), raio do arco (SVG), ângulo inicial e abertura (rad)
+    const label = (at: number[], dir: [number, number], text: string, size?: string, seg?: [number[], number[]], wedge?: [number[], number, number, number]) => {
       if (!text) return;
       const [x, y] = pct(at);
-      L.labels.push({ x, y, dir, text, ink: s.ink, size, seg: seg && [...pct(seg[0]), ...pct(seg[1])] });
+      L.labels.push({
+        x, y, dir, text, ink: s.ink, size,
+        seg: seg && [...pct(seg[0]), ...pct(seg[1])],
+        wedge: wedge && [...pct(wedge[0]), (wedge[1] / W) * 100, wedge[2], wedge[3]],
+      });
     };
     switch (s.kind) {
       case "point": {
@@ -150,8 +155,14 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
             L.specs.push(...R.arrowHead(p, [-Math.sin(end) * sign, Math.cos(end) * sign], base * 0.55, seed));
           }
         }
+        // rótulo dentro da abertura, na bissetriz, logo depois do arco; o layout o mantém na abertura
+        const b1 = Math.atan2(u1[1], u1[0]);
+        let span = Math.atan2(u2[1], u2[0]) - b1;
+        while (span <= -Math.PI) span += 2 * Math.PI;
+        while (span > Math.PI) span -= 2 * Math.PI;
+        const w0 = span > 0 ? b1 : b1 + span;
         const bis = unit([u1[0] + u2[0], u1[1] + u2[1]]);
-        label([v[0] + bis[0] * r * 1.45, v[1] + bis[1] * r * 1.45], [0, 0], s.label);
+        label([v[0] + bis[0] * r * 1.45, v[1] + bis[1] * r * 1.45], [0, 0], s.label, undefined, undefined, [v, r, w0, Math.abs(span)]);
         break;
       }
       case "rect": {
@@ -239,7 +250,7 @@ export function DiagramBlock({ el }: { el: DiagramEl }) {
             </svg>
             {l.labels.map((lb, k) => (
               <div key={`l${k}`} className="pointer-events-none absolute inset-0" style={{ fontSize: lb.size ?? "0.95em" }} data-layer={i}>
-                <OverlayLabel x={lb.x} y={lb.y} dir={lb.dir} seg={lb.seg} className={`ink-${lb.ink}`}>
+                <OverlayLabel x={lb.x} y={lb.y} dir={lb.dir} seg={lb.seg} wedge={lb.wedge} className={`ink-${lb.ink}`}>
                   <Rich text={lb.text} />
                 </OverlayLabel>
               </div>

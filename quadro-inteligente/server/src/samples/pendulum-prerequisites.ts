@@ -1115,10 +1115,10 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
             sg([0, 0], [0.776, -2.898], "ink"),
             ang([0, 0], [0, -1], [0.776, -2.898], 1.2, "$0{,}1\\,\\text{rad}$"),
             ball([0.776, -2.898], 0.2, "blue", "$0{,}2\\,\\text{kg}$"),
-          ], "sm", "fio de $0{,}5\\,\\text{m}$ (ângulo exagerado)"),
+          ], "sm", "fio de $0{,}5\\,\\text{m}$"),
         ]],
         [1.8, [
-          T("p14-e", "Uma bolinha de $0{,}2\\,\\text{kg}$, presa a um fio de $0{,}5\\,\\text{m}$, está afastada $0{,}1\\,\\text{rad}$ da vertical. Use $g = 10\\,\\text{m/s}^2$ e $\\sin 0{,}1 \\approx 0{,}1$."),
+          T("p14-e", "Uma bolinha de $0{,}2\\,\\text{kg}$, presa a um fio de $0{,}5\\,\\text{m}$, está afastada $0{,}1\\,\\text{rad}$ da vertical (no desenho, o ângulo está exagerado). Use $g = 10\\,\\text{m/s}^2$ e $\\sin 0{,}1 \\approx 0{,}1$."),
         ]],
       ]),
       LIST("p14-q", [

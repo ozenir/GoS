@@ -21,6 +21,11 @@ const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, -1], [0, 1], [0.8, -0.8],
 const GAPS = [0.2, 0.55, 1.0, 1.6, 2.3];
 /** Afastamento lateral (em em) dos rótulos de traços e posições ao longo deles (fração do comprimento). */
 const SIDE_GAPS = [0.3, 0.6, 1.0, 1.5];
+/** Rótulos de ângulo: folga além do arco (em em) e posições dentro da abertura (fração dela, a partir de um lado). */
+const WEDGE_DIST = [0.15, 0.4, 0.75, 1.2, 1.8];
+const WEDGE_FRAC = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8];
+/** Abertura mínima (rad, ~35°) para o rótulo do ângulo ir dentro dela. */
+export const WEDGE_MIN = 0.6;
 const ALONG = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
 /** Folga mínima entre rótulos e entre um rótulo e traços de outras formas (em em). */
 const LABEL_CLEAR = 0.45;
@@ -88,7 +93,11 @@ export function layoutLabels(box: HTMLElement) {
   // rótulos fixos (marcas dos eixos) entram como obstáculos
   labels.filter((l) => l.dataset.fixed).forEach((l) => placed.push(rectOf(l)));
 
-  for (const l of labels.filter((x) => !x.dataset.fixed)) {
+  // rótulos de ângulo primeiro: eles só cabem dentro da abertura; os de traços podem deslizar
+  const free = labels.filter((x) => !x.dataset.fixed);
+  const inWedge = (x: HTMLElement) => Number(x.dataset.wedge?.split(",")[4] ?? 0) >= WEDGE_MIN;
+  const order = [...free.filter(inWedge), ...free.filter((x) => !inWedge(x))];
+  for (const l of order) {
     const nat = rectOf(l);
     const w = nat.r - nat.l, h = nat.b - nat.t;
     const em = parseFloat(getComputedStyle(l).fontSize) || 16;
@@ -121,7 +130,30 @@ export function layoutLabels(box: HTMLElement) {
         const d = half(ux, uy) + g * em;
         cands.push([x2 + ux * d, y2 + uy * d], [x1 - ux * d, y1 - uy * d]);
       }
-    } else {
+    }
+    // rótulo de ângulo: dentro da abertura, perto da bissetriz, logo depois do arco. Ângulo estreito
+    // (menos de ~35°) não comporta o texto: aí ele fica ao lado do arco, como os demais rótulos.
+    const wedge = l.dataset.wedge?.split(",").map(Number);
+    let outsideWedge: ((x: number, y: number) => number) | null = null;
+    let reach = 1.2; // custo por em de afastamento da posição pedida
+    if (wedge && wedge.length === 5 && wedge[4] >= WEDGE_MIN) {
+      const vx = (wedge[0] / 100) * W, vy = (wedge[1] / 100) * H, rr = (wedge[2] / 100) * W, a0 = wedge[3], span = wedge[4];
+      const half = (dx: number, dy: number) => Math.abs(dx) * (w / 2) + Math.abs(dy) * (h / 2);
+      for (const k of WEDGE_DIST) for (const f of WEDGE_FRAC) {
+        const a = a0 + span * f, ux = Math.cos(a), uy = Math.sin(a);
+        const d = rr + half(ux, uy) + k * em;
+        cands.push([vx + ux * d, vy + uy * d]);
+      }
+      reach = 0.4; // dentro da abertura, afastar um pouco do arco é barato
+      // fora da abertura o α deixa de "apontar" para o seu ângulo: custo alto (texto sobre texto ainda é pior)
+      outsideWedge = (x, y) => {
+        let t = Math.atan2(y - vy, x - vx) - a0;
+        while (t < 0) t += 2 * Math.PI;
+        while (t >= 2 * Math.PI) t -= 2 * Math.PI;
+        return 40 * (t <= span ? 0 : Math.min(t - span, 2 * Math.PI - t));
+      };
+    }
+    if (!seg || seg.length !== 4) {
       const order = [dir, ...DIRS.filter(([x, y]) => x !== dir[0] || y !== dir[1])];
       for (const g of GAPS) for (const [dx, dy] of order) {
         if (!dx && !dy) continue;
@@ -156,7 +188,8 @@ export function layoutLabels(box: HTMLElement) {
       const outY = Math.max(0, -r.t) + Math.max(0, r.b - H);
       // texto sobre texto é o pior caso: custa mais que cruzar qualquer traço
       const score = (over > 0.5 ? 120 + (over / (w * h)) * 200 : 0) + hits * 5 + (inside / (w * h)) * 9 + (near / (w * h)) * 8 + ambig * 12 + crowd * 0.4
-        + (outX / em) * 10 + (outY / em) * 1.5 + (Math.hypot(cx - ncx, cy - ncy) / em) * 1.2;
+        + (outX / em) * 10 + (outY / em) * 1.5 + (Math.hypot(cx - ncx, cy - ncy) / em) * reach
+        + (outsideWedge ? outsideWedge(cx, cy) : 0);
       if (score < bestScore - 1e-6) { bestScore = score; best = [cx, cy]; }
       if (score === 0) break;
     }

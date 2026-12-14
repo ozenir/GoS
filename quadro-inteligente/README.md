@@ -286,6 +286,17 @@ npm run typecheck   # shared, server e web
 npm test            # esquema, avaliador de expressões, validação, pipeline pedagógico e aulas modelo
 ```
 
+Verificação visual das aulas (com o sistema rodando; precisa do Playwright com o Chromium):
+
+```bash
+node scripts/verificar-quadros.mjs                 # todas as aulas, em dois temas
+node scripts/verificar-quadros.mjs <id-da-aula>    # só uma aula
+```
+
+Abre cada etapa como na apresentação e aponta etapas que precisam de rolagem, letras de fórmula
+cortadas, linhas de derivação encostadas, rótulos de figura sobrepostos ou fora da figura e rótulos de
+ângulo fora da abertura do ângulo.
+
 O teste do pipeline usa um provedor simulado apenas para verificar orquestração, validação, correção automática e persistência; a aplicação em si sempre usa a IA real.
 
 ## Trocar o provedor de IA

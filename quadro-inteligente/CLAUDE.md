@@ -21,7 +21,10 @@ Resumo do que não pode faltar:
 - Aula focada em exercícios: variante "aula de exercícios" do método (exercícios resolvidos numerados
   com item gêmeo, desafios com a resolução só no roteiro); verifique com `assertExercicios`. Referência:
   `server/src/samples/matematica-circulo.ts`.
-- Revise com capturas de tela: nenhuma etapa pode precisar de rolagem.
+- Revise com capturas de tela: nenhuma etapa pode precisar de rolagem, e nenhum texto pode ficar
+  cortado ou sobreposto (fórmulas, rótulos de figura; rótulo de ângulo dentro da abertura). Rode
+  `node scripts/verificar-quadros.mjs <id-da-aula>` com o sistema no ar: ele aponta rolagem, corte e
+  sobreposição em todas as etapas. Corrija na regra geral (CSS/posicionamento), não só na aula.
 
 ## Comandos
 

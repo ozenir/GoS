@@ -106,6 +106,10 @@ os itens gêmeos e que nenhum desafio mostra a resolução no quadro.
 
 - [ ] `npm test -w server` e `npm run typecheck` passam (inclui `assertMetodo`).
 - [ ] Cada etapa cabe numa tela, sem rolar (conferir com capturas de tela).
+- [ ] Nenhum texto cortado nem sobreposto: letras das fórmulas inteiras (o α do numerador, os
+      índices), linhas da derivação sem encostar, rótulos dentro da figura e sem encavalar, rótulo de
+      ângulo (α, 60°) dentro da abertura do ângulo. Confira com `node scripts/verificar-quadros.mjs <id>`
+      (sistema rodando), que abre cada etapa em dois temas e aponta rolagem, corte e sobreposição.
 - [ ] Nenhuma instrução ao professor no quadro; toda etapa tem orientação no roteiro.
 - [ ] Cada tijolo tem: por quê, concreto, desenho, regra derivada com rascunho, pergunta relâmpago,
       exemplo pensado em voz alta, cartão, apoio que diminui até "sem o cartão", escada de dicas,

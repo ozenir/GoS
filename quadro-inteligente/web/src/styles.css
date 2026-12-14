@@ -166,7 +166,11 @@ html { scroll-behavior: smooth; }
 
 .qi-board .katex { font-size: 1.08em; color: inherit; }
 .qi-board .qi-display .katex-display { margin: 0; }
-.qi-board .qi-display { overflow-x: auto; overflow-y: hidden; }
+/* A caixa precisa de rolagem horizontal (fórmulas largas), o que obriga a cortar na vertical:
+   a folga em cima e embaixo evita cortar letras que passam da altura calculada pelo KaTeX
+   (ex.: o α no numerador de uma fração, com a letra de mão ou em outro navegador). A margem
+   negativa devolve a folga: a etapa ocupa exatamente o mesmo espaço (nada passa a rolar). */
+.qi-board .qi-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.5em; margin-block: -0.5em; }
 /* derivação com anotações embaixo: contas à esquerda, para cada anotação ficar logo sob a sua linha */
 .qi-board .qi-der-below .qi-display .katex-display > .katex { text-align: left; }
 
