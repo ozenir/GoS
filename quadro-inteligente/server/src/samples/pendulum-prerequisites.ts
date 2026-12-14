@@ -27,11 +27,9 @@
  *   4 radiano (x = Rθ) · 5 taxa de variação · 6 período, frequência e ω.
  */
 import type { LessonContentInput } from "@qi/shared";
-import { ang, arc, ball, block, circ, DER, DIAG, EQ, GRAPH, ground, LIST, lbl, NOTE, pad, pt, ROWW, sg, step, T, TAB, vc } from "./kit.ts";
+import { ang, BLANK, arc, ball, block, circ, DER, DIAG, EQ, GRAPH, ground, LIST, lbl, NOTE, pad, pt, ROWW, sg, step, T, TAB, vc } from "./kit.ts";
 import { CARD, CHECK, CRA, explain, FADE, hints, ME, REVIEW, REVIEW_FIX, SESSION, WHY } from "./metodo.ts";
 
-/** Lacuna do exemplo com apoio retirado (o aluno completa). */
-const BLANK = "$\\square$";
 
 export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
   plan: {
@@ -685,7 +683,7 @@ export const PENDULUM_PREREQ_LESSON: LessonContentInput = {
     step("t4", "definitions", "Tijolo 4 · Entender: o radiano", "Descobrir com um pote e um barbante que a volta tem 2π raios; definir o radiano como arco sobre raio e usar x = Rθ.", [
       T("t4-t", "Tijolo 4 · O radiano", "subtitle"),
       NOTE("t4-why", "info", "Para pensar", "Por que a calculadora tem o modo RAD? O que é, afinal, um ângulo de $1$ radiano?"),
-      T("t4-c", "Experimento: quantos pedaços de barbante do tamanho do raio cabem na volta do pote? $\\square$"),
+      T("t4-c", "Experimento: quantos pedaços de barbante do tamanho do raio cabem na volta do pote? ______"),
       ROWW("t4-row", [
         [1, [
           DIAG("t4-fig", [-2.5, 2.7], [-2.4, 2.5], [

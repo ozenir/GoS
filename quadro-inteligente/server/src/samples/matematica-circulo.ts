@@ -22,11 +22,9 @@
  *         e4 d1 d2 d3 d4 d5 fim.
  */
 import type { LessonContentInput, Shape } from "@qi/shared";
-import { ang, arc, ball, circ, DER, DIAG, ground, LIST, lbl, NOTE, pad, poly, pt, rect, ROWW, sg, step, T, TAB } from "./kit.ts";
+import { ang, BLANK, arc, ball, circ, DER, DIAG, ground, LIST, lbl, NOTE, pad, poly, pt, rect, ROWW, sg, step, T, TAB } from "./kit.ts";
 import { CARD, CHALLENGE, CHECK, CRA, explain, FADE, hints, ME, RESOLVED, REVIEW, REVIEW_FIX, solution, TWIN, WHY } from "./metodo.ts";
 
-/** Lacuna (o aluno completa). */
-const BLANK = "$\\square$";
 
 type P = [number, number];
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -383,7 +381,7 @@ export const MATH_CIRCLE_LESSON: LessonContentInput = {
     step("t2", "concepts", "Ideia 2 · Entender: o comprimento do arco", "Ver, dobrando uma tampa de papel, que o arco é a mesma fração do contorno que o ângulo é da volta; acompanhar o exercício resolvido 4.", [
       T("t2-t", "Ideia 2 · O comprimento do arco", "subtitle"),
       NOTE("t2-why", "info", "Para pensar", "Em $15$ minutos, que parte da volta a ponta do ponteiro dos minutos percorre? E em $20$ minutos?"),
-      T("t2-c", "Contorno de um círculo de papel $= \\square\\,\\text{cm}$. Dobre em 4: o arco de um quarto mede $\\square\\,\\text{cm}$."),
+      T("t2-c", "Contorno de um círculo de papel: ______ cm. Dobre em 4: o arco de um quarto mede ______ cm."),
       ROWW("t2-row", [
         [1, [
           DIAG("t2-fig", [-2.5, 2.7], [-2.4, 2.6], [
@@ -570,7 +568,7 @@ export const MATH_CIRCLE_LESSON: LessonContentInput = {
     step("t3", "concepts", "Ideia 3 · Entender: a área do setor", "Ver, dobrando um círculo de papel em fatias, que o setor é a mesma fração da área que o ângulo é da volta; acompanhar o exercício resolvido 7.", [
       T("t3-t", "Ideia 3 · A área do setor circular", "subtitle"),
       NOTE("t3-why", "info", "Para pensar", "Uma pizza cortada em $8$ fatias iguais: que fração da pizza é cada fatia? E que ângulo cada fatia tem no centro?"),
-      T("t3-c", "Dobre um círculo de papel ao meio três vezes. Quantas fatias? $\\square$ · Ângulo de cada uma: $\\square$ · Fração da área: $\\square$"),
+      T("t3-c", "Dobre um círculo de papel ao meio três vezes. Quantas fatias? ______  Ângulo de cada uma: ______  Fração da área: ______"),
       ROWW("t3-row", [
         [1, [
           DIAG("t3-fig", [-2.5, 2.7], [-2.4, 2.6], [
@@ -735,7 +733,7 @@ export const MATH_CIRCLE_LESSON: LessonContentInput = {
     step("t4", "concepts", "Ideia 4 · Entender: regiões compostas", "Ver, recortando um furo num círculo de papel, que a área de uma região é a soma ou a diferença das peças; acompanhar o exercício resolvido 9.", [
       T("t4-t", "Ideia 4 · Regiões compostas: somar e tirar peças", "subtitle"),
       NOTE("t4-why", "info", "Para pensar", "Como calcular a área de uma figura que não tem fórmula pronta — como a de um CD, que tem um furo no meio?"),
-      T("t4-c", "Recorte um círculo de papel e, no centro dele, um círculo menor. O anel que sobrou $=$ círculo grande $-$ $\\square$"),
+      T("t4-c", "Recorte um círculo de papel e, no centro dele, um círculo menor. O anel que sobrou $=$ círculo grande $-$ ______"),
       ROWW("t4-row", [
         [1, [
           DIAG("t4-fig", [-2.4, 2.6], [-2.3, 2.4], [

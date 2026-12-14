@@ -11,6 +11,9 @@ type Anchor = "center" | "left" | "right" | "above" | "below";
 type Arrow = "none" | "end" | "start" | "both";
 type P = [number, number];
 
+/** Lacuna para o aluno completar: uma linha em branco (o □ parecia caractere quebrado). */
+export const BLANK = "______";
+
 export const T = (id: string, content: string, variant: Variant = "body", ink: Ink = "ink"): LeafEl => ({ id, type: "text", variant, content, ink, align: "left" });
 export const EQ = (id: string, latex: string, ink: Ink = "ink", size: Size = "lg", label = ""): LeafEl => ({ id, type: "equation", latex, ink, size, align: "left", label, marks: [] });
 /** Equação com marcações (\qimark{id}{trecho} no LaTeX). */
