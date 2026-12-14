@@ -200,6 +200,20 @@ export const SAMPLE_SIMULATORS: Record<string, LessonSimulatorInput> = {
     studentQuestions: [{ question: "O que o c indica no gráfico?", answer: "O ponto em que a parábola corta o eixo y: f(0) = c." }],
   },
 
+  "modelo-matematica-circulo-arco-setor": {
+    kind: "circle_sector",
+    title: "A fração da volta",
+    goal: "Ver que o arco e a área do setor são a mesma fração (α/360) do contorno e da área do círculo.",
+    params: P({ R: 12, alpha: 60 }),
+    experiments: [
+      ex("e1", "O exercício 4", "Raio 12 cm e ângulo de 60°.", { R: 12, alpha: 60 }, "Que fração da volta? Quanto mede o arco?", "1/6 da volta; o arco é 1/6 de 24π, ou seja, 4π ≈ 12,57 cm."),
+      ex("e2", "Dobrando o ângulo", "Mesmo raio, ângulo de 120°.", { R: 12, alpha: 120 }, "O que acontece com o arco e com a área do setor?", "Os dois dobram: o arco vai a 8π ≈ 25,1 cm e o setor de 24π para 48π cm². Ângulo e pedaço são proporcionais."),
+      ex("e3", "Dobrando o raio", "Volte a 60° e mude o raio para 24 cm.", { R: 24, alpha: 60 }, "O arco dobra? E a área do setor?", "O arco dobra (8π), mas a área do setor fica 4 vezes maior (de 24π para 96π cm²): a área usa o raio ao quadrado."),
+      ex("e4", "Um quarto de pizza", "Raio 8 cm, ângulo de 90° (exercício 7).", { R: 8, alpha: 90 }, "Qual é a área do setor?", "1/4 de 64π = 16π ≈ 50,27 cm². Com π ≈ 3,14 dá 50,24 cm²."),
+    ],
+    studentQuestions: [{ question: "Por que a área do setor cresce mais depressa que o arco quando aumento o raio?", answer: "O arco usa R (comprimento) e a área usa R² (área): dobrando o raio, o arco dobra e a área quadruplica." }],
+  },
+
   "exemplo-pendulo-simples": {
     kind: "pendulum",
     title: "O período do pêndulo",

@@ -18,6 +18,9 @@ Resumo do que não pode faltar:
   no começo; mistura, explicação e ticket de saída no fim.
 - Use os textos-padrão de `server/src/samples/metodo.ts` e registre a aula no teste com
   `assertMetodo` (`server/test/metodo.ts`).
+- Aula focada em exercícios: variante "aula de exercícios" do método (exercícios resolvidos numerados
+  com item gêmeo, desafios com a resolução só no roteiro); verifique com `assertExercicios`. Referência:
+  `server/src/samples/matematica-circulo.ts`.
 - Revise com capturas de tela: nenhuma etapa pode precisar de rolagem.
 
 ## Comandos

@@ -754,7 +754,7 @@ export const LESSON_ICONS = [
   "grandezas", "movimento-uniforme", "muv", "queda-livre", "vetores", "lancamento", "mcu", "newton", "plano-inclinado",
   "polias", "centripeta", "trabalho", "energia", "mola", "colisao", "orbita", "equilibrio", "alavanca", "pressao", "empuxo",
   "kepler", "cinematica", "graficos", "choque", "fluxo",
-  "questoes", "tijolos", "parabola", "pendulo", "chama", "folha", "mapa", "engrenagem", "crase", "balao",
+  "questoes", "tijolos", "parabola", "setor", "pendulo", "chama", "folha", "mapa", "engrenagem", "crase", "balao",
 ] as const;
 export type LessonIcon = (typeof LESSON_ICONS)[number];
 

@@ -50,6 +50,23 @@ Cada tijolo tem duas etapas. **Entender:** pergunta de "por quê" → experiênc
 
 A ligação entre as duas aulas fica nos campos `prerequisiteLesson` / `prerequisiteFor` da aula (definidos em `server/src/samples/seed.ts`). Para repetir o experimento em outra aula, escreva a aula de pré-requisitos no mesmo formato e registre-a em `BASE` com `prerequisiteFor: "<id da aula>"`.
 
+## Matemática · Círculo: área, arco e setor (aula de exercícios)
+
+Aula de exercícios em 4 encontros (`server/src/samples/matematica-circulo.ts`), no método de
+`docs/METODO-DE-AULA.md`, com a variante "aula de exercícios". A ideia que une tudo é a **fração da
+volta** ($\alpha/360^\circ$): o arco é essa fração do contorno $2\pi R$, e o setor, essa fração da área
+$\pi R^2$.
+
+| Encontro | Etapas | Conteúdo |
+|---|---|---|
+| 1 | 1–6 | partes do círculo, aquecimento; contorno e área (pizza rearrumada); exercícios resolvidos 1–3 |
+| 2 | 7–14 | revisão; comprimento do arco (4–6) e área do setor (7–8) |
+| 3 | 15–19 | revisão; regiões compostas: coroa (9) e segmento circular (10); mistura |
+| 4 | 20–26 | revisão; 5 desafios (resolução só nas orientações do roteiro); ticket de saída |
+
+São 10 exercícios resolvidos, cada um com um item gêmeo para o aluno, e 5 desafios em que o quadro
+mostra só o enunciado e a figura. O simulador **Arco e setor circular** deixa mudar o raio e o ângulo.
+
 ## Física · Mecânica, por fundamento
 
 A Física é organizada por **fundamento**, não por série (a BNCC organiza o Ensino Médio por área e habilidades, sem fixar a série de cada conteúdo). A lista de fundamentos e a ordem ficam em `shared/src/catalog.ts` (`CURRICULUM`); cada fundamento tem uma **aula** (`fisica-<fundamento>`) e uma **aula de exercícios** (`fisica-<fundamento>-questoes`). Quando mais de uma aula pronta cobre o mesmo fundamento, elas são juntadas numa aula só (e as listas de questões, numa lista só, em blocos, com as questões renumeradas) por `server/src/samples/fisica/merge.ts`.
@@ -173,7 +190,8 @@ A aula de exercícios de cada fundamento é a aula **"Questões resolvidas"**: b
 | Pressão na profundidade e prensa hidráulica | Hidrostática |
 | Bloco no líquido (peso, empuxo, fração submersa, peso aparente) | Empuxo |
 | Pêndulo simples (integração numérica) | Pêndulo simples |
-| Função quadrática | Matemática |
+| Função quadrática | Matemática (função do 2º grau) |
+| Arco e setor circular (fração da volta, arco, área do setor) | Matemática (círculo, arco e setor) |
 | Reações químicas com moléculas (balanceamento, limitante) | Química |
 | Fotossíntese e fatores limitantes | Biologia |
 

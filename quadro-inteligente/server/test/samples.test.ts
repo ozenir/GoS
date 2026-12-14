@@ -2,7 +2,7 @@
  * Aulas modelo do sistema: todas precisam passar na mesma validação
  * semântica aplicada às aulas geradas (ids, roteiro, LaTeX, rascunhos).
  */
-import { assertMetodo } from "./metodo.ts";
+import { assertExercicios, assertMetodo } from "./metodo.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -155,4 +155,22 @@ test("pêndulo: aula de pré-requisitos ligada à aula e com todos os passos da 
   const diag = c.steps.find((s) => s.id === "p3")!.board.find((el) => el.id === "p3-q") as { items: string[] };
   assert.equal(diag.items.length, 6);
   assert.ok(c.simulator && c.simulator.experiments.length >= 4, "o desafio é testado no simulador");
+});
+
+test("matemática: aula de exercícios de círculo, arco e setor segue o método", async () => {
+  const { seedSamples } = await import("../src/samples/seed.ts");
+  const { lessons } = await import("../src/store.ts");
+  seedSamples();
+  const aula = lessons.get("modelo-matematica-circulo-arco-setor")!;
+  assert.equal(aula.subject, "Matemática");
+  assert.equal(aula.icon, "setor");
+  const c = aula.content!;
+  // 4 encontros: contorno e área | arco e setor | regiões compostas e mistura | desafios e ticket
+  assert.deepEqual(c.steps.map((s) => s.id), [
+    "p1", "p2", "t1", "t1p", "x2", "x3",
+    "e2", "t2", "t2p", "x5", "x6", "t3", "t3p", "x8",
+    "e3", "t4", "t4p", "x10", "m1",
+    "e4", "d1", "d2", "d3", "d4", "d5", "fim",
+  ]);
+  assertExercicios(c, "círculo, arco e setor", { resolved: 10, challenges: 5 });
 });

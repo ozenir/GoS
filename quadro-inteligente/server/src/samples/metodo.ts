@@ -15,3 +15,9 @@ export const SESSION = "Faça só os tijolos que o diagnóstico apontou; pule os
 export const hints = (a: string, b: string, c: string) =>
   `Escada de dicas, se ele travar (uma de cada vez, esperando uns 20 segundos entre elas): 1) ${a}; 2) ${b}; 3) ${c}; 4) faça o primeiro passo junto com ele. Só mostre a resposta depois disso — e, em seguida, dê um item parecido para ele fazer sozinho.`;
 export const explain = (expected: string) => `Autoexplicação: não ajude e não complete a frase por ele. Resposta esperada: ${expected}`;
+
+// --- Aula de exercícios (variante do método; docs/METODO-DE-AULA.md) ---
+export const RESOLVED = "Exercício resolvido comentado: leia o enunciado junto com o aluno e peça que ele sublinhe os dados e diga com as palavras dele o que se pede. Antes de revelar cada linha da resolução, pergunte \"qual é o próximo passo do cartão?\" e espere a resposta (no modo Manual, pare depois desta fala). Ele copia a resolução no caderno.";
+export const TWIN = "Item gêmeo: o mesmo raciocínio com outros números. Agora ele faz sozinho, com o cartão à vista, em uns 3 minutos — você só observa. Corrija na hora, começando pelo que ele acertou; se errar, refaça junto só o passo errado.";
+export const CHALLENGE = "Desafio: sem o cartão e sem dicas no começo — dê uns 6 minutos para ele tentar no caderno. A resolução NÃO aparece no quadro: está só nas orientações desta etapa. Valorize a estratégia (desenhar, pintar a região, separar em peças) mais do que a conta.";
+export const solution = (text: string) => `Resolução (só no roteiro — não aparece no quadro): ${text}`;

@@ -70,7 +70,8 @@ Encontro 2..n · os tijolos       revisão relâmpago → (tijolo k · entender 
 ## 4. Como escrever no código
 
 - Textos-padrão das orientações: `server/src/samples/metodo.ts` (`WHY`, `CRA`, `ME`, `CARD`, `FADE`,
-  `CHECK`, `REVIEW`, `REVIEW_FIX`, `SESSION`, `hints(...)`, `explain(...)`). Complete cada um com o que é
+  `CHECK`, `REVIEW`, `REVIEW_FIX`, `SESSION`, `hints(...)`, `explain(...)`; na aula de exercícios,
+  também `RESOLVED`, `TWIN`, `CHALLENGE` e `solution(...)`). Complete cada um com o que é
   específico daquele tijolo (material, resposta esperada, dicas).
 - Ids: `tN` / `tNp` para os tijolos, `eN` para a abertura de encontro; no quadro do `tNp`, `tN-proc`,
   `tN-fade` (última linha `"sem o cartão"`) e uma nota de tom `warning`. O erro frequente do tijolo
@@ -80,7 +81,28 @@ Encontro 2..n · os tijolos       revisão relâmpago → (tijolo k · entender 
 - Verificação automática: registre a aula no teste com `assertMetodo(content, "nome")`
   (`server/test/metodo.ts`). Ele confere a estrutura acima, item a item.
 
-## 5. Checklist de revisão (antes de dar a aula por pronta)
+## 5. Variante: aula de exercícios
+
+Quando a aula é **focada em exercícios** (ex.: `server/src/samples/matematica-circulo.ts` — círculo,
+arco e setor), a estrutura acima continua valendo, com três acréscimos:
+
+- **O exemplo pensado em voz alta de cada ideia já é um exercício resolvido**, numerado no quadro
+  ("Exercício resolvido 1 · …"). Entre as ideias entram etapas `xN`, uma por exercício resolvido
+  avulso: enunciado + figura, resolução passo a passo (seguindo o cartão) e um **item gêmeo**
+  ("Agora você: …") com gabarito. Orientações: `RESOLVED` (o aluno prevê o próximo passo do cartão
+  antes de cada linha), `TWIN` (ele faz o gêmeo sozinho) e o que o exercício tem de novo.
+- **Desafios** (`dN`) no último encontro: no quadro, **só o enunciado e a figura** — sem derivação,
+  tabela, lista ou gabarito. A resolução completa fica **só no roteiro**, numa orientação feita com
+  `solution(...)` ("Resolução (só no roteiro — não aparece no quadro): …"), depois de `CHALLENGE` e da
+  escada de dicas (`hints(...)`). Inclua na resolução os erros esperados e caminhos alternativos.
+- Uma **mistura** (`m1`) antes dos desafios, em que o aluno primeiro diz qual ferramenta e qual unidade
+  o exercício pede, e só depois calcula.
+
+Verificação: `assertExercicios(content, "nome", { resolved: 10, challenges: 5 })`
+(`server/test/metodo.ts`), que inclui `assertMetodo` e confere a numeração dos exercícios resolvidos,
+os itens gêmeos e que nenhum desafio mostra a resolução no quadro.
+
+## 6. Checklist de revisão (antes de dar a aula por pronta)
 
 - [ ] `npm test -w server` e `npm run typecheck` passam (inclui `assertMetodo`).
 - [ ] Cada etapa cabe numa tela, sem rolar (conferir com capturas de tela).
@@ -92,3 +114,5 @@ Encontro 2..n · os tijolos       revisão relâmpago → (tijolo k · entender 
 - [ ] Cada encontro abre com revisão relâmpago sem consulta (com pelo menos um item antigo no último).
 - [ ] Referências a "etapa N" nas orientações batem com a numeração atual.
 - [ ] Termina com mistura, explicação do aluno, ticket de saída e problema irmão.
+- [ ] Aula de exercícios: exercícios numerados sem buraco, item gêmeo em cada um e desafios com a
+      resolução só no roteiro (`assertExercicios`).

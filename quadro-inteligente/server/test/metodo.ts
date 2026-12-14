@@ -64,3 +64,45 @@ export function assertMetodo(c: LessonContent, label: string) {
   assert.ok(c.steps.some((s) => /ticket de saída/i.test(s.title)), `${label}: termina com ticket de saída`);
   assert.ok(c.plan.siblingProblem.statement, `${label}: tem problema irmão para outro dia`);
 }
+
+/**
+ * Variante "aula de exercícios" (docs/METODO-DE-AULA.md): além de tudo o que
+ * `assertMetodo` pede,
+ *   - exercícios resolvidos numerados de 1 a `resolved` no quadro (texto que
+ *     começa com "Exercício resolvido N"), cada um com resolução passo a passo
+ *     (uma derivação) e orientação de "Exercício resolvido comentado" ou "Eu faço";
+ *   - etapas `xN` (exercício resolvido avulso) com item gêmeo para o aluno;
+ *   - `challenges` desafios (`dN`), em que o quadro mostra só enunciado e
+ *     figura — sem derivação, tabela, gabarito ou resultado — e a resolução
+ *     completa fica SÓ no roteiro, com escada de dicas.
+ */
+export function assertExercicios(c: LessonContent, label: string, o: { resolved: number; challenges: number }) {
+  assertMetodo(c, label);
+
+  const texts = c.steps.flatMap((st) => leaves(st).filter((e) => e.type === "text").map((e) => ({ st, e: e as { id: string; content: string } })));
+  for (let n = 1; n <= o.resolved; n++) {
+    const hit = texts.filter(({ e }) => new RegExp(`^Exercício resolvido ${n}\\b`).test(e.content));
+    assert.equal(hit.length, 1, `${label}: exercício resolvido ${n} aparece uma vez no quadro`);
+    const st = hit[0].st;
+    assert.ok(leaves(st).some((e) => e.type === "derivation"), `${label}/${st.id}: exercício ${n} resolvido passo a passo`);
+    assert.ok(hasCue(st, "Exercício resolvido comentado") || hasCue(st, "Eu faço"), `${label}/${st.id}: exercício ${n} com o aluno prevendo os passos`);
+  }
+  assert.ok(!texts.some(({ e }) => new RegExp(`^Exercício resolvido ${o.resolved + 1}\\b`).test(e.content)), `${label}: exatamente ${o.resolved} exercícios resolvidos`);
+  for (const st of c.steps.filter((s) => /^x\d+$/.test(s.id))) {
+    assert.ok(hasCue(st, "Item gêmeo"), `${label}/${st.id}: item gêmeo para o aluno fazer sozinho`);
+  }
+
+  const ds = c.steps.filter((s) => /^d\d+$/.test(s.id));
+  assert.equal(ds.length, o.challenges, `${label}: ${o.challenges} desafios`);
+  for (const st of ds) {
+    assert.ok(/^Desafio \d+/.test(st.title), `${label}/${st.id}: título "Desafio N"`);
+    const shown = leaves(st);
+    assert.ok(shown.some((e) => e.type === "diagram"), `${label}/${st.id}: desafio com figura`);
+    for (const e of shown) {
+      assert.ok(!["derivation", "table", "result", "list", "equation"].includes(e.type), `${label}/${st.id}: a resolução não aparece no quadro (${e.id})`);
+    }
+    assert.ok(hasCue(st, "Escada de dicas"), `${label}/${st.id}: escada de dicas`);
+    assert.ok(hasCue(st, "Resolução (só no roteiro"), `${label}/${st.id}: resolução completa só no roteiro`);
+    assert.equal(st.scratchpads.length, 0, `${label}/${st.id}: sem rascunho que mostre a resolução`);
+  }
+}

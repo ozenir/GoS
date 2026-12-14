@@ -5,6 +5,7 @@ import { checkLatex } from "../pedagogy/latex.ts";
 import { COMBUSTION_LESSON } from "./combustion.ts";
 import { PENDULUM_LESSON } from "./pendulum.ts";
 import { PENDULUM_PREREQ_LESSON } from "./pendulum-prerequisites.ts";
+import { MATH_CIRCLE_LESSON } from "./matematica-circulo.ts";
 import { FISICA } from "./fisica/index.ts";
 import { SAMPLE_SIMULATORS } from "./simulators.ts";
 import { BIOLOGY_LESSON, ENGLISH_LESSON, GEOGRAPHY_LESSON, HISTORY_LESSON, MATH_LESSON, PORTUGUESE_LESSON } from "./disciplines.ts";
@@ -21,6 +22,7 @@ type Sample = {
 };
 const BASE: Sample[] = [
   { id: "modelo-matematica-funcao-quadratica", grade: "em1", icon: "parabola", content: MATH_LESSON },
+  { id: "modelo-matematica-circulo-arco-setor", grade: "fund2", icon: "setor", content: MATH_CIRCLE_LESSON },
   { id: "exemplo-pendulo-simples", grade: "em2", icon: "pendulo", content: PENDULUM_LESSON },
   { id: "exemplo-pendulo-simples-prerequisitos", grade: "em2", icon: "tijolos", content: PENDULUM_PREREQ_LESSON, prerequisiteFor: "exemplo-pendulo-simples" },
   { id: "exemplo-combustao-metano", grade: "em1", icon: "chama", content: COMBUSTION_LESSON },

@@ -362,6 +362,16 @@ const DRAW: Record<IconName, ReactNode> = {
       <circle cx={27} cy={36} r={2} fill={RED} />
     </>
   ),
+  setor: (
+    // círculo com uma fatia (setor) destacada e o arco em vermelho: área, arco e setor
+    <>
+      <circle cx={23} cy={24} r={17} fill="none" stroke={INK} strokeWidth={1.8} />
+      <path d="M23 24 L40 24 A17 17 0 0 0 31.5 9.3 Z" fill="#f2c230" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M40 24 A17 17 0 0 0 31.5 9.3" fill="none" stroke={RED} strokeWidth={2.6} strokeLinecap="round" />
+      <line x1={23} y1={24} x2={11} y2={36} stroke={BLUE} strokeWidth={1.6} strokeLinecap="round" />
+      <circle cx={23} cy={24} r={1.8} fill={INK} />
+    </>
+  ),
   tijolos: (
     // muro de tijolos e um tijolo dourado chegando: a aula de pré-requisitos
     <>

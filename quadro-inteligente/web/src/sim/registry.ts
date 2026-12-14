@@ -11,6 +11,7 @@ import { pendulum } from "./modules/pendulum";
 import { photosynthesis } from "./modules/photosynthesis";
 import { projectile } from "./modules/projectile";
 import { quadratic } from "./modules/quadratic";
+import { circleSector } from "./modules/circleSector";
 import { speedScale } from "./modules/speedScale";
 import { stoichiometry } from "./modules/stoichiometry";
 import { work } from "./modules/work";
@@ -46,6 +47,7 @@ export const SIM_MODULES: Record<SimKind, SimModule> = {
   buoyancy,
   flow,
   quadratic,
+  circle_sector: circleSector,
   stoichiometry,
   photosynthesis,
 };

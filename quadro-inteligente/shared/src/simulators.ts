@@ -45,6 +45,7 @@ export const SIM_KINDS = [
   "buoyancy",
   "flow",
   "quadratic",
+  "circle_sector",
   "stoichiometry",
   "photosynthesis",
 ] as const;
@@ -355,6 +356,17 @@ export const SIM_SPECS: Record<SimKind, SimSpec> = {
       { key: "a", label: "Coeficiente a", symbol: "a", unit: "", min: -5, max: 5, step: 0.1, default: 1, color: C.gold },
       { key: "b", label: "Coeficiente b", symbol: "b", unit: "", min: -12, max: 12, step: 0.5, default: -4, color: C.cyan },
       { key: "c", label: "Coeficiente c", symbol: "c", unit: "", min: -12, max: 12, step: 0.5, default: 3, color: C.mint },
+    ],
+  },
+  circle_sector: {
+    kind: "circle_sector",
+    title: "Arco e setor circular",
+    subject: "Matemática",
+    description:
+      "Círculo com um setor de ângulo central α e raio R ajustáveis. Mostra a fração da volta (α/360), o contorno 2πR, a área πR², o comprimento do arco, a área do setor e o perímetro do setor, com o arco e a fatia destacados no desenho. Use em comprimento da circunferência, área do círculo, comprimento de arco e área de setor circular.",
+    params: [
+      { key: "R", label: "Raio", symbol: "R", unit: "cm", min: 1, max: 30, step: 0.5, default: 12, color: C.cyan },
+      { key: "alpha", label: "Ângulo central", symbol: "α", unit: "°", min: 0, max: 360, step: 1, default: 60, color: C.gold },
     ],
   },
   stoichiometry: {
