@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Txt } from '../components/Txt';
 import { useTheme } from '../theme';
 import { niceScale, pickTicks, smoothPath } from './geometry';
-import { useScrub, useWidth } from './useScrub';
+import { letsScroll, useScrub, useWidth } from './useScrub';
 
 export interface LineSeries { key: string; label: string; color: string; values: number[]; dashed?: boolean }
 
@@ -34,7 +34,7 @@ export function MultiLine({ series, ticks, height = 210, formatAxis, summary, re
   const plotW = Math.max(0, width - axisWidth - 16);
   const xAt = (i: number) => axisWidth + (n <= 1 ? plotW / 2 : (i * plotW) / (n - 1));
   const yAt = (v: number) => 10 + plotH * (1 - (v * precision - scale.min) / (scale.max - scale.min || 1));
-  const { active, gesture, hover } = useScrub(n, (x) => Math.round(((x - axisWidth) / (plotW || 1)) * (n - 1)));
+  const { active, gesture, hover } = useScrub(ticks, (x) => Math.round(((x - axisWidth) / (plotW || 1)) * (n - 1)));
   if (n === 0) return null;
   const at = active ?? n - 1;
   const labels = pickTicks(n, Math.max(2, Math.floor(plotW / 52)));
@@ -44,7 +44,7 @@ export function MultiLine({ series, ticks, height = 210, formatAxis, summary, re
       <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={summary} style={{ height, marginTop: readout ? 12 : 0 }}>
         {width > 0 ? (
           <GestureDetector gesture={gesture}>
-            <View {...hover} style={{ height, width }}>
+            <View {...hover} {...letsScroll} style={{ height, width }}>
               <View pointerEvents="none">
                 <Svg width={width} height={height}>
                   {scale.ticks.map((t) => <Line key={t} x1={axisWidth} x2={width} y1={yAt(t / precision)} y2={yAt(t / precision)} stroke={c.grid} strokeWidth={1} />)}

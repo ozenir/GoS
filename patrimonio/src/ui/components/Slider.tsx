@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 
-import { useWidth } from '../charts/useScrub';
+import { letsScroll, useWidth } from '../charts/useScrub';
 import { haptic } from '../haptics';
 import { font, space, useTheme } from '../theme';
 import { Txt } from './Txt';
@@ -51,6 +51,7 @@ export function Slider({ label, value, onChange, min, max, step, format }: Slide
       <GestureDetector gesture={gesture}>
         <View
           {...keys}
+          {...letsScroll}
           onLayout={onLayout}
           accessible
           accessibilityRole="adjustable"

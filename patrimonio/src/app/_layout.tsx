@@ -101,17 +101,17 @@ function Shell() {
                         headerTransparent: true,
                         headerLargeTitleEnabled: true,
                         headerLargeTitleShadowVisible: false,
-                        headerBlurEffect: Number.parseInt(String(Platform.Version), 10) >= 26 ? undefined : isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight',
-                        headerTitleStyle: { fontFamily: font.semibold, fontSize: 17, color: c.text },
+                        // O título grande rola com a página; o pequeno, que tomaria o lugar dele no topo, não aparece.
+                        headerTitleStyle: { fontFamily: font.semibold, fontSize: 17, color: 'transparent' },
                         headerLargeTitleStyle: { fontFamily: font.bold, fontSize: 32, color: c.text },
                       }
-                    : { header: ({ options, back }) => <StackHeader title={options.title ?? ''} right={options.headerRight?.({ canGoBack: !!back })} /> }),
+                    : { headerShown: false, header: ({ options, back }) => <StackHeader title={options.title ?? ''} right={options.headerRight?.({ canGoBack: !!back })} /> }),
                 }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Início' }} />
                 {MODALS.map((m) => (
                   <Stack.Screen key={m} name={`nova/${m}`} options={{ headerShown: false, presentation: Platform.OS === 'web' ? 'transparentModal' : 'modal', animation: Platform.OS === 'android' ? 'slide_from_bottom' : 'default', contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : c.bg } }} />
                 ))}
-                <Stack.Screen name="assistente" options={{ headerLargeTitleEnabled: false }} />
+                <Stack.Screen name="assistente" options={{ headerShown: true, headerLargeTitleEnabled: false, headerTitleStyle: { fontFamily: font.semibold, fontSize: 17, color: c.text } }} />
               </Stack>
             </View>
           </View>

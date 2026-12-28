@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { router, Stack, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CONTENT_MAX, GUTTER, elevation, space, useLayout, useTheme } from '../theme';
+import { CONTENT_MAX, GUTTER, elevation, radius, space, useLayout, useTheme } from '../theme';
 import { focusField, KeyboardForm, useFieldNav, useKeyboardHeight } from '../keyboard';
 import { DemoNotice, InlineError } from './Bits';
 import { Button, IconButton } from './Button';
@@ -17,13 +17,15 @@ import { Press } from './Press';
 import { Txt } from './Txt';
 
 const isIOS = Platform.OS === 'ios';
+/** A partir do iOS 26 o próprio sistema suaviza o conteúdo sob a barra de status. */
+const EDGE_EFFECT = isIOS && Number.parseInt(String(Platform.Version), 10) >= 26;
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** Altura do cabeçalho; fora do iOS o brilho é fixo e atravessa cabeçalho e conteúdo sem emenda. */
 export const STACK_HEADER = 60;
 
-/** Cabeçalho das telas empilhadas no Android e na web; no iOS vale a barra nativa com título grande. */
+/** Cabeçalho fixo, só para a conversa do assistente no Android e na web. */
 export function StackHeader({ title, right, canGoBack = true }: { title: string; right?: ReactNode; canGoBack?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -51,17 +53,35 @@ interface ScreenProps {
   demoNotice?: boolean;
 }
 
+/** Fora do iOS o título rola junto com o conteúdo; só o botão de voltar continua à mão. */
+function BackButton({ maxWidth }: { maxWidth: number }) {
+  const { c, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + space.sm, left: 0, right: 0, zIndex: 2, alignItems: 'center' }}>
+      <View pointerEvents="box-none" style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, alignItems: 'flex-start' }}>
+        <View style={[{ borderRadius: radius.md + 1, borderWidth: isDark ? 1 : 0, borderColor: c.hairline }, elevation(c, isDark, 2)]}><IconButton icon="chevron-left" label="Voltar" onPress={goBack} /></View>
+      </View>
+    </View>
+  );
+}
+
 /** Tela empilhada: título grande nativo no iOS, conteúdo centrado em telas largas. */
 export function Screen({ title, right, children, footer, glow = true, maxWidth = CONTENT_MAX, onRefresh, demoNotice = true }: ScreenProps) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { y.set(e.contentOffset.y); });
   return (
     <>
       <Stack.Screen options={{ title, headerRight: right ? () => right : undefined }} />
       <KeyboardAvoidingView behavior="padding" enabled={!isIOS} style={{ flex: 1, backgroundColor: c.bg }}>
-        {glow && !isIOS ? <Glow top={-(insets.top + STACK_HEADER)} /> : null}
-        <ScrollView
+        {glow && !isIOS ? <Glow top={0} /> : null}
+        {isIOS ? null : <BackButton maxWidth={maxWidth} />}
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentInsetAdjustmentBehavior="automatic"
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
@@ -70,11 +90,18 @@ export function Screen({ title, right, children, footer, glow = true, maxWidth =
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.textSecondary} onRefresh={() => { setRefreshing(true); onRefresh().finally(() => setRefreshing(false)); }} /> : undefined}
           contentContainerStyle={{ paddingBottom: footer ? space.xxl : insets.bottom + space.xxxl, alignItems: 'center' }}>
           {glow && isIOS ? <Glow /> : null}
-          <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, paddingTop: space.sm, gap: space.xxl }}>
+          <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, paddingTop: isIOS ? space.sm : insets.top + space.sm, gap: space.xxl }}>
+            {isIOS ? null : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingLeft: 44 + space.md, marginBottom: space.lg - space.xxl }}>
+                <Txt variant="title2" accessibilityRole="header" numberOfLines={2} style={{ flex: 1 }}>{title}</Txt>
+                {right}
+              </View>
+            )}
             {demoNotice ? <DemoNotice /> : null}
             {children}
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
+        {EDGE_EFFECT ? null : <StatusStrip y={y} from={isIOS ? -insets.top - 24 : 0} />}
         {footer ? (
           <View style={{ alignItems: 'center', paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg }}>
             <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER }}>{footer}</View>
@@ -114,7 +141,7 @@ interface TabScreenProps {
   maxWidth?: number;
 }
 
-/** Tela de aba: título grande que recolhe para uma barra translúcida ao rolar. */
+/** Tela de aba: o título grande rola com o conteúdo e deixa a tela inteira livre. */
 export function TabScreen({ title, right, children, header, maxWidth = CONTENT_MAX }: TabScreenProps) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -135,7 +162,7 @@ export function TabScreen({ title, right, children, header, maxWidth = CONTENT_M
           {children}
         </View>
       </Animated.ScrollView>
-      <CompactBar title={title} y={y} />
+      <StatusStrip y={y} />
     </View>
   );
 }
@@ -149,17 +176,14 @@ export function LargeHeader({ title, right }: { title: string; right?: ReactNode
   );
 }
 
-export function CompactBar({ title, y }: { title: string; y: { get: () => number } }) {
-  const { c } = useTheme();
+/** Só a altura da barra de status, para o relógio não se misturar ao conteúdo que passa por baixo. */
+export function StatusStrip({ y, from = 0 }: { y: { get: () => number }; from?: number }) {
   const insets = useSafeAreaInsets();
-  const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [28, 56], [0, 1], 'clamp') }));
+  const strip = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [from + 4, from + 24], [0, 1], 'clamp') }));
+  if (!insets.top) return null;
   return (
-    <Animated.View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, bar]}>
-      <Bar style={{ paddingTop: insets.top, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.hairline }}>
-        <View style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt variant="headline" maxFontSizeMultiplier={1.2}>{title}</Txt>
-        </View>
-      </Bar>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, strip]}>
+      <Bar style={{ height: insets.top }} />
     </Animated.View>
   );
 }

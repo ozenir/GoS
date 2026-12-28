@@ -6,7 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { Txt } from '../components/Txt';
 import { useTheme } from '../theme';
 import { niceScale } from './geometry';
-import { useScrub, useWidth } from './useScrub';
+import { letsScroll, useScrub, useWidth } from './useScrub';
 
 const AXIS = 40;
 const BOTTOM = 22;
@@ -39,7 +39,7 @@ export function PairedBars({ groups, colors, height = 200, formatAxis, summary, 
   const [width, onLayout] = useWidth();
   const n = groups.length;
   const slot = Math.max(0, width - AXIS) / (n || 1);
-  const { active, gesture, hover } = useScrub(n, (x) => Math.floor((x - AXIS) / (slot || 1)), true);
+  const { active, gesture, hover } = useScrub(groups.map((g) => g.tick), (x) => Math.floor((x - AXIS) / (slot || 1)));
   const scale = niceScale(0, Math.max(1, ...groups.flatMap((g) => g.values)), 3);
   const plotH = height - BOTTOM - 8;
   const barW = Math.min(14, Math.max(3, (slot * 0.62 - 2 * (colors.length - 1)) / colors.length));
@@ -50,7 +50,7 @@ export function PairedBars({ groups, colors, height = 200, formatAxis, summary, 
       <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={summary} style={{ height, marginTop: 14 }}>
         {width > 0 ? (
           <GestureDetector gesture={gesture}>
-            <View {...hover} style={{ height, width }}>
+            <View {...hover} {...letsScroll} style={{ height, width }}>
               <View pointerEvents="none" style={{ height, width }}>
                 {scale.ticks.map((t) => {
                   const y = 8 + plotH * (1 - t / scale.max);

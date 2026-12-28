@@ -6,13 +6,15 @@ import { formatMonth, formatPct, institutionById, useFinance, usePortfolio } fro
 import { Donut, LegendItem, MultiLine, StackedBar } from '@/ui/charts';
 import { DemoTag, EmptyState, Segmented } from '@/ui/components/Bits';
 import { Card, Group, MoreLink, SectionHeader } from '@/ui/components/Card';
+import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { BankBadge } from '@/ui/domain/Bank';
 import { signedPct } from '@/ui/domain/format';
+import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
-import { font, space, useLayout, useTheme } from '@/ui/theme';
+import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
 
 /** Posição fixa por classe de ativo, para a cor nunca mudar quando a carteira muda. */
 const CLASS_SLOT = { cdb: 0, tesouro: 1, lci_lca: 2, fundos: 3, acoes: 4, etf: 5, fii: 6, cripto: 7, poupanca: 8 } as const;
@@ -25,6 +27,7 @@ export default function Investimentos() {
   const illustrative = useFinance((s) => s.rates.illustrative);
   const { money, say } = useMoney();
   const [split, setSplit] = useState<'classe' | 'instituicao'>('classe');
+  const [slice, setSlice] = useState<string | null>(null);
 
   if (!investments.length) {
     return <Screen title="Investimentos"><EmptyState icon="chart-line" title="Sua carteira em um só lugar" body="Cadastre CDBs, Tesouro, ações, fundos e mais. O app compara com o CDI e a inflação." action="Adicionar investimento" onAction={() => router.push('/nova/investimento')} /></Screen>;
@@ -43,6 +46,8 @@ export default function Investimentos() {
   const parts = split === 'classe'
     ? p.byClass.map((x) => ({ key: x.assetClass as string, label: x.label, value: x.total, color: cat(CLASS_SLOT[x.assetClass]), share: x.share }))
     : p.byInstitution.map((x, i) => ({ key: x.institution.id, label: x.institution.name, value: x.total, color: cat(i), share: x.share }));
+  const picked = parts.find((x) => x.key === slice);
+  const pick = (key: string) => { haptic.select(); setSlice((k) => (k === key ? null : key)); };
   const growth = [
     { key: 'a', label: 'Aportes', hint: 'o que você colocou', value: p.growth.contributions, color: cat(2) },
     { key: 'r', label: 'Rendimentos', hint: 'juros e proventos', value: p.growth.income, color: cat(7) },
@@ -113,18 +118,19 @@ export default function Investimentos() {
 
       <Card style={{ gap: space.lg }}>
         <SectionHeader title="Distribuição" />
-        <Segmented label="Distribuição por" value={split} onChange={setSplit} options={[{ value: 'classe', label: 'Por classe' }, { value: 'instituicao', label: 'Por instituição' }]} />
+        <Segmented label="Distribuição por" value={split} onChange={(v) => { setSplit(v); setSlice(null); }} options={[{ value: 'classe', label: 'Por classe' }, { value: 'instituicao', label: 'Por instituição' }]} />
         <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: 'center', gap: space.lg }}>
-          <Donut parts={parts} size={size} thickness={size * 0.2} summary={parts.map((x) => `${x.label} ${formatPct(x.share, 0)}`).join(', ')}>
-            <Txt variant="micro" tone="secondary" maxFontSizeMultiplier={1}>{parts.length === 1 ? '1 tipo' : `${parts.length} ${split === 'classe' ? 'classes' : 'bancos'}`}</Txt>
+          <Donut parts={parts} size={size} thickness={size * 0.2} active={picked?.key} onPick={pick} summary={parts.map((x) => `${x.label} ${formatPct(x.share, 0)}`).join(', ')}>
+            <Txt variant="micro" tone="secondary" align="center" numberOfLines={1} maxFontSizeMultiplier={1}>{picked?.label ?? (parts.length === 1 ? '1 tipo' : `${parts.length} ${split === 'classe' ? 'classes' : 'bancos'}`)}</Txt>
+            {picked ? <Money value={picked.value} compact variant="sub" align="center" maxFontSizeMultiplier={1} style={{ width: '100%', fontFamily: font.bold }} /> : null}
           </Donut>
-          <View style={{ flex: stacked ? undefined : 1, width: stacked ? '100%' : undefined, gap: 9 }}>
+          <View style={{ flex: stacked ? undefined : 1, width: stacked ? '100%' : undefined, }}>
             {parts.map((x) => (
-              <View key={x.key} accessible accessibilityLabel={`${x.label}: ${formatPct(x.share)}, ${say(x.value)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Press key={x.key} accessibilityLabel={`${x.label}: ${formatPct(x.share)}, ${say(x.value)}`} accessibilityState={{ selected: picked?.key === x.key }} onPress={() => pick(x.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingHorizontal: 6, borderRadius: radius.sm, backgroundColor: picked?.key === x.key ? c.fill : 'transparent' }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.color }} />
                 <Txt variant="sub" numberOfLines={2} style={{ flex: 1 }}>{x.label}</Txt>
                 <Txt variant="sub" tone="secondary" tabular>{formatPct(x.share, 0)}</Txt>
-              </View>
+              </Press>
             ))}
           </View>
         </View>

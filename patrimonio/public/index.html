@@ -37,6 +37,8 @@
         height: 100%;
         flex: 1;
       }
+      /* Gráficos e controles leem o arrasto lateral; o vertical continua rolando a página. */
+      [data-rola], :has(> [data-rola]) { touch-action: pan-y !important; }
     </style>
   </head>
 

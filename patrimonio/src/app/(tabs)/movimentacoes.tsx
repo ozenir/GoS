@@ -14,7 +14,7 @@ import { SearchField, SelectField } from '@/ui/components/Form';
 import { Glow } from '@/ui/components/Glow';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
-import { CompactBar, LargeHeader, TAB_BAR_SPACE } from '@/ui/components/Screen';
+import { LargeHeader, StatusStrip, TAB_BAR_SPACE } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
@@ -170,7 +170,7 @@ export default function Movimentacoes() {
           );
         }}
       />
-      <CompactBar title="Movimentações" y={y} />
+      <StatusStrip y={y} />
       <FilterSheet visible={filtering} onClose={() => setFiltering(false)} value={filters} onApply={(f) => { setFilters(f); setFiltering(false); }} />
       <RecategorizeSheet transaction={editing} onClose={() => setEditing(null)} />
     </View>

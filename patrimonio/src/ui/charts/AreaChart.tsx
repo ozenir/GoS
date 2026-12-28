@@ -7,7 +7,7 @@ import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, RadialGradi
 import { Txt } from '../components/Txt';
 import { motion, useTheme } from '../theme';
 import { niceScale, pickTicks, smoothPath } from './geometry';
-import { useScrub, useWidth } from './useScrub';
+import { letsScroll, useScrub, useWidth } from './useScrub';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -30,7 +30,6 @@ interface AreaChartProps {
   rest?: 'max' | 'last' | 'none';
   /** Eixo começa em zero (gastos) ou acompanha os dados (patrimônio). */
   zero?: boolean;
-  onActive?: (index: number | null) => void;
   maxTicks?: number;
 }
 
@@ -56,7 +55,7 @@ export function AreaChart({ points, height = 240, format, formatAxis, summary, r
   const yAt = (v: number) => TOP + plotH * (1 - (v - scale.min) / (scale.max - scale.min || 1));
   const pts = points.map((p, i) => ({ x: xAt(i), y: yAt(p.value) }));
 
-  const { active, gesture, hover } = useScrub(n, (x) => Math.round(((x - AXIS) / (plotW || 1)) * (n - 1)));
+  const { active, gesture, hover } = useScrub(points.map((p) => p.label), (x) => Math.round(((x - AXIS) / (plotW || 1)) * (n - 1)));
 
   const reveal = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
@@ -84,7 +83,7 @@ export function AreaChart({ points, height = 240, format, formatAxis, summary, r
     <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={summary} style={{ height }}>
       {width > 0 ? (
         <GestureDetector gesture={gesture}>
-          <View {...hover} style={{ height, width, cursor: 'auto' }}>
+          <View {...hover} {...letsScroll} style={{ height, width, cursor: 'auto' }}>
             <View pointerEvents="none">
               <Svg width={width} height={height}>
                 <Defs>

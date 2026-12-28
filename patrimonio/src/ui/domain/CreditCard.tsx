@@ -8,7 +8,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { formatDate, institutionById, type CardSummary, type CreditCard as CardModel } from '@/core';
 
-import { useWidth } from '../charts/useScrub';
+import { letsScroll, useWidth } from '../charts/useScrub';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
@@ -152,7 +152,7 @@ export function CardStack({ cards }: { cards: CardSummary[] }) {
     <View onLayout={onLayout}>
       {width > 0 ? (
         <GestureDetector gesture={pan}>
-          <View style={{ height: h, width }}>
+          <View {...letsScroll} style={{ height: h, width }}>
             {cards.map((s, i) => {
               const position = (i - active + n) % n;
               const isFront = position === 0;
