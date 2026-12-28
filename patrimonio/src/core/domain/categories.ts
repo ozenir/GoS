@@ -45,6 +45,12 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'santander', name: 'Santander', short: 'Sa', color: '#EC0000' },
   { id: 'inter', name: 'Inter', short: 'In', color: '#FF7A00' },
   { id: 'c6', name: 'C6 Bank', short: 'C6', color: '#242424' },
+  { id: 'mercadopago', name: 'Mercado Pago', short: 'MP', color: '#009EE3' },
+  { id: 'picpay', name: 'PicPay', short: 'PP', color: '#21C25E' },
+  { id: 'btg', name: 'BTG Pactual', short: 'BTG', color: '#0B2A5B' },
+  { id: 'xp', name: 'XP', short: 'XP', color: '#111111' },
+  { id: 'sicredi', name: 'Sicredi', short: 'Sic', color: '#3FA110' },
+  { id: 'sicoob', name: 'Sicoob', short: 'Scb', color: '#003641' },
   { id: 'outra', name: 'Outra instituição', short: 'Out', color: '#6B7280' },
 ];
 const instById = new Map(INSTITUTIONS.map((i) => [i.id, i]));
