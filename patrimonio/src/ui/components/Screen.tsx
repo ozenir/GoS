@@ -1,0 +1,228 @@
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { router, Stack, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { CONTENT_MAX, GUTTER, elevation, space, useLayout, useTheme } from '../theme';
+import { DemoNotice, InlineError } from './Bits';
+import { Button, IconButton } from './Button';
+import { errorMessage } from './Feedback';
+import { Glow } from './Glow';
+import { Txt } from './Txt';
+
+const isIOS = Platform.OS === 'ios';
+
+export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+/** Altura do cabeçalho; fora do iOS o brilho é fixo e atravessa cabeçalho e conteúdo sem emenda. */
+export const STACK_HEADER = 60;
+
+/** Cabeçalho das telas empilhadas no Android e na web; no iOS vale a barra nativa com título grande. */
+export function StackHeader({ title, right, canGoBack = true }: { title: string; right?: ReactNode; canGoBack?: boolean }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ backgroundColor: c.bg, paddingTop: insets.top + space.sm, paddingBottom: space.sm, alignItems: 'center', zIndex: 2, overflow: 'hidden' }}>
+      <Glow top={0} />
+      <View style={{ width: '100%', maxWidth: CONTENT_MAX, paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+        {canGoBack ? <IconButton icon="chevron-left" label="Voltar" onPress={goBack} /> : null}
+        <Txt variant="title2" accessibilityRole="header" numberOfLines={2} style={{ flex: 1 }}>{title}</Txt>
+        {right}
+      </View>
+    </View>
+  );
+}
+
+interface ScreenProps {
+  title: string;
+  right?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  glow?: boolean;
+  maxWidth?: number;
+  onRefresh?: () => Promise<void>;
+  /** Falso quando a tela não mostra dados da pessoa ou já traz o próprio aviso. */
+  demoNotice?: boolean;
+}
+
+/** Tela empilhada: título grande nativo no iOS, conteúdo centrado em telas largas. */
+export function Screen({ title, right, children, footer, glow = true, maxWidth = CONTENT_MAX, onRefresh, demoNotice = true }: ScreenProps) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <>
+      <Stack.Screen options={{ title, headerRight: right ? () => right : undefined }} />
+      <KeyboardAvoidingView behavior="padding" enabled={!isIOS} style={{ flex: 1, backgroundColor: c.bg }}>
+        {glow && !isIOS ? <Glow top={-(insets.top + STACK_HEADER)} /> : null}
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
+          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.textSecondary} onRefresh={() => { setRefreshing(true); onRefresh().finally(() => setRefreshing(false)); }} /> : undefined}
+          contentContainerStyle={{ paddingBottom: footer ? space.xxl : insets.bottom + space.xxxl, alignItems: 'center' }}>
+          {glow && isIOS ? <Glow /> : null}
+          <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, paddingTop: space.sm, gap: space.xxl }}>
+            {demoNotice ? <DemoNotice /> : null}
+            {children}
+          </View>
+        </ScrollView>
+        {footer ? (
+          <View style={{ alignItems: 'center', paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg }}>
+            <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER }}>{footer}</View>
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+    </>
+  );
+}
+
+/** Barra translúcida: blur no iOS/web, superfície opaca o bastante no Android. */
+export function Bar({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { c, isDark } = useTheme();
+  return (
+    <View style={[{ overflow: 'hidden' }, style]}>
+      {Platform.OS === 'android' ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.surface, opacity: 0.97 }]} />
+      ) : (
+        <>
+          <BlurView intensity={isDark ? 50 : 60} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bar }]} />
+        </>
+      )}
+      {children}
+    </View>
+  );
+}
+
+export const TAB_BAR_SPACE = 104;
+
+interface TabScreenProps {
+  title: string;
+  right?: ReactNode;
+  children: ReactNode;
+  /** Substitui o título grande (Início usa saudação). */
+  header?: ReactNode;
+  maxWidth?: number;
+}
+
+/** Tela de aba: título grande que recolhe para uma barra translúcida ao rolar. */
+export function TabScreen({ title, right, children, header, maxWidth = CONTENT_MAX }: TabScreenProps) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { y.set(e.contentOffset.y); });
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: insets.top + space.md + (wide ? space.lg : 0), paddingBottom: wide ? space.xxxl : insets.bottom + TAB_BAR_SPACE, alignItems: 'center' }}>
+        <Glow top={-60} />
+        <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, gap: space.xxl }}>
+          {header ?? <LargeHeader title={title} right={right} />}
+          {children}
+        </View>
+      </Animated.ScrollView>
+      <CompactBar title={title} y={y} />
+    </View>
+  );
+}
+
+export function LargeHeader({ title, right }: { title: string; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 }}>
+      <Txt variant="largeTitle" accessibilityRole="header" fit style={{ flex: 1 }}>{title}</Txt>
+      {right}
+    </View>
+  );
+}
+
+export function CompactBar({ title, y }: { title: string; y: { get: () => number } }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bar = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [28, 56], [0, 1], 'clamp') }));
+  return (
+    <Animated.View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, bar]}>
+      <Bar style={{ paddingTop: insets.top, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.hairline }}>
+        <View style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt variant="headline" maxFontSizeMultiplier={1.2}>{title}</Txt>
+        </View>
+      </Bar>
+    </Animated.View>
+  );
+}
+
+interface ModalScreenProps {
+  title: string;
+  children: ReactNode;
+  saveLabel?: string;
+  /** Lança Error com mensagem em português; ela aparece no próprio formulário. */
+  onSave?: () => void | Promise<void>;
+  canSave?: boolean;
+  /** Ação secundária no rodapé (ex. excluir). */
+  extra?: ReactNode;
+}
+
+/** Folha de criação/edição (`/nova/*`): fechar à esquerda, salvar sempre ao alcance do polegar. */
+export function ModalScreen({ title, children, saveLabel = 'Salvar', onSave, canSave = true, extra }: ModalScreenProps) {
+  const { c, isDark } = useTheme();
+  const { wide, height } = useLayout();
+  const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const dialog = Platform.OS === 'web' && wide;
+
+  const save = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await onSave?.();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const panel = (
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={isIOS ? insets.top + 10 : 0} style={[{ backgroundColor: c.bg }, dialog ? { width: 520, height: Math.min(760, height * 0.9), borderRadius: 32, overflow: 'hidden' } : { flex: 1 }]}>
+      {isIOS && focused ? <StatusBar style="light" /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: isIOS ? space.lg : insets.top + space.md, paddingHorizontal: GUTTER, paddingBottom: space.sm }}>
+        <IconButton icon="x" label="Fechar" onPress={goBack} />
+        <Txt variant="headline" align="center" accessibilityRole="header" style={{ flex: 1, paddingHorizontal: space.sm }}>{title}</Txt>
+        <View style={{ width: 44 }} />
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingBottom: space.xxl }}>
+        <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: GUTTER, gap: space.xl }}>
+          {children}
+          {extra}
+        </View>
+      </ScrollView>
+      {onSave ? (
+        <View style={{ alignItems: 'center', paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg) }}>
+          <View style={{ width: '100%', maxWidth: 560, gap: space.md }}>
+            <InlineError message={error} />
+            <Button label={saveLabel} onPress={save} disabled={!canSave} busy={busy} />
+          </View>
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+
+  if (!dialog) return panel;
+  return (
+    <View accessibilityViewIsModal style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.scrim }}>
+      <View style={[{ borderRadius: 32 }, elevation(c, isDark, 3)]}>{panel}</View>
+    </View>
+  );
+}

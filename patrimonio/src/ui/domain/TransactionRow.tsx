@@ -1,0 +1,68 @@
+import { memo } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+
+import { categoryById, formatDate, useFinance, type Transaction } from '@/core';
+
+import { Divider } from '../components/Card';
+import { CategoryTile, Tile, type IconName } from '../components/Icon';
+import { Press } from '../components/Press';
+import { Txt, type Tone } from '../components/Txt';
+import { Tag } from '../components/Bits';
+import { MASK_A11Y, useMoney } from '../money';
+import { font, space, useLayout, useTheme } from '../theme';
+
+export type Flag = 'duplicada' | 'incomum' | 'recorrente';
+export const FLAG: Record<Flag, { label: string; icon: IconName; tone: Tone }> = {
+  duplicada: { label: 'Possível duplicada', icon: 'copy', tone: 'warning' },
+  incomum: { label: 'Valor incomum', icon: 'triangle-alert', tone: 'negative' },
+  recorrente: { label: 'Recorrente', icon: 'repeat', tone: 'secondary' },
+};
+
+export const TYPE_LABEL = { receita: 'Receita', despesa: 'Despesa', transferencia: 'Transferência' } as const;
+
+export const TransactionRow = memo(function TransactionRow({ t, flags, first, showDate, gutter = space.lg }: { t: Transaction; flags?: Flag[]; first?: boolean; showDate?: boolean; gutter?: number }) {
+  const { c } = useTheme();
+  const { bigText } = useLayout();
+  const { money, hidden } = useMoney();
+  const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : s.accounts.find((x) => x.id === t.accountId)?.name));
+  const transfer = t.type === 'transferencia';
+  const income = t.type === 'receita';
+  const value = `${income ? '+' : transfer ? '' : '-'}${money(t.amount)}`;
+  const title = t.merchant || t.description;
+  const meta = [
+    showDate ? formatDate(t.date, 'relativa') : null,
+    transfer ? 'Transferência' : categoryById(t.categoryId).name,
+    t.installment ? `${t.installment.number}/${t.installment.total}` : null,
+    place,
+  ].filter(Boolean).join(' · ');
+  const shown = (flags ?? []).filter((f) => f !== 'recorrente');
+  return (
+    <View>
+      {first ? null : <Divider inset={gutter + 54} />}
+      <Press
+        to={0.99}
+        dim={0.6}
+        accessibilityLabel={`${title}, ${TYPE_LABEL[t.type]} de ${hidden ? MASK_A11Y : money(t.amount)}, ${meta}${flags?.length ? `, ${flags.map((f) => FLAG[f].label).join(', ')}` : ''}`}
+        accessibilityHint="Abre os detalhes"
+        android_ripple={{ color: c.fillPressed }}
+        onPress={() => router.push(`/transacao/${t.id}`)}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: gutter, paddingVertical: 11, minHeight: 64 }}>
+          {transfer ? <Tile icon="arrow-left-right" color={c.textSecondary} /> : <CategoryTile categoryId={t.categoryId} />}
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: bigText ? 'column' : 'row', gap: bigText ? 1 : space.md, alignItems: bigText ? 'flex-start' : 'center' }}>
+              <Txt variant="body" numberOfLines={bigText ? 2 : 1} style={{ flex: bigText ? undefined : 1 }}>{title}</Txt>
+              <Txt variant="body" tabular color={income ? c.positive : c.text} style={{ fontFamily: font.semibold }}>{value}</Txt>
+            </View>
+            <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1}>{meta}</Txt>
+            {shown.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                {shown.map((f) => <Tag key={f} label={FLAG[f].label} icon={FLAG[f].icon} tone={FLAG[f].tone} />)}
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Press>
+    </View>
+  );
+});

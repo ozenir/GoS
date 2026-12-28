@@ -128,6 +128,8 @@ function findCategory(q: string, kind: 'despesa' | 'receita') {
   return best ? categoryById(best.id) : null;
 }
 
+const CATEGORY_TERMS = new Set(Object.values(SYNONYMS).flat());
+
 /** Estabelecimento citado que exista nos dados: "quanto gastei com uber". */
 function findMerchant(q: string, transactions: readonly Transaction[]): { key: string; name: string } | null {
   let best: { key: string; name: string } | null = null;
@@ -135,7 +137,8 @@ function findMerchant(q: string, transactions: readonly Transaction[]): { key: s
   for (const t of transactions) {
     if (t.type !== 'despesa') continue;
     const key = merchantKey(t);
-    if (key.length < 3 || seen.has(key)) continue;
+    // Gasto sem descrição leva o nome da categoria: "alimentação" é a categoria, não um estabelecimento.
+    if (key.length < 3 || CATEGORY_TERMS.has(key) || seen.has(key)) continue;
     seen.add(key);
     if (containsWords(q, key) && key.length > (best?.key.length ?? 0)) best = { key, name: t.merchant || t.description };
   }
@@ -405,7 +408,7 @@ function goals({ data, today }: Ctx): AssistantAnswer {
   const late = list.filter((g) => !g.onTrack);
   return {
     text: late.length
-      ? `${plural(late.length, 'meta está atrasada', 'metas estão atrasadas')}. Para "${late[0].goal.name}" ficar em dia, aporte ${money(late[0].requiredMonthly)} por mês.`
+      ? `${plural(late.length, 'meta está abaixo do ritmo', 'metas estão abaixo do ritmo')}. Para "${late[0].goal.name}" chegar no prazo, aporte ${money(late[0].requiredMonthly)} por mês.`
       : `${list.length === 1 ? 'Sua meta está' : `Suas ${list.length} metas estão`} no ritmo certo.`,
     facts: list.map((g) => ({ label: g.goal.name, value: formatPct(g.pct, 0) })), href: '/metas',
   };

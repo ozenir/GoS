@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
+
+import { categoryById, clearExports, exportBackup, lastStorageError, lock, pickStatement, useFinance } from '@/core';
+import { DemoTag, InlineError, Notice, Segmented, Toggle } from '@/ui/components/Bits';
+import { Button } from '@/ui/components/Button';
+import { Card, Group } from '@/ui/components/Card';
+import { confirm, errorMessage, toast } from '@/ui/components/Feedback';
+import { TextField } from '@/ui/components/Form';
+import { CategoryTile, Icon } from '@/ui/components/Icon';
+import { Press } from '@/ui/components/Press';
+import { Row } from '@/ui/components/Rows';
+import { Screen } from '@/ui/components/Screen';
+import { Sheet } from '@/ui/components/Sheet';
+import { Avatar } from '@/ui/components/TabBar';
+import { Txt } from '@/ui/components/Txt';
+import { capitalize } from '@/ui/domain/format';
+import { space, useTheme } from '@/ui/theme';
+
+export default function Configuracoes() {
+  const { c } = useTheme();
+  const profile = useFinance((s) => s.profile);
+  const settings = useFinance((s) => s.settings);
+  const demo = useFinance((s) => s.demo);
+  const rules = useFinance((s) => s.rules);
+  const setProfile = useFinance((s) => s.setProfile);
+  const setSettings = useFinance((s) => s.setSettings);
+  const removeRule = useFinance((s) => s.removeRule);
+  const restore = useFinance((s) => s.restoreBackup);
+  const erase = useFinance((s) => s.eraseAll);
+  const startEmpty = useFinance((s) => s.startEmpty);
+  const [name, setName] = useState(profile.name);
+  const [error, setError] = useState<string | null>(null);
+  const [canLock, setCanLock] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    lock.isAvailable().then((ok) => { if (alive) setCanLock(ok); });
+    return () => { alive = false; };
+  }, []);
+
+  const attempt = async (f: () => void | Promise<unknown>) => {
+    setError(null);
+    try {
+      await f();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  const saveName = () => attempt(() => {
+    if (name.trim() === profile.name) return;
+    if (!name.trim()) { setName(profile.name); return; }
+    setProfile({ name: name.trim() });
+  });
+
+  // Exige a confirmação de identidade antes de ligar ou desligar.
+  const toggleLock = (on: boolean) => attempt(async () => {
+    if (on && !(await lock.isAvailable())) throw new Error('Ative biometria ou senha nos ajustes do aparelho para bloquear o app.');
+    if (await lock.authenticate()) setSettings({ appLock: on });
+  });
+
+  return (
+    <Screen title="Configurações" demoNotice={false}>
+      <View style={{ alignItems: 'center', gap: space.md }}>
+        <Avatar name={profile.name} size={84} />
+        {demo ? <View><DemoTag /></View> : null}
+      </View>
+      <InlineError message={error ?? (lastStorageError() ? 'Não foi possível salvar no aparelho. Verifique o espaço livre e exporte um backup.' : null)} />
+      <Group title="Perfil">
+        <TextField first label="Nome" value={name} onChange={setName} onBlur={saveName} onSubmitEditing={saveName} maxLength={40} autoCapitalize="words" returnKeyType="done" />
+      </Group>
+      <View style={{ gap: space.sm }}>
+        <Txt variant="sub" tone="secondary" style={{ marginLeft: space.lg }}>Aparência</Txt>
+        <Segmented label="Tema" value={settings.theme} onChange={(theme) => setSettings({ theme })} options={[{ value: 'system', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }]} />
+      </View>
+      <Group title="Privacidade" footer={canLock ? 'Ao sair do app, a tela é coberta e a volta pede biometria ou senha.' : Platform.OS === 'web' ? 'O bloqueio usa a biometria do celular e não funciona no navegador.' : 'Para bloquear o app, ative biometria ou senha nos ajustes deste aparelho.'}>
+        <Row first icon="eye-off" title="Ocultar valores" trailing={<Toggle label="Ocultar valores" value={settings.hideValues} onChange={(hideValues) => setSettings({ hideValues })} />} />
+        <Row icon="fingerprint-pattern" title="Bloquear o app" trailing={<Toggle label="Bloquear o app" disabled={!canLock && !settings.appLock} value={settings.appLock} onChange={toggleLock} />} />
+      </Group>
+      <Group title="Categorias">
+        <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
+      </Group>
+      <Group title="Seus dados" footer="O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.">
+        <Row first icon="upload" title="Exportar backup" onPress={() => attempt(exportBackup)} chevron />
+        <Row
+          icon="history"
+          title="Restaurar backup"
+          chevron
+          onPress={() => attempt(async () => {
+            const file = await pickStatement();
+            if (!file) return;
+            if (!(await confirm({ title: 'Restaurar este backup?', message: `Os dados atuais serão substituídos por “${file.name}”.`, confirmLabel: 'Restaurar', destructive: true }))) return;
+            restore(file.text);
+            setName(useFinance.getState().profile.name);
+            toast('Backup restaurado');
+          })}
+        />
+      </Group>
+      {demo ? (
+        <Card style={{ gap: space.md }}>
+          <Txt variant="headline">Pronto para usar com os seus dados?</Txt>
+          <Txt variant="callout" tone="secondary">Os dados de demonstração são apagados e você começa com o app limpo.</Txt>
+          <Button label="Começar do zero" onPress={() => attempt(async () => { if (await confirm({ title: 'Apagar a demonstração?', message: 'Tudo o que é fictício sai e o app fica pronto para você.', confirmLabel: 'Começar do zero', destructive: true })) { startEmpty(profile.name); toast('Tudo pronto para começar'); } })} />
+        </Card>
+      ) : null}
+      <Button
+        kind="danger"
+        icon="trash-2"
+        label="Apagar todos os dados"
+        onPress={() => attempt(async () => {
+          if (await confirm({ title: 'Apagar tudo?', message: 'Contas, movimentações, metas e ajustes são apagados deste aparelho. Não dá para desfazer.', confirmLabel: 'Apagar tudo', destructive: true })) { clearExports(); erase(); }
+        })}
+      />
+      <Notice icon="shield-check">Seus dados ficam neste aparelho. Nada é enviado para servidores.</Notice>
+
+      <Sheet visible={showRules} onClose={() => setShowRules(false)} title="Regras aprendidas">
+        {rules.length ? (
+          <Group footer="Criadas quando você muda uma categoria e pede para aprender.">
+            {rules.map((r, i) => (
+              <Row
+                key={r.id}
+                first={i === 0}
+                leading={<CategoryTile categoryId={r.categoryId} size={36} />}
+                title={capitalize(r.pattern)}
+                sub={categoryById(r.categoryId).name}
+                trailing={<Press accessibilityLabel={`Remover regra ${r.pattern}`} onPress={() => removeRule(r.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash-2" size={19} color={c.negative} /></Press>}
+              />
+            ))}
+          </Group>
+        ) : <Txt variant="callout" tone="secondary" style={{ paddingVertical: space.lg }}>Ao mudar a categoria de uma movimentação, ative “Aprender para as próximas” e a regra aparece aqui.</Txt>}
+      </Sheet>
+    </Screen>
+  );
+}

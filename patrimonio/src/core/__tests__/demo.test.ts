@@ -37,7 +37,9 @@ describe.each(DAYS)('dados de demonstração em %s', (today) => {
     expect(sent - paid).toBe(net);
   });
   it('patrimônio cresce e o histórico usa a mesma conta de hoje', () => {
-    const h = d.netWorthHistory;
+    // O último retrato é o provisório do mês corrente.
+    expect(d.netWorthHistory.at(-1)).toEqual(netWorthAt(d, today));
+    const h = d.netWorthHistory.slice(0, -1);
     expect(h).toHaveLength(14);
     expect(netWorthAt(d, today).net).toBeGreaterThan(h[0].net * 1.1);
     const last = h[h.length - 1];

@@ -1,3 +1,4 @@
+import { debtPaymentId } from './links';
 import type {
   Cents, CreditCard, DateISO, Debt, FinanceData, Investment, MonthISO, PaymentMethod, PhysicalAsset, Recurrence, ScheduledItem, Transaction,
 } from '../types';
@@ -230,6 +231,13 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
     id: 'demo-a-carro', name: 'Carro', kind: 'veiculo', value: Math.round((5_890_000 * Math.pow(1 / 0.994, monthsAgo)) / 1000) * 1000,
   });
   data.debts = [debt(remaining - paidThisMonth)];
+  // Liga cada parcela já paga à dívida, como faria o próprio app.
+  data.transactions = data.transactions.map((t) => {
+    if (t.description !== 'Financiamento do carro') return t;
+    const month = monthOf(t.date);
+    const before = remaining + diffMonthsOfMonth(month, now);
+    return { ...t, externalId: debtPaymentId('demo-d-carro', month, debtBalance(before) - debtBalance(before - 1)) };
+  });
   data.assets = [car(0)];
 
   // ── Planejamento ──
@@ -273,6 +281,8 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
     const ago = diffMonthsOfMonth(month, now);
     return netWorthAt({ ...data, debts: [debt(remaining + ago - 1)], assets: [car(ago)] }, monthEnd(month), today);
   });
+  // Retrato provisório do mês corrente: sem ele, a próxima abertura refaria o mês anterior com a dívida de hoje.
+  data.netWorthHistory.push(netWorthAt(data, today));
   return data;
 }
 

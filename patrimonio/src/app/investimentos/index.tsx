@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+
+import { formatMonth, formatPct, institutionById, useFinance, usePortfolio } from '@/core';
+import { Donut, LegendItem, MultiLine, StackedBar } from '@/ui/charts';
+import { DemoTag, EmptyState, Segmented } from '@/ui/components/Bits';
+import { Card, Group, MoreLink, SectionHeader } from '@/ui/components/Card';
+import { Row } from '@/ui/components/Rows';
+import { Screen } from '@/ui/components/Screen';
+import { Txt } from '@/ui/components/Txt';
+import { BankBadge } from '@/ui/domain/Bank';
+import { signedPct } from '@/ui/domain/format';
+import { Money, useMoney } from '@/ui/money';
+import { font, space, useLayout, useTheme } from '@/ui/theme';
+
+/** Posição fixa por classe de ativo, para a cor nunca mudar quando a carteira muda. */
+const CLASS_SLOT = { cdb: 0, tesouro: 1, lci_lca: 2, fundos: 3, acoes: 4, etf: 5, fii: 6, cripto: 7, poupanca: 8 } as const;
+
+export default function Investimentos() {
+  const { cat, c } = useTheme();
+  const { width, bigText } = useLayout();
+  const p = usePortfolio();
+  const investments = useFinance((s) => s.investments);
+  const illustrative = useFinance((s) => s.rates.illustrative);
+  const { money, say } = useMoney();
+  const [split, setSplit] = useState<'classe' | 'instituicao'>('classe');
+
+  if (!investments.length) {
+    return <Screen title="Investimentos"><EmptyState icon="chart-line" title="Sua carteira em um só lugar" body="Cadastre CDBs, Tesouro, ações, fundos e mais. O app compara com o CDI e a inflação." action="Adicionar investimento" onAction={() => router.push('/nova/investimento')} /></Screen>;
+  }
+
+  const lines = [
+    { key: 'portfolio' as const, label: 'Carteira', color: cat(0), values: p.benchmark.map((b) => b.portfolio) },
+    { key: 'cdi' as const, label: 'CDI', color: cat(1), values: p.benchmark.map((b) => b.cdi), dashed: true },
+    { key: 'ipca' as const, label: 'IPCA', color: cat(4), values: p.benchmark.map((b) => b.ipca), dashed: true },
+  ];
+  const months = Math.max(0, p.benchmark.length - 1);
+  const span = months >= 12 ? '12 meses' : months === 1 ? '1 mês' : `${months} meses`;
+  const ahead = p.returnYear - p.cdiYear;
+  const level = Math.abs(ahead) < 0.005;
+  const points = formatPct(Math.abs(ahead)).replace('%', '').replace(',0', '').trim();
+  const parts = split === 'classe'
+    ? p.byClass.map((x) => ({ key: x.assetClass as string, label: x.label, value: x.total, color: cat(CLASS_SLOT[x.assetClass]), share: x.share }))
+    : p.byInstitution.map((x, i) => ({ key: x.institution.id, label: x.institution.name, value: x.total, color: cat(i), share: x.share }));
+  const growth = [
+    { key: 'a', label: 'Aportes', hint: 'o que você colocou', value: p.growth.contributions, color: cat(2) },
+    { key: 'r', label: 'Rendimentos', hint: 'juros e proventos', value: p.growth.income, color: cat(7) },
+    { key: 'v', label: 'Variação de preço', hint: 'valorização dos ativos', value: p.growth.priceChange, color: cat(5) },
+  ];
+  const total = growth.reduce((s, g) => s + g.value, 0);
+  const lead = [...growth].sort((a, b) => b.value - a.value)[0];
+  const size = Math.min(180, Math.max(140, (Math.min(width, 460) - 96) * 0.46));
+  const stacked = bigText || width < 350;
+
+  return (
+    <Screen title="Investimentos">
+      <View>
+        <Txt variant="callout" tone="secondary">Valor atual</Txt>
+        <Money value={p.current} variant="hero" />
+        <Txt variant="callout" tone={p.gain >= 0 ? 'positive' : 'negative'} style={{ fontFamily: font.semibold }}>{money(p.gain, { signed: true })} ({signedPct(p.returnTotal)})</Txt>
+        <Txt variant="callout" tone="secondary">sobre {money(p.invested)} aplicados</Txt>
+      </View>
+
+      <Card padded={false} style={{ flexDirection: 'row' }}>
+        {[{ l: 'No mês', v: p.returnMonth }, { l: `Em ${span}`, v: p.returnYear }, { l: 'Acima da inflação', v: p.realReturnYear }].map((x, i) => (
+          <View key={x.l} accessible accessibilityLabel={`${x.l}: ${signedPct(x.v)}`} style={{ flex: 1, alignItems: 'center', paddingVertical: space.lg, paddingHorizontal: 6, gap: 3, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.hairline }}>
+            <Txt variant="caption" tone="secondary" align="center" numberOfLines={bigText ? 2 : 1}>{x.l}</Txt>
+            <Txt variant="headline" style={{ fontFamily: font.bold }} color={x.v < 0 ? c.negative : c.text}>{signedPct(x.v)}</Txt>
+          </View>
+        ))}
+      </Card>
+
+      {months > 0 ? (
+        <Card style={{ gap: space.md }}>
+          <SectionHeader title={level ? 'Junto com o CDI' : ahead > 0 ? 'Acima do CDI' : 'Abaixo do CDI'} sub={level ? `Praticamente empatada em ${span}` : `${points} ${points === '1' ? 'ponto' : 'pontos'} ${ahead > 0 ? 'a mais' : 'a menos'} em ${span}`} />
+          {illustrative ? <DemoTag label="CDI e IPCA ilustrativos, não oficiais" /> : null}
+          <MultiLine
+            series={lines}
+            ticks={p.benchmark.map((b) => formatMonth(b.month).slice(0, 3))}
+            precision={100}
+            formatAxis={(v) => signedPct((v - 100) / 100, 0)}
+            axisWidth={42}
+            summary={`Rentabilidade em ${span}: carteira ${signedPct(p.returnYear)}, CDI ${signedPct(p.cdiYear)}, IPCA ${signedPct(p.ipcaYear)}.`}
+            readout={(i) => (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 6 }}>
+                {lines.map((l) => <LegendItem key={l.key} line color={l.color} label={l.label} value={signedPct((l.values[i] - 100) / 100)} />)}
+              </View>
+            )}
+          />
+        </Card>
+      ) : null}
+
+      {months > 0 ? (
+        <Card style={{ gap: space.lg }}>
+          <SectionHeader title="De onde veio o crescimento" sub={`${money(total, { signed: true })} em ${span}`} />
+          <StackedBar height={16} label={growth.map((g) => `${g.label} ${say(g.value)}`).join(', ')} parts={growth} />
+          <View style={{ gap: space.md }}>
+            {growth.map((g) => (
+              <View key={g.key} accessible accessibilityLabel={`${g.label}: ${say(g.value)}`} style={{ flexDirection: 'row', flexWrap: bigText ? 'wrap' : 'nowrap', alignItems: 'center', gap: bigText ? space.xs : space.md }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: g.color }} />
+                <View style={{ flex: bigText ? undefined : 1, width: bigText ? '88%' : undefined }}>
+                  <Txt variant="callout">{g.label}</Txt>
+                  <Txt variant="caption" tone="secondary">{g.hint}</Txt>
+                </View>
+                <Txt variant="callout" tabular tone={g.value < 0 ? 'negative' : 'primary'} style={{ fontFamily: font.semibold }}>{money(g.value, { signed: true })}</Txt>
+              </View>
+            ))}
+          </View>
+          {total > 0 ? <Txt variant="sub" tone="secondary">{lead.key === 'a' ? 'Seu patrimônio cresce principalmente porque você está poupando.' : lead.key === 'r' ? 'Seus rendimentos já são o principal motor do crescimento.' : 'A valorização dos ativos puxou o crescimento. Ela pode oscilar.'}</Txt> : null}
+        </Card>
+      ) : null}
+
+      <Card style={{ gap: space.lg }}>
+        <SectionHeader title="Distribuição" />
+        <Segmented label="Distribuição por" value={split} onChange={setSplit} options={[{ value: 'classe', label: 'Por classe' }, { value: 'instituicao', label: 'Por instituição' }]} />
+        <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: 'center', gap: space.lg }}>
+          <Donut parts={parts} size={size} thickness={size * 0.2} summary={parts.map((x) => `${x.label} ${formatPct(x.share, 0)}`).join(', ')}>
+            <Txt variant="micro" tone="secondary" maxFontSizeMultiplier={1}>{parts.length === 1 ? '1 tipo' : `${parts.length} ${split === 'classe' ? 'classes' : 'bancos'}`}</Txt>
+          </Donut>
+          <View style={{ flex: stacked ? undefined : 1, width: stacked ? '100%' : undefined, gap: 9 }}>
+            {parts.map((x) => (
+              <View key={x.key} accessible accessibilityLabel={`${x.label}: ${formatPct(x.share)}, ${say(x.value)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.color }} />
+                <Txt variant="sub" numberOfLines={2} style={{ flex: 1 }}>{x.label}</Txt>
+                <Txt variant="sub" tone="secondary" tabular>{formatPct(x.share, 0)}</Txt>
+              </View>
+            ))}
+          </View>
+        </View>
+      </Card>
+
+      <View style={{ gap: space.md }}>
+        <SectionHeader title="Seus investimentos" right={<MoreLink label="Adicionar" icon="plus" href="/nova/investimento" a11y="Adicionar investimento" />} />
+        <Group>
+          {[...investments].sort((a, b) => b.currentValue - a.currentValue).map((x, i) => {
+            const gain = x.invested > 0 ? (x.currentValue - x.invested) / x.invested : 0;
+            return (
+              <Row
+                key={x.id}
+                first={i === 0}
+                leading={<BankBadge institutionId={x.institutionId} />}
+                title={x.name}
+                sub={institutionById(x.institutionId).name}
+                chevron={false}
+                a11y={`${x.name}, ${say(x.currentValue)}, ${signedPct(gain)}`}
+                onPress={() => router.push(`/investimentos/${x.id}`)}
+                value={bigText ? `${money(x.currentValue)} (${signedPct(gain)})` : undefined}
+                trailing={bigText ? undefined :
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Txt variant="callout" tabular style={{ fontFamily: font.semibold }}>{money(x.currentValue)}</Txt>
+                    <Txt variant="caption" tabular tone={gain >= 0 ? 'positive' : 'negative'}>{signedPct(gain)}</Txt>
+                  </View>
+                }
+              />
+            );
+          })}
+        </Group>
+      </View>
+    </Screen>
+  );
+}

@@ -90,3 +90,9 @@ describe('assistente local', () => {
     expect(answerLocally('Qual foi meu rendimento real descontando a inflação?', demo, T).text).toContain('ilustrativo');
   });
 });
+
+it('gasto sem descrição não faz o nome da categoria virar estabelecimento', () => {
+  const extra = { ...d, transactions: [...d.transactions, tx({ description: 'Alimentação', categoryId: 'alimentacao', amount: 4_590, date: '2026-06-14' })] };
+  // 6 × 600,00 + 45,90
+  expect(answerLocally('Quanto gastei com alimentação nos últimos seis meses?', extra, T).text).toContain('3.645,90');
+});

@@ -276,3 +276,16 @@ describe('lançamentos ligados a investimentos e dívidas', () => {
     expect(s().debts[0]).toMatchObject({ balance: 0, remainingInstallments: 0 });
   });
 });
+
+describe('demonstração', () => {
+  it('reabrir o app não muda o histórico patrimonial e a parcela do carro não se paga duas vezes', async () => {
+    vi.setSystemTime(new Date(2026, 0, 28, 12));
+    await load();
+    s().loadDemo('Ana');
+    const before = JSON.stringify(s().netWorthHistory);
+    await store.financeStorage.flush();
+    await load();
+    expect(JSON.stringify(s().netWorthHistory)).toBe(before);
+    expect(() => s().payDebtInstallment('demo-d-carro', 'demo-itau')).toThrow('já foi registrada');
+  });
+});

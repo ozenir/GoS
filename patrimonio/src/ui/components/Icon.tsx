@@ -1,0 +1,45 @@
+import { View, type ColorValue } from 'react-native';
+
+import { categoryById } from '@/core';
+
+import { ICONS, type IconName } from '../icons';
+import { radius, useTheme } from '../theme';
+
+export type { IconName };
+
+/** Ícone decorativo: o rótulo acessível fica sempre no controle que o contém. */
+export function Icon({ name, size = 22, color, strokeWidth = 1.6 }: { name: IconName; size?: number; color?: ColorValue; strokeWidth?: number }) {
+  const { c } = useTheme();
+  const Glyph = ICONS[name];
+  return (
+    <View accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
+      <Glyph size={size} color={(color ?? c.text) as string} strokeWidth={strokeWidth} />
+    </View>
+  );
+}
+
+export const iconOr = (name: string, fallback: IconName = 'circle'): IconName => (name in ICONS ? (name as IconName) : fallback);
+
+/** Azulejo suave com o ícone de traço fino colorido, como nas linhas da referência. */
+export function Tile({ icon, color, size = 42, plain }: { icon: IconName; color: string; size?: number; plain?: boolean }) {
+  const { isDark } = useTheme();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size >= 42 ? radius.md : radius.sm + 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: plain ? 'transparent' : `${color}${isDark ? '2B' : '14'}`,
+      }}>
+      <Icon name={icon} size={Math.round(size * 0.5)} color={color} />
+    </View>
+  );
+}
+
+export function CategoryTile({ categoryId, size, plain }: { categoryId: string; size?: number; plain?: boolean }) {
+  const { cat } = useTheme();
+  const category = categoryById(categoryId);
+  return <Tile icon={iconOr(category.icon, 'tag')} color={cat(category.colorSlot)} size={size} plain={plain} />;
+}

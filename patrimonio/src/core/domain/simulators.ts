@@ -223,7 +223,7 @@ export interface ScenarioResult extends CompoundResult { key: 'pessimista' | 'ba
 export function scenarios(input: ScenariosInput): ScenarioResult[] {
   const rates = input.rates ?? { pessimista: 0.06, base: 0.1, otimista: 0.13 };
   const inf = rate(input.annualInflation ?? 0.045);
-  return ([['pessimista', 'Pessimista'], ['base', 'Base'], ['otimista', 'Otimista']] as const).map(([key, label]) => {
+  return ([['pessimista', 'Conservador'], ['base', 'Moderado'], ['otimista', 'Otimista']] as const).map(([key, label]) => {
     const res = compoundInterest({ principal: input.principal, monthly: input.monthly, months: input.months, annualRate: rates[key] });
     return { key, label, annualRate: rates[key], ...res, realFinal: roundCents(res.final / Math.pow(1 + inf, months(input.months) / 12)) };
   });
