@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Keyboard, Platform, ScrollView, TextInput, View } from 'react-native';
 import { router, Stack, type Href } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askAssistant, ASSISTANT_SUGGESTIONS, useFinance, useToday, type AssistantAnswer } from '@/core';
@@ -13,6 +13,7 @@ import { Icon } from '@/ui/components/Icon';
 import { STACK_HEADER } from '@/ui/components/Screen';
 import { Press } from '@/ui/components/Press';
 import { Txt } from '@/ui/components/Txt';
+import { useKeyboardHeight } from '@/ui/keyboard';
 import { useMoney } from '@/ui/money';
 import { CONTENT_MAX, font, GUTTER, radius, space, useTheme } from '@/ui/theme';
 
@@ -26,6 +27,10 @@ export default function Assistente() {
   const [text, setText] = useState('');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const seq = useRef(0);
+  const seen = useRef(0);
+  const keyboard = useKeyboardHeight();
+  const rest = Math.max(insets.bottom, space.lg) - space.sm;
+  const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, keyboard.get() - rest) }));
   const waiting = turns.some((t) => !t.answer && !t.error);
 
   const ask = async (q: string) => {
@@ -33,6 +38,8 @@ export default function Assistente() {
     if (!question || waiting) return;
     const id = ++seq.current;
     setText('');
+    // Libera a tela para a resposta.
+    if (Platform.OS !== 'web') Keyboard.dismiss();
     setTurns((t) => [...t, { id, question, answer: null }]);
     let patch: Partial<Turn>;
     try {
@@ -46,11 +53,17 @@ export default function Assistente() {
   return (
     <>
       <Stack.Screen options={{ title: 'Assistente', headerTransparent: false, headerStyle: { backgroundColor: c.bg } }} />
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0} style={{ flex: 1, backgroundColor: c.bg }}>
+      <Animated.View style={[{ flex: 1, backgroundColor: c.bg }, lift]}>
         {Platform.OS === 'ios' ? null : <Glow top={-STACK_HEADER - insets.top} />}
         <ScrollView
           ref={scroll}
           onContentSizeChange={() => { if (turns.length) scroll.current?.scrollToEnd({ animated: !reduceMotion }); }}
+          onLayout={(e) => {
+            // Teclado subindo encolhe a conversa: a última resposta sobe junto. Descendo, não briga com o dedo.
+            const h = e.nativeEvent.layout.height;
+            if (h < seen.current && turns.length) scroll.current?.scrollToEnd({ animated: false });
+            seen.current = h;
+          }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
@@ -97,7 +110,7 @@ export default function Assistente() {
             ))}
           </ScrollView>
         ) : null}
-        <View style={{ alignItems: 'center', paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg) }}>
+        <View style={{ alignItems: 'center', paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: rest + space.sm }}>
           <View style={{ width: '100%', maxWidth: CONTENT_MAX - GUTTER * 2, flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, backgroundColor: c.surface, borderRadius: 27, borderWidth: 1, borderColor: c.hairline, padding: 5 }}>
             <TextInput
               accessibilityLabel="Sua pergunta"
@@ -119,7 +132,7 @@ export default function Assistente() {
             </Press>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </>
   );
 }

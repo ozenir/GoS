@@ -1,16 +1,19 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { router, Stack, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CONTENT_MAX, GUTTER, elevation, space, useLayout, useTheme } from '../theme';
+import { focusField, KeyboardForm, useFieldNav, useKeyboardHeight } from '../keyboard';
 import { DemoNotice, InlineError } from './Bits';
 import { Button, IconButton } from './Button';
 import { errorMessage } from './Feedback';
 import { Glow } from './Glow';
+import { Icon, type IconName } from './Icon';
+import { Press } from './Press';
 import { Txt } from './Txt';
 
 const isIOS = Platform.OS === 'ios';
@@ -161,6 +164,53 @@ export function CompactBar({ title, y }: { title: string; y: { get: () => number
   );
 }
 
+function BarKey({ icon, label, disabled, onPress }: { icon: IconName; label: string; disabled?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Press accessibilityLabel={label} disabled={disabled} feedback="select" onPress={onPress} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
+      <Icon name={icon} size={23} color={c.text} strokeWidth={2} />
+    </Press>
+  );
+}
+
+/** Teclas que surgem ao lado de Salvar à medida que o teclado sobe. */
+function KeyboardKeys({ width, side, children }: { width: number; side: 'left' | 'right'; children: ReactNode }) {
+  const keyboard = useKeyboardHeight();
+  const [open, setOpen] = useState(false);
+  useAnimatedReaction(() => keyboard.get() > 1, (now, before) => { if (now !== before) runOnJS(setOpen)(now); });
+  const grow = useAnimatedStyle(() => {
+    const p = Math.min(1, keyboard.get() / 200);
+    return { width: p * width, opacity: p };
+  });
+  return (
+    <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} style={[{ overflow: 'hidden', flexDirection: 'row', justifyContent: side === 'left' ? 'flex-start' : 'flex-end' }, grow]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+function FieldArrows() {
+  const nav = useFieldNav();
+  if (!nav || nav.count < 2) return null;
+  return (
+    <KeyboardKeys side="left" width={96}>
+      <BarKey icon="chevron-up" label="Campo anterior" disabled={nav.current <= 0} onPress={() => focusField('prev')} />
+      <BarKey icon="chevron-down" label="Próximo campo" disabled={nav.current >= nav.count - 1} onPress={() => focusField('next')} />
+    </KeyboardKeys>
+  );
+}
+
+function KeyboardClose() {
+  if (!useFieldNav()) return null;
+  return (
+    <KeyboardKeys side="right" width={56}>
+      <Press accessibilityLabel="Fechar teclado" onPress={Keyboard.dismiss} style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt variant="headline" tone="link" maxFontSizeMultiplier={1.2}>OK</Txt>
+      </Press>
+    </KeyboardKeys>
+  );
+}
+
 interface ModalScreenProps {
   title: string;
   children: ReactNode;
@@ -181,6 +231,11 @@ export function ModalScreen({ title, children, saveLabel = 'Salvar', onSave, can
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const dialog = Platform.OS === 'web' && wide;
+  // Com o teclado aberto o rodapé anda preso a ele, sem a folga da barra inferior do aparelho.
+  const keyboard = useKeyboardHeight();
+  const rest = Math.max(insets.bottom, space.lg) - space.sm;
+  const [footer, setFooter] = useState(0);
+  const stick = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.max(0, keyboard.get() - rest) }] }));
 
   const save = async () => {
     setError(null);
@@ -195,28 +250,32 @@ export function ModalScreen({ title, children, saveLabel = 'Salvar', onSave, can
   };
 
   const panel = (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={isIOS ? insets.top + 10 : 0} style={[{ backgroundColor: c.bg }, dialog ? { width: 520, height: Math.min(760, height * 0.9), borderRadius: 32, overflow: 'hidden' } : { flex: 1 }]}>
+    <View style={[{ backgroundColor: c.bg }, dialog ? { width: 520, height: Math.min(760, height * 0.9), borderRadius: 32, overflow: 'hidden' } : { flex: 1 }]}>
       {isIOS && focused ? <StatusBar style="light" /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: isIOS ? space.lg : insets.top + space.md, paddingHorizontal: GUTTER, paddingBottom: space.sm }}>
         <IconButton icon="x" label="Fechar" onPress={goBack} />
         <Txt variant="headline" align="center" accessibilityRole="header" style={{ flex: 1, paddingHorizontal: space.sm }}>{title}</Txt>
         <View style={{ width: 44 }} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingBottom: space.xxl }}>
+      <KeyboardForm bottomOffset={footer + space.xl} contentContainerStyle={{ alignItems: 'center', paddingBottom: space.xxl }}>
         <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: GUTTER, gap: space.xl }}>
           {children}
           {extra}
         </View>
-      </ScrollView>
+      </KeyboardForm>
       {onSave ? (
-        <View style={{ alignItems: 'center', paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg) }}>
+        <Animated.View onLayout={(e) => setFooter(Math.round(e.nativeEvent.layout.height - rest))} style={[{ alignItems: 'center', backgroundColor: c.bg, paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: rest + space.sm }, stick]}>
           <View style={{ width: '100%', maxWidth: 560, gap: space.md }}>
             <InlineError message={error} />
-            <Button label={saveLabel} onPress={save} disabled={!canSave} busy={busy} />
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <FieldArrows />
+              <Button label={saveLabel} onPress={save} disabled={!canSave} busy={busy} style={{ flex: 1, paddingHorizontal: space.md }} />
+              <KeyboardClose />
+            </View>
           </View>
-        </View>
+        </Animated.View>
       ) : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 
   if (!dialog) return panel;

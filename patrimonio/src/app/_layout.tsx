@@ -20,6 +20,7 @@ import { StackHeader } from '@/ui/components/Screen';
 import { Rail } from '@/ui/components/TabBar';
 import { Onboarding } from '@/ui/screens/Onboarding';
 import { ErrorScreen, LoadingScreen } from '@/ui/screens/Status';
+import { KeyboardProvider } from '@/ui/keyboard';
 import { ThemeProvider, font, useLayout, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -49,9 +50,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          <Shell />
-        </ThemeProvider>
+        <KeyboardProvider>
+          <ThemeProvider>
+            <Shell />
+          </ThemeProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

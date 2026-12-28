@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -13,6 +13,7 @@ import { Logo } from '../components/Logo';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
+import { KeyboardForm } from '../keyboard';
 import { GUTTER, elevation, font, radius, space, useTheme } from '../theme';
 
 /** Primeira abertura: nome e uma única escolha. */
@@ -41,8 +42,8 @@ export function Onboarding() {
   const enter = (i: number) => (reduceMotion ? undefined : FadeInDown.delay(80 * i).duration(420));
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: insets.top + space.huge, paddingBottom: insets.bottom + space.xxl }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardForm bottomOffset={96} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: insets.top + space.huge, paddingBottom: insets.bottom + space.xxl }}>
         <Glow top={0} height={640} />
         <View style={{ width: '100%', maxWidth: 480, paddingHorizontal: GUTTER + 4, flex: 1, gap: space.xxxl }}>
           <Animated.View entering={enter(0)} style={{ gap: space.xxl }}>
@@ -66,6 +67,7 @@ export function Onboarding() {
                 autoComplete="given-name"
                 textContentType="givenName"
                 autoCapitalize="words"
+                keyboardAppearance={isDark ? 'dark' : 'light'}
                 returnKeyType="done"
                 maxLength={40}
                 maxFontSizeMultiplier={1.5}
@@ -87,8 +89,8 @@ export function Onboarding() {
             </View>
           </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardForm>
+    </View>
   );
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardHeight } from '../keyboard';
 import { elevation, motion, space, useLayout, useTheme } from '../theme';
 import { IconButton } from './Button';
 import { Txt } from './Txt';
@@ -28,8 +29,14 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
   const [mounted, setMounted] = useState(visible);
   const y = useSharedValue(1);
   const drag = useSharedValue(0);
+  const keyboard = useKeyboardHeight();
 
   if (visible && !mounted) setMounted(true);
+
+  // Fecha só o teclado da tela de trás; o campo da folha ainda vai pedir o foco dele.
+  useEffect(() => {
+    if (visible && Platform.OS !== 'web') Keyboard.dismiss();
+  }, [visible]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -60,46 +67,55 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
     opacity: wide || reduceMotion ? 1 - y.get() : 1,
     transform: [{ translateY: (wide || reduceMotion ? y.get() * 24 : y.get() * height) + drag.get() }],
   }));
+  // A folha cresce por trás do teclado e o conteúdo fica logo acima dele, no mesmo movimento.
+  const rest = Math.max(insets.bottom, footer ? space.lg : space.xl) - space.md;
+  const lift = useAnimatedStyle(() => {
+    const k = keyboard.get();
+    return { paddingBottom: wide ? 0 : Math.max(0, k - rest), maxHeight: `${92 + 8 * Math.min(1, k / 200)}%` };
+  });
+  const room = useAnimatedStyle(() => ({ paddingBottom: wide ? keyboard.get() : 0 }));
   const scrim = useAnimatedStyle(() => ({ opacity: 1 - y.get() }));
 
   const body = <View style={{ paddingHorizontal: space.xl, paddingBottom: footer ? space.md : Math.max(insets.bottom, space.xl) }}>{children}</View>;
 
   return (
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <GestureHandlerRootView style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center' }}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, scrim]}>
           <Pressable accessibilityLabel="Fechar" accessibilityRole="button" style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
-        <Animated.View
-          accessibilityViewIsModal
-          style={[
-            {
-              width: '100%',
-              maxWidth: wide ? 480 : 640,
-              maxHeight: height * 0.88,
-              backgroundColor: isDark ? '#101014' : c.bg,
-              borderTopLeftRadius: 32,
-              borderTopRightRadius: 32,
-              borderBottomLeftRadius: wide ? 32 : 0,
-              borderBottomRightRadius: wide ? 32 : 0,
-              borderCurve: 'continuous',
-            },
-            elevation(c, isDark, 3),
-            panel,
-          ]}>
-          <GestureDetector gesture={pan}>
-            <View style={{ paddingTop: 10, paddingHorizontal: space.xl, paddingBottom: space.md }}>
-              {wide ? null : <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.muted, opacity: 0.6, alignSelf: 'center', marginBottom: 10 }} />}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
-                <Txt variant="title2" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
-                <IconButton icon="x" label="Fechar" onPress={onClose} size={40} />
+        <Animated.View pointerEvents="box-none" style={[{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', paddingTop: insets.top + space.sm }, room]}>
+          <Animated.View
+            accessibilityViewIsModal
+            style={[
+              {
+                width: '100%',
+                maxWidth: wide ? 480 : 640,
+                backgroundColor: isDark ? '#101014' : c.bg,
+                borderTopLeftRadius: 32,
+                borderTopRightRadius: 32,
+                borderBottomLeftRadius: wide ? 32 : 0,
+                borderBottomRightRadius: wide ? 32 : 0,
+                borderCurve: 'continuous',
+              },
+              elevation(c, isDark, 3),
+              lift,
+              panel,
+            ]}>
+            <GestureDetector gesture={pan}>
+              <View style={{ paddingTop: 10, paddingHorizontal: space.xl, paddingBottom: space.md }}>
+                {wide ? null : <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.muted, opacity: 0.6, alignSelf: 'center', marginBottom: 10 }} />}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+                  <Txt variant="title2" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
+                  <IconButton icon="x" label="Fechar" onPress={onClose} size={40} />
+                </View>
               </View>
-            </View>
-          </GestureDetector>
-          {scroll ? (
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>{body}</ScrollView>
-          ) : body}
-          {footer ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg) }}>{footer}</View> : null}
+            </GestureDetector>
+            {scroll ? (
+              <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>{body}</ScrollView>
+            ) : body}
+            {footer ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg) }}>{footer}</View> : null}
+          </Animated.View>
         </Animated.View>
       </GestureHandlerRootView>
     </Modal>

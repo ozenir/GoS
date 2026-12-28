@@ -1,5 +1,5 @@
-import { useId, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { InputAccessoryView, Keyboard, Platform, TextInput, View, type TextInputProps } from 'react-native';
+import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Keyboard, Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { formatDate, formatMoney, formatMonth, useToday, type Cents, type DateISO } from '@/core';
 
@@ -15,7 +15,7 @@ import { Txt } from './Txt';
 
 const INPUT_CAP = 1.5;
 
-function FieldShell({ label, children, first, onPress, a11y, error }: { label: string; children: ReactNode; first?: boolean; onPress?: () => void; a11y?: string; error?: string }) {
+function FieldShell({ label, children, first, onPress, onFocusField, a11y, error }: { label: string; children: ReactNode; first?: boolean; onPress?: () => void; /** A linha inteira leva ao campo, não só o texto à direita. */ onFocusField?: () => void; a11y?: string; error?: string }) {
   const inner = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, paddingHorizontal: space.lg, paddingVertical: 8, minHeight: 54 }}>
       <Txt variant="body" tone="secondary" style={{ flexShrink: 0 }}>{label}</Txt>
@@ -26,7 +26,7 @@ function FieldShell({ label, children, first, onPress, a11y, error }: { label: s
   return (
     <View>
       {first ? null : <Divider />}
-      {onPress ? <Press to={1} dim={0.6} accessibilityLabel={a11y ?? label} onPress={onPress}>{inner}</Press> : inner}
+      {onPress ? <Press to={1} dim={0.6} accessibilityLabel={a11y ?? label} onPress={onPress}>{inner}</Press> : <Pressable accessible={false} focusable={false} onPress={onFocusField}>{inner}</Pressable>}
     </View>
   );
 }
@@ -40,9 +40,12 @@ function useInputStyle() {
 export function TextField({ label, value, onChange, first, error, ...rest }: { label: string; value: string; onChange: (v: string) => void; first?: boolean; error?: string } & Omit<TextInputProps, 'onChange' | 'value'>) {
   const { c, isDark } = useTheme();
   const input = useInputStyle();
+  const ref = useRef<ComponentRef<typeof TextInput>>(null);
   return (
-    <FieldShell label={label} first={first} error={error}>
+    <FieldShell label={label} first={first} error={error} onFocusField={() => ref.current?.focus()}>
       <TextInput
+        ref={ref}
+        returnKeyType="done"
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
@@ -92,7 +95,6 @@ export const parseIntSafe = (t: string) => {
 /** Entrada principal de valor: número grande no centro. */
 export function AmountInput({ value, onChange, autoFocus, color, label = 'Valor' }: { value: Cents; onChange: (v: Cents) => void; autoFocus?: boolean; color?: string; label?: string }) {
   const { c, isDark } = useTheme();
-  const accessory = useId();
   const text = formatMoney(value).replace(/ /g, ' ');
   const size = text.length <= 9 ? 52 : text.length <= 12 ? 44 : text.length <= 15 ? 36 : 30;
   return (
@@ -105,19 +107,11 @@ export function AmountInput({ value, onChange, autoFocus, color, label = 'Valor'
         selection={{ start: text.length, end: text.length }}
         keyboardType="number-pad"
         keyboardAppearance={isDark ? 'dark' : 'light'}
-        inputAccessoryViewID={Platform.OS === 'ios' ? accessory : undefined}
         caretHidden
         contextMenuHidden
         maxFontSizeMultiplier={1.15}
         style={{ width: '100%', textAlign: 'center', fontFamily: font.bold, fontSize: size, letterSpacing: -1.4, minHeight: 68, paddingVertical: 0, color: value === 0 ? c.textTertiary : (color ?? c.text), ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) }}
       />
-      {Platform.OS === 'ios' ? (
-        <InputAccessoryView nativeID={accessory} backgroundColor={c.fill}>
-          <View style={{ alignItems: 'flex-end', paddingHorizontal: space.md, paddingVertical: 4 }}>
-            <Button label="OK" kind="plain" small onPress={Keyboard.dismiss} />
-          </View>
-        </InputAccessoryView>
-      ) : null}
     </View>
   );
 }
