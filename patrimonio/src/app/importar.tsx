@@ -123,7 +123,7 @@ export default function Importar() {
                 <View key={i} style={{ opacity: repeats[i] ? 0.55 : 1 }}>
                   <Row
                     first={i === 0}
-                    leading={<CategoryTile categoryId={t.categoryId} size={36} />}
+                    leading={<CategoryTile categoryId={t.categoryId} transaction={t} size={36} />}
                     title={t.merchant || t.description}
                     sub={`${formatDate(t.date, 'curta').slice(0, 5)} · ${repeats[i] ? 'já registrada' : categoryById(t.categoryId).name}`}
                     trailing={<Txt variant="callout" tabular tone={t.type === 'receita' ? 'positive' : 'primary'} style={{ fontFamily: font.semibold }}>{t.type === 'receita' ? '+' : '-'}{money(t.amount)}</Txt>}

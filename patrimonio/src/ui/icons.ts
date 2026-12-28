@@ -8,7 +8,6 @@ import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import Banknote from 'lucide-react-native/icons/banknote';
 import Bell from 'lucide-react-native/icons/bell';
 import Bitcoin from 'lucide-react-native/icons/bitcoin';
-import Briefcase from 'lucide-react-native/icons/briefcase';
 import Calculator from 'lucide-react-native/icons/calculator';
 import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
@@ -27,7 +26,6 @@ import CircleArrowDown from 'lucide-react-native/icons/circle-arrow-down';
 import CircleArrowUp from 'lucide-react-native/icons/circle-arrow-up';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import CircleDashed from 'lucide-react-native/icons/circle-dashed';
-import CirclePlus from 'lucide-react-native/icons/circle-plus';
 import CircleX from 'lucide-react-native/icons/circle-x';
 import Clock from 'lucide-react-native/icons/clock';
 import Coins from 'lucide-react-native/icons/coins';
@@ -45,16 +43,12 @@ import Flag from 'lucide-react-native/icons/flag';
 import Flame from 'lucide-react-native/icons/flame';
 import Folder from 'lucide-react-native/icons/folder';
 import Gem from 'lucide-react-native/icons/gem';
-import GraduationCap from 'lucide-react-native/icons/graduation-cap';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
-import HeartPulse from 'lucide-react-native/icons/heart-pulse';
 import History from 'lucide-react-native/icons/history';
 import House from 'lucide-react-native/icons/house';
 import Image from 'lucide-react-native/icons/image';
 import Info from 'lucide-react-native/icons/info';
-import KeyRound from 'lucide-react-native/icons/key-round';
 import Landmark from 'lucide-react-native/icons/landmark';
-import Laptop from 'lucide-react-native/icons/laptop';
 import Layers from 'lucide-react-native/icons/layers';
 import Link from 'lucide-react-native/icons/link';
 import Lock from 'lucide-react-native/icons/lock';
@@ -65,7 +59,6 @@ import Mountain from 'lucide-react-native/icons/mountain';
 import Nfc from 'lucide-react-native/icons/nfc';
 import Package from 'lucide-react-native/icons/package';
 import Pencil from 'lucide-react-native/icons/pencil';
-import Percent from 'lucide-react-native/icons/percent';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import Plane from 'lucide-react-native/icons/plane';
 import Plus from 'lucide-react-native/icons/plus';
@@ -75,7 +68,6 @@ import Repeat from 'lucide-react-native/icons/repeat';
 import Search from 'lucide-react-native/icons/search';
 import Send from 'lucide-react-native/icons/send';
 import Settings from 'lucide-react-native/icons/settings';
-import Shapes from 'lucide-react-native/icons/shapes';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import ShoppingCart from 'lucide-react-native/icons/shopping-cart';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
@@ -85,7 +77,6 @@ import Sprout from 'lucide-react-native/icons/sprout';
 import Tag from 'lucide-react-native/icons/tag';
 import Tags from 'lucide-react-native/icons/tags';
 import Target from 'lucide-react-native/icons/target';
-import Ticket from 'lucide-react-native/icons/ticket';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
@@ -105,7 +96,6 @@ export const ICONS = {
   banknote: Banknote,
   bell: Bell,
   bitcoin: Bitcoin,
-  briefcase: Briefcase,
   calculator: Calculator,
   calendar: Calendar,
   'calendar-days': CalendarDays,
@@ -124,7 +114,6 @@ export const ICONS = {
   'circle-arrow-up': CircleArrowUp,
   'circle-check': CircleCheck,
   'circle-dashed': CircleDashed,
-  'circle-plus': CirclePlus,
   'circle-x': CircleX,
   clock: Clock,
   coins: Coins,
@@ -142,16 +131,12 @@ export const ICONS = {
   flame: Flame,
   folder: Folder,
   gem: Gem,
-  'graduation-cap': GraduationCap,
   'hand-coins': HandCoins,
-  'heart-pulse': HeartPulse,
   history: History,
   house: House,
   image: Image,
   info: Info,
-  'key-round': KeyRound,
   landmark: Landmark,
-  laptop: Laptop,
   layers: Layers,
   link: Link,
   lock: Lock,
@@ -162,7 +147,6 @@ export const ICONS = {
   nfc: Nfc,
   package: Package,
   pencil: Pencil,
-  percent: Percent,
   'piggy-bank': PiggyBank,
   plane: Plane,
   plus: Plus,
@@ -172,7 +156,6 @@ export const ICONS = {
   search: Search,
   send: Send,
   settings: Settings,
-  shapes: Shapes,
   'shield-check': ShieldCheck,
   'shopping-cart': ShoppingCart,
   'sliders-horizontal': SlidersHorizontal,
@@ -182,7 +165,6 @@ export const ICONS = {
   tag: Tag,
   tags: Tags,
   target: Target,
-  ticket: Ticket,
   'trash-2': Trash2,
   'trending-up': TrendingUp,
   'triangle-alert': TriangleAlert,

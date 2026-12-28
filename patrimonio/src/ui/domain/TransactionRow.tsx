@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { categoryById, formatDate, useFinance, type Transaction } from '@/core';
 
 import { Divider } from '../components/Card';
-import { CategoryTile, Tile, type IconName } from '../components/Icon';
+import { CategoryTile, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Txt, type Tone } from '../components/Txt';
 import { Tag } from '../components/Bits';
@@ -48,7 +48,7 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
         android_ripple={{ color: c.fillPressed }}
         onPress={() => router.push(`/transacao/${t.id}`)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: gutter, paddingVertical: 11, minHeight: 64 }}>
-          {transfer ? <Tile icon="arrow-left-right" color={c.textSecondary} /> : <CategoryTile categoryId={t.categoryId} />}
+          <CategoryTile categoryId={t.categoryId} transaction={t} />
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: bigText ? 'column' : 'row', gap: bigText ? 1 : space.md, alignItems: bigText ? 'flex-start' : 'center' }}>
               <Txt variant="body" numberOfLines={bigText ? 2 : 1} style={{ flex: bigText ? undefined : 1 }}>{title}</Txt>

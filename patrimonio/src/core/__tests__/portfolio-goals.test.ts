@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Investment, MarketRates } from '../types';
-import { goalProgress } from '../domain/goals';
+import { goalProgress, monthlySalary } from '../domain/goals';
 import { openInvestment, reviseInvestment } from '../domain/investments';
 import { monthReturn, portfolioSummary, realReturn } from '../domain/portfolio';
 
@@ -85,7 +85,7 @@ describe('cadastro de investimento', () => {
 });
 
 describe('metas', () => {
-  const g = { id: 'g', name: 'Viagem', kind: 'viagem' as const, target: 120_000, saved: 20_000, deadline: '2026-11-15', monthlyContribution: 10_000, createdAt: '2025-01-01' };
+  const g = { id: 'g', name: 'Viagem', kind: 'viagem' as const, target: 120_000, saved: 20_000, deadline: '2026-11-15', monthlyContribution: 10_000, createdAt: '2025-01-01', plan: { inflation: 0, yieldRate: 0, raise: 0, price: 'fixo' as const, depreciation: 0 } };
   it('calcula aporte necessário e data projetada', () => {
     expect(goalProgress(g, '2026-01-15')).toMatchObject({ monthsLeft: 10, requiredMonthly: 10_000, projectedDate: '2026-11-15', onTrack: true });
     expect(goalProgress({ ...g, monthlyContribution: 9_999 }, '2026-01-15')).toMatchObject({ projectedDate: '2026-12-15', onTrack: false });
@@ -96,5 +96,52 @@ describe('metas', () => {
     expect(goalProgress({ ...g, monthlyContribution: 1, target: 1e12 }, '2026-01-15').projectedDate).toBeNull();
     expect(goalProgress({ ...g, saved: 150_000 }, '2026-12-15')).toMatchObject({ pct: 1, requiredMonthly: 0, onTrack: true });
     expect(goalProgress(g, '2026-12-15')).toMatchObject({ monthsLeft: 0, requiredMonthly: 100_000, onTrack: false });
+  });
+
+  const car = {
+    ...g, kind: 'veiculo' as const, target: 10_000_000, saved: 2_000_000, deadline: '2030-01-15', monthlyContribution: 100_000,
+    plan: { inflation: 0.05, yieldRate: 0.1, raise: 0.05, price: 'desvaloriza' as const, depreciation: 0.1 },
+  };
+  it('carro: a inflação encarece e o uso barateia', () => {
+    const p = goalProgress(car, '2026-01-15').projection;
+    expect(p.cost).toBe(Math.round(10_000_000 * (1.05 * 0.9) ** 4));
+    expect(p.inflation).toBe(Math.round(10_000_000 * 1.05 ** 4) - 10_000_000);
+    expect(10_000_000 + p.inflation + p.depreciation).toBe(p.cost);
+    expect(p.series).toHaveLength(49);
+  });
+  it('dinheiro: aporte com reajuste anual, rendimento e poder de compra', () => {
+    const p = goalProgress(car, '2026-01-15').projection;
+    const paid = [0, 1, 2, 3].reduce((s, y) => s + 12 * 100_000 * 1.05 ** y, 0);
+    expect(p.contributions).toBe(Math.round(paid));
+    expect(2_000_000 + p.contributions + p.earnings).toBe(p.balance);
+    expect(p.balanceToday).toBe(Math.round(p.balance / 1.05 ** 4));
+    expect(p.lastMonthly).toBe(Math.round(100_000 * 1.05 ** 3));
+    expect(p.gap).toBe(p.balance - p.cost);
+  });
+  it('o aporte necessário chega ao preço no prazo, sem sobra nem falta', () => {
+    for (const price of ['inflacao', 'desvaloriza', 'fixo'] as const) {
+      const goal = { ...car, plan: { ...car.plan, price } };
+      const need = goalProgress(goal, '2026-01-15').requiredMonthly;
+      const at = goalProgress({ ...goal, monthlyContribution: need }, '2026-01-15');
+      expect(at.onTrack).toBe(true);
+      expect(at.projection.gap).toBeGreaterThanOrEqual(0);
+      expect(at.projection.gap).toBeLessThan(100);
+      expect(goalProgress({ ...goal, monthlyContribution: need - 1 }, '2026-01-15').projection.gap).toBeLessThan(0);
+    }
+  });
+  it('preço que sobe mais rápido que o dinheiro nunca é alcançado', () => {
+    const p = goalProgress({ ...car, monthlyContribution: 0, plan: { ...car.plan, price: 'inflacao', yieldRate: 0.02 } }, '2026-01-15');
+    expect(p).toMatchObject({ projectedDate: null, onTrack: false });
+  });
+  it('sem hipóteses salvas, veículo desvaloriza e o resto sobe com a inflação', () => {
+    const { plan: _, ...bare } = g;
+    expect(goalProgress({ ...bare, kind: 'veiculo' }, '2026-01-15').projection.plan.price).toBe('desvaloriza');
+    expect(goalProgress(bare, '2026-01-15').projection.plan).toMatchObject({ price: 'inflacao', inflation: 0.045 });
+  });
+  it('salário típico ignora o 13º', () => {
+    const pay = (date: string, amount: number) => ({ id: date, type: 'receita' as const, amount, date, description: 'Salário', categoryId: 'salario', method: 'pix' as const, recurrence: 'mensal' as const, source: 'manual' as const });
+    const list = [pay('2025-10-05', 500_000), pay('2025-11-05', 500_000), pay('2025-11-28', 250_000), pay('2025-12-05', 500_000), pay('2025-12-18', 180_000), pay('2026-01-05', 500_000)];
+    expect(monthlySalary(list, '2026-01-15')).toBe(500_000);
+    expect(monthlySalary([], '2026-01-15')).toBeNull();
   });
 });

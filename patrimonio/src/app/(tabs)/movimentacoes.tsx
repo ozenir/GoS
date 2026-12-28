@@ -219,7 +219,6 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
       setLimited(!!value.period);
     }
   }
-  const { cat } = useTheme();
   const accounts = useFinance((s) => s.accounts);
   const cards = useFinance((s) => s.cards);
   const periods = usePeriodState('mes');
@@ -244,7 +243,7 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
           {limited ? <PeriodPicker bleed={false} state={periods} /> : null}
         </View>
         <Group>
-          <SelectField first label="Categoria" value={draft.categoryId ?? ''} onChange={(v) => set({ categoryId: v || undefined })} options={[any, ...CATEGORIES.map((x) => ({ value: x.id, label: x.name, icon: x.icon, color: cat(x.colorSlot) }))]} />
+          <SelectField first label="Categoria" value={draft.categoryId ?? ''} onChange={(v) => set({ categoryId: v || undefined })} options={[any, ...CATEGORIES.map((x) => ({ value: x.id, label: x.name, categoryId: x.id }))]} />
           <SelectField label="Conta" value={draft.accountId ?? ''} onChange={(v) => set({ accountId: v || undefined, cardId: undefined })} options={[any, ...accounts.map((a) => ({ value: a.id, label: a.name, icon: 'wallet' }))]} />
           <SelectField label="Cartão" value={draft.cardId ?? ''} onChange={(v) => set({ cardId: v || undefined, accountId: undefined })} options={[{ value: '', label: 'Todos' }, ...cards.map((a) => ({ value: a.id, label: a.name, sub: `final ${a.last4}`, icon: 'credit-card' }))]} />
         </Group>

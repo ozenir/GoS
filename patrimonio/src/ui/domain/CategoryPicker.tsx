@@ -6,7 +6,7 @@ import { CATEGORIES, categoryById, useFinance, type CategoryKind, type Transacti
 import { InlineError, Toggle } from '../components/Bits';
 import { Button } from '../components/Button';
 import { errorMessage, toast } from '../components/Feedback';
-import { Icon, iconOr } from '../components/Icon';
+import { CategoryTile } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Txt } from '../components/Txt';
@@ -30,8 +30,8 @@ export function CategoryGrid({ kind, value, onChange }: { kind: CategoryKind; va
               accessibilityState={{ checked: on }}
               feedback="select"
               onPress={() => onChange(x.id)}
-              style={{ minHeight: 82, borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 2, borderColor: on ? color : 'transparent', backgroundColor: on ? `${color}${isDark ? '33' : '12'}` : c.surface, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8 }}>
-              <Icon name={iconOr(x.icon, 'tag')} size={24} color={color} strokeWidth={on ? 2 : 1.6} />
+              style={{ minHeight: 98, borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 2, borderColor: on ? color : 'transparent', backgroundColor: on ? `${color}${isDark ? '33' : '12'}` : c.surface, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8 }}>
+              <CategoryTile categoryId={x.id} size={46} />
               <Txt variant="caption" align="center" numberOfLines={2} maxFontSizeMultiplier={1.4} style={{ fontFamily: on ? font.bold : font.semibold }}>{x.name}</Txt>
             </Press>
           </View>

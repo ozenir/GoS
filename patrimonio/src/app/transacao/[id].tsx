@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { categoryById, formatDate, useFinance, useTransactionFlags } from '@/core';
@@ -9,7 +10,7 @@ import { EmptyState, InlineError, Notice, Tag } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
 import { confirm, errorMessage, toast } from '@/ui/components/Feedback';
-import { CategoryTile, Tile } from '@/ui/components/Icon';
+import { CategoryTile } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { goBack, Screen } from '@/ui/components/Screen';
@@ -27,7 +28,7 @@ const SOURCE = { manual: 'Registrada por você', arquivo: 'Importada de arquivo'
 
 export default function Detalhe() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { c } = useTheme();
+  const { c, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const t = useFinance((s) => s.transactions.find((x) => x.id === id));
   const accounts = useFinance((s) => s.accounts);
@@ -81,8 +82,10 @@ export default function Detalhe() {
   return (
     <Screen title={TYPE_LABEL[t.type]} right={<IconButton icon="pencil" label="Editar" onPress={() => router.push({ pathname: '/nova/transacao', params: { id: t.id } })} />}>
       <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.md }}>
-        {transfer ? <Tile icon="arrow-left-right" color={c.textSecondary} size={64} /> : <CategoryTile categoryId={t.categoryId} size={64} />}
-        <Txt variant="headline" align="center" style={{ marginTop: space.xs }}>{t.merchant || t.description}</Txt>
+        <Animated.View entering={reduceMotion ? undefined : ZoomIn.springify().damping(15).stiffness(190)}>
+          <CategoryTile categoryId={t.categoryId} transaction={t} size={104} />
+        </Animated.View>
+        <Txt variant="headline" align="center" style={{ marginTop: space.md }}>{t.merchant || t.description}</Txt>
         <Money value={t.amount} prefix={t.type === 'receita' ? '+' : transfer ? '' : '-'} variant="hero" align="center" color={t.type === 'receita' ? c.positive : undefined} style={{ alignSelf: 'stretch' }} />
         <Txt variant="callout" tone="secondary" align="center">{formatDate(t.date, 'longa')}{t.time ? `, ${t.time}` : ''}</Txt>
         {flags.length ? (

@@ -32,6 +32,7 @@ export function GoalBody({ g }: { g: GoalProgress }) {
           <Tag label={st.label} tone={st.tone} icon={st.icon} />
           <Txt variant="caption" tone="secondary">até {formatDate(g.goal.deadline, 'curta').slice(3)}</Txt>
         </View>
+        {g.pct < 1 && g.monthsLeft > 0 ? <Txt variant="caption" tone="secondary">Projeção: {money(g.projection.balance, { compact: true })} para um preço de {money(g.projection.cost, { compact: true })}</Txt> : null}
       </View>
     </View>
   );

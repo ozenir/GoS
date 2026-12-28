@@ -19,6 +19,8 @@ export type { OpenFinanceProvider } from './domain/openfinance';
 
 // Catálogos
 export { ASSET_CLASS_LABELS, CATEGORIES, categoryById, INSTITUTIONS, institutionById, TRANSFER_CATEGORY } from './domain/categories';
+export { goalPlan, goalProgress, INFLATION_CEILING, INFLATION_TARGET } from './domain/goals';
+export { movementKind, type MovementKind } from './domain/movement';
 
 /** Categoria sugerida para a descrição, considerando as regras aprendidas. */
 export function suggestCategory(description: string, type: TransactionType): string {

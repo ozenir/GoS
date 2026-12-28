@@ -1,7 +1,8 @@
 import { View, type ColorValue } from 'react-native';
 
-import { categoryById } from '@/core';
+import { movementKind, type Transaction } from '@/core';
 
+import { MovementIcon } from '../domain/movementArt';
 import { ICONS, type IconName } from '../icons';
 import { radius, useTheme } from '../theme';
 
@@ -38,8 +39,7 @@ export function Tile({ icon, color, size = 42, plain }: { icon: IconName; color:
   );
 }
 
-export function CategoryTile({ categoryId, size, plain }: { categoryId: string; size?: number; plain?: boolean }) {
-  const { cat } = useTheme();
-  const category = categoryById(categoryId);
-  return <Tile icon={iconOr(category.icon, 'tag')} color={cat(category.colorSlot)} size={size} plain={plain} />;
+/** Ilustração da categoria; com a movimentação em mãos, a do tipo exato (padaria, pedágio, academia…). */
+export function CategoryTile({ categoryId, transaction, size }: { categoryId: string; transaction?: Pick<Transaction, 'type' | 'categoryId' | 'merchant' | 'description'>; size?: number }) {
+  return <MovementIcon kind={movementKind(transaction ?? { type: 'despesa', categoryId, description: '' })} size={size} />;
 }

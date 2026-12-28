@@ -8,7 +8,7 @@ import { calendarMonth } from '../domain/calendar';
 import { cardInvoices, cardSummary, commitments } from '../domain/cards';
 import { lastMonths, monthOf } from '../domain/dates';
 import { filterTransactions, type TransactionFilter } from '../domain/filter';
-import { goalProgress } from '../domain/goals';
+import { goalProgress, monthlySalary } from '../domain/goals';
 import { healthScore } from '../domain/health';
 import { findSubscriptions, type Subscription, type TransactionFlag, transactionFlags } from '../domain/insights';
 import { accountBalances, categoryTotals, dailySpending, makePeriod, monthlyFlow } from '../domain/ledger';
@@ -74,6 +74,8 @@ export const useNetWorthHistory = (months: number): NetWorthSnapshot[] =>
 export const useNetWorthBreakdown = () => useDerived('breakdown', [], netWorthBreakdown);
 export const useBudget = (month: MonthISO): BudgetSummary => useDerived('budget', [month], (d, today) => budgetSummary(d, month, today));
 export const useGoals = (): GoalProgress[] => useDerived('goals', [], (d, today) => d.goals.map((g) => goalProgress(g, today)));
+/** Salário de um mês comum; null se nenhum foi registrado. */
+export const useMonthlySalary = (): Cents | null => useDerived('salary', [], (d, today) => monthlySalary(d.transactions, today));
 export const useCards = (): CardSummary[] => useDerived('cards', [], (d, today) => d.cards.map((c) => cardSummary(d, c, today)));
 /** Em ordem crescente de mês. */
 export const useInvoices = (cardId: ID): Invoice[] => useDerived('invoices', [cardId], (d, today) => cardInvoices(d, cardId, today));

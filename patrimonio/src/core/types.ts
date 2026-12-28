@@ -97,6 +97,19 @@ export interface CategoryRule { id: ID; pattern: string; categoryId: string; lea
 export interface Budget { categoryId: string; amount: Cents }
 
 export type GoalKind = 'reserva' | 'imovel' | 'veiculo' | 'viagem' | 'independencia' | 'patrimonio' | 'outro';
+/** Como o preço do que se quer comprar muda até o prazo. */
+export type GoalPrice = 'inflacao' | 'desvaloriza' | 'fixo';
+/** Hipóteses da projeção, em fração ao ano. São escolhas da pessoa, não previsões. */
+export interface GoalPlan {
+  inflation: number;
+  /** Rendimento líquido do dinheiro guardado. */
+  yieldRate: number;
+  /** Reajuste anual do salário, repassado ao aporte. */
+  raise: number;
+  price: GoalPrice;
+  /** Perda por uso e idade, além da inflação. Só vale com price 'desvaloriza'. */
+  depreciation: number;
+}
 export interface Goal {
   id: ID;
   name: string;
@@ -107,6 +120,8 @@ export interface Goal {
   /** Aporte mensal que o usuário de fato pretende fazer. */
   monthlyContribution: Cents;
   createdAt: DateISO;
+  /** Ausente: valem as hipóteses padrão do tipo de meta. */
+  plan?: GoalPlan;
 }
 
 export type AssetClass =
@@ -250,14 +265,37 @@ export interface BudgetLine {
 }
 export interface BudgetSummary { month: MonthISO; lines: BudgetLine[]; budget: Cents; spent: Cents; projected: Cents }
 
+export interface GoalProjection {
+  plan: GoalPlan;
+  /** Preço no prazo e quanto dele vem de cada efeito: hoje + inflation + depreciation = cost. */
+  cost: Cents;
+  inflation: Cents;
+  depreciation: Cents;
+  /** Dinheiro no prazo: hoje + contributions + earnings = balance. */
+  balance: Cents;
+  contributions: Cents;
+  earnings: Cents;
+  /** Positivo sobra, negativo falta. */
+  gap: Cents;
+  /** O que `balance` compraria, em dinheiro de hoje. */
+  balanceToday: Cents;
+  /** Quanto um real de hoje ainda compra no prazo (fração). */
+  buyingPower: number;
+  /** Aporte no último ano, já reajustado. */
+  lastMonthly: Cents;
+  /** Um ponto por mês, de hoje ao prazo. */
+  series: { month: number; cost: Cents; balance: Cents }[];
+}
 export interface GoalProgress {
   goal: Goal;
   pct: number;
   monthsLeft: number;
+  /** Aporte que, começando agora e reajustado todo ano, chega ao preço no prazo. */
   requiredMonthly: Cents;
   /** null se com o aporte atual nunca será alcançada. */
   projectedDate: DateISO | null;
   onTrack: boolean;
+  projection: GoalProjection;
 }
 
 export interface CardSummary {

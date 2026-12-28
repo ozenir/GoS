@@ -122,6 +122,11 @@ describe('store', () => {
     s().contributeToGoal(g, 30_000);
     expect(s().goals[0].saved).toBe(30_000);
     expect(() => s().contributeToGoal(g, -30_001)).toThrow('retirada');
+    const plan = { inflation: 0.03, yieldRate: 0.1, raise: 0, price: 'desvaloriza' as const, depreciation: 0.12 };
+    s().updateGoal(g, { plan });
+    s().contributeToGoal(g, 1);
+    expect(s().goals[0]).toMatchObject({ saved: 30_001, plan });
+    expect(() => s().updateGoal(g, { plan: { ...plan, inflation: Number.NaN } })).toThrow('inflação');
     const i = s().addInvestment({ name: 'CDB', assetClass: 'cdb', institutionId: 'inter', invested: 100_000, startDate: T, liquidity: 'diaria', taxes: 0, currentValue: 100_000 });
     s().updateInvestment(i, { currentValue: 101_000 });
     expect(s().investments[0].history).toEqual([{ month: '2026-01', value: 101_000, contribution: 100_000, income: 1_000 }]);

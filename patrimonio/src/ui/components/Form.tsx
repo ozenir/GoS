@@ -7,7 +7,7 @@ import { font, radius, space, type, useTheme } from '../theme';
 import { haptic } from '../haptics';
 import { Button } from './Button';
 import { Divider } from './Card';
-import { Icon, iconOr, Tile } from './Icon';
+import { CategoryTile, Icon, iconOr, Tile } from './Icon';
 import { Press } from './Press';
 import { Row } from './Rows';
 import { Sheet } from './Sheet';
@@ -116,7 +116,7 @@ export function AmountInput({ value, onChange, autoFocus, color, label = 'Valor'
   );
 }
 
-export interface Option { value: string; label: string; sub?: string; icon?: string; color?: string }
+export interface Option { value: string; label: string; sub?: string; icon?: string; color?: string; /** Usa a ilustração da categoria no lugar do ícone. */ categoryId?: string }
 
 export function SelectField({ label, value, options, onChange, first, placeholder = 'Escolher', error, emptyHint }: { label: string; value: string | undefined; options: Option[]; onChange: (v: string) => void; first?: boolean; placeholder?: string; error?: string; emptyHint?: string }) {
   const { c } = useTheme();
@@ -143,7 +143,7 @@ export function OptionList({ options, value, onPick, emptyHint }: { options: Opt
   return (
     <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, overflow: 'hidden' }}>
       {options.map((o, i) => (
-        <Row key={o.value} first={i === 0} title={o.label} sub={o.sub} selected={o.value === value} leading={o.icon ? <Tile icon={iconOr(o.icon, 'tag')} color={o.color ?? c.textSecondary} size={36} /> : undefined} onPress={() => onPick(o.value)} />
+        <Row key={o.value} first={i === 0} title={o.label} sub={o.sub} selected={o.value === value} leading={o.categoryId ? <CategoryTile categoryId={o.categoryId} size={36} /> : o.icon ? <Tile icon={iconOr(o.icon, 'tag')} color={o.color ?? c.textSecondary} size={36} /> : undefined} onPress={() => onPick(o.value)} />
       ))}
     </View>
   );

@@ -1,5 +1,5 @@
 import type {
-  Account, AppSettings, Budget, CategoryRule, Connection, CreditCard, Debt, FinanceData, Goal, Investment, NetWorthSnapshot, PhysicalAsset,
+  Account, AppSettings, Budget, CategoryRule, Connection, CreditCard, Debt, FinanceData, Goal, GoalPlan, Investment, NetWorthSnapshot, PhysicalAsset,
   ScheduledItem, Transaction, UserProfile,
 } from '../types';
 import { categoryById, isCategoryId, TRANSFER_CATEGORY_ID } from './categories';
@@ -107,14 +107,23 @@ export function transaction(v: unknown): Transaction {
   });
 }
 
+function goalPlan(v: unknown): GoalPlan {
+  const o = obj(v, 'Projeção da meta');
+  return {
+    inflation: finite(o.inflation, 0, 1, 'a inflação'), yieldRate: finite(o.yieldRate, 0, 1, 'o rendimento'), raise: finite(o.raise, 0, 1, 'o reajuste'),
+    price: oneOf(o.price, ['inflacao', 'desvaloriza', 'fixo'], 'variação do preço'), depreciation: finite(o.depreciation, 0, 0.9, 'a desvalorização'),
+  };
+}
+
 export function goal(v: unknown): Goal {
   const o = obj(v, 'Meta');
-  return {
+  return clean({
     id: id(o.id), name: text(o.name, 'o nome da meta', 80),
     kind: oneOf(o.kind, ['reserva', 'imovel', 'veiculo', 'viagem', 'independencia', 'patrimonio', 'outro'], 'tipo de meta'),
     target: cents(o.target, 'o valor desejado', { min: 1 }), saved: cents(o.saved, 'o valor acumulado'), deadline: date(o.deadline, 'o prazo'),
     monthlyContribution: cents(o.monthlyContribution, 'o aporte mensal'), createdAt: date(o.createdAt, 'a criação'),
-  };
+    plan: opt(o.plan, goalPlan),
+  });
 }
 
 export function investment(v: unknown): Investment {

@@ -16,6 +16,7 @@ import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { GOAL_KIND, monthsText } from '@/ui/domain/format';
 import { goalStatus } from '@/ui/domain/Goal';
+import { GoalProjectionView, NeedText } from '@/ui/domain/GoalProjection';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { space, useTheme } from '@/ui/theme';
@@ -43,9 +44,10 @@ export default function Meta() {
         </Gauge>
         <View><Tag label={st.label} tone={st.tone} icon={st.icon} /></View>
       </View>
-      {!done && !g.onTrack ? <Notice tone="warning" icon="clock">Para chegar no prazo, aporte {money(g.requiredMonthly)} por mês em vez de {money(g.goal.monthlyContribution)}.</Notice> : null}
-      <Group>
-        <Row first title="Valor desejado" value={money(g.goal.target)} />
+      {!done && !g.onTrack ? <Notice tone="warning" icon="clock">{g.monthsLeft > 0 ? <NeedText g={g} /> : 'O prazo terminou. Edite a meta e escolha uma nova data.'}</Notice> : null}
+      {done ? null : <GoalProjectionView g={g} />}
+      <Group title="Detalhes">
+        <Row first title="Valor desejado" sub="A preços de hoje" value={money(g.goal.target)} />
         <Row title="Acumulado" value={money(g.goal.saved)} />
         <Row title="Falta" value={money(Math.max(0, g.goal.target - g.goal.saved))} />
         <Row title="Prazo" value={formatDate(g.goal.deadline, 'curta')} sub={done ? undefined : g.monthsLeft > 0 ? `Faltam ${monthsText(g.monthsLeft)}` : 'Prazo encerrado'} />
@@ -53,7 +55,7 @@ export default function Meta() {
           <>
             <Row title="Aporte necessário" value={`${money(g.requiredMonthly)}/mês`} />
             <Row title="Seu aporte" value={`${money(g.goal.monthlyContribution)}/mês`} />
-            <Row title="Previsão" value={g.projectedDate ? formatDate(g.projectedDate, 'curta').slice(3) : 'Sem previsão'} sub={g.projectedDate ? 'No ritmo atual, sem contar rendimentos' : 'Defina um aporte mensal para calcular'} />
+            <Row title="Previsão" value={g.projectedDate ? formatDate(g.projectedDate, 'curta').slice(3) : 'Sem previsão'} sub={g.projectedDate ? 'Quando seu dinheiro alcança o preço da meta' : g.goal.monthlyContribution > 0 ? 'Neste ritmo, o dinheiro não alcança o preço' : 'Defina um aporte mensal para calcular'} />
           </>
         )}
       </Group>
