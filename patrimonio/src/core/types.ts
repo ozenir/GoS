@@ -1,0 +1,341 @@
+/**
+ * CONTRATO DE DADOS — compartilhado entre lógica (src/core) e interface (src/app, src/ui).
+ * Convenções:
+ *  - Dinheiro é SEMPRE inteiro em centavos (Cents). Nunca float.
+ *  - Datas de calendário são 'YYYY-MM-DD' (DateISO), no fuso local. Meses são 'YYYY-MM'.
+ *  - Percentuais são frações (0.25 = 25%).
+ */
+export type Cents = number;
+export type DateISO = string;
+export type MonthISO = string;
+export type ID = string;
+
+export type AccountKind = 'corrente' | 'poupanca' | 'pagamento' | 'dinheiro';
+export type DataSource = 'manual' | 'arquivo' | 'openfinance';
+
+export interface Account {
+  id: ID;
+  name: string;
+  institutionId: string;
+  kind: AccountKind;
+  /** Saldo antes de qualquer transação registrada. O saldo atual é calculado. */
+  openingBalance: Cents;
+  source: DataSource;
+  archived?: boolean;
+}
+
+export interface Institution { id: string; name: string; short: string; color: string }
+
+export type CategoryKind = 'receita' | 'despesa';
+export interface Category {
+  id: string;
+  name: string;
+  kind: CategoryKind;
+  /** Nome do ícone Lucide em kebab-case, ex. 'shopping-cart'. */
+  icon: string;
+  /** Posição fixa na paleta categórica; a UI resolve a cor. */
+  colorSlot: number;
+}
+
+export type TransactionType = 'receita' | 'despesa' | 'transferencia';
+export type Recurrence = 'nenhuma' | 'semanal' | 'mensal' | 'anual';
+export type PaymentMethod = 'pix' | 'debito' | 'credito' | 'boleto' | 'ted' | 'dinheiro' | 'outro';
+
+export interface Transaction {
+  id: ID;
+  type: TransactionType;
+  /** Sempre positivo; o sinal vem de `type`. */
+  amount: Cents;
+  date: DateISO;
+  time?: string; // 'HH:mm'
+  description: string;
+  merchant?: string;
+  categoryId: string;
+  /** Conta de origem (despesa/transferência) ou destino (receita). Ausente se cardId. */
+  accountId?: ID;
+  /** Apenas transferências: conta de destino. */
+  toAccountId?: ID;
+  /** Compra no cartão de crédito. */
+  cardId?: ID;
+  method: PaymentMethod;
+  recurrence: Recurrence;
+  installment?: { groupId: ID; number: number; total: number };
+  attachmentUri?: string;
+  notes?: string;
+  source: DataSource;
+  /** Identificador externo (FITID etc.) para deduplicar importações. */
+  externalId?: string;
+  autoCategorized?: boolean;
+}
+
+export interface CreditCard {
+  id: ID;
+  name: string;
+  institutionId: string;
+  brand: 'visa' | 'mastercard' | 'elo' | 'amex';
+  last4: string;
+  limit: Cents;
+  closingDay: number;
+  dueDay: number;
+  paymentAccountId?: ID;
+}
+
+export type InvoiceStatus = 'aberta' | 'fechada' | 'paga' | 'futura' | 'vencida';
+export interface Invoice {
+  cardId: ID;
+  /** Mês de vencimento. */
+  month: MonthISO;
+  closingDate: DateISO;
+  dueDate: DateISO;
+  total: Cents;
+  status: InvoiceStatus;
+  transactions: Transaction[];
+}
+
+export interface CategoryRule { id: ID; pattern: string; categoryId: string; learned: boolean }
+
+export interface Budget { categoryId: string; amount: Cents }
+
+export type GoalKind = 'reserva' | 'imovel' | 'veiculo' | 'viagem' | 'independencia' | 'patrimonio' | 'outro';
+export interface Goal {
+  id: ID;
+  name: string;
+  kind: GoalKind;
+  target: Cents;
+  saved: Cents;
+  deadline: DateISO;
+  /** Aporte mensal que o usuário de fato pretende fazer. */
+  monthlyContribution: Cents;
+  createdAt: DateISO;
+}
+
+export type AssetClass =
+  | 'cdb' | 'tesouro' | 'lci_lca' | 'fundos' | 'acoes' | 'etf' | 'fii' | 'cripto' | 'poupanca';
+export type Liquidity = 'diaria' | 'vencimento' | 'd1' | 'd2' | 'd30';
+
+export interface Investment {
+  id: ID;
+  name: string;
+  assetClass: AssetClass;
+  institutionId: string;
+  /** Total aplicado. */
+  invested: Cents;
+  startDate: DateISO;
+  /** Texto livre, ex. '110% do CDI'. */
+  rateLabel?: string;
+  maturity?: DateISO;
+  liquidity: Liquidity;
+  taxes: Cents;
+  currentValue: Cents;
+  /** Histórico mensal; ordenado por mês. `income` = juros/dividendos do mês. */
+  history: { month: MonthISO; value: Cents; contribution: Cents; income: Cents }[];
+}
+
+export type AssetKind = 'imovel' | 'veiculo' | 'outro';
+export interface PhysicalAsset { id: ID; name: string; kind: AssetKind; value: Cents }
+export type DebtKind = 'financiamento' | 'emprestimo' | 'consignado' | 'outro';
+export interface Debt {
+  id: ID;
+  name: string;
+  kind: DebtKind;
+  balance: Cents;
+  monthlyPayment: Cents;
+  /** Taxa ao mês (fração). */
+  monthlyRate: number;
+  remainingInstallments: number;
+  dueDay: number;
+}
+
+export interface ScheduledItem {
+  id: ID;
+  title: string;
+  type: 'pagar' | 'receber' | 'aplicacao';
+  amount: Cents;
+  date: DateISO;
+  recurrence: Recurrence;
+  accountId?: ID;
+  /** Ocorrências já concluídas. */
+  doneDates: DateISO[];
+}
+
+export type ConnectionStatus = 'ativa' | 'sincronizando' | 'expirada' | 'erro';
+export interface Connection {
+  id: ID;
+  institutionId: string;
+  status: ConnectionStatus;
+  lastSync?: string; // ISO datetime
+  consentExpires?: DateISO;
+  permissions: string[];
+  /** true quando a conexão é do provedor de demonstração. */
+  demo: boolean;
+}
+
+export interface NetWorthSnapshot { month: MonthISO; assets: Cents; liabilities: Cents; net: Cents; invested: Cents }
+
+export interface MarketRates {
+  /** Taxas mensais por mês (fração). */
+  monthly: { month: MonthISO; cdi: number; ipca: number }[];
+  /** true quando são valores ilustrativos e não dados oficiais. */
+  illustrative: boolean;
+}
+
+export interface UserProfile { name: string; onboarded: boolean }
+export interface AppSettings {
+  hideValues: boolean;
+  theme: 'system' | 'light' | 'dark';
+  appLock: boolean;
+}
+
+export interface FinanceData {
+  schemaVersion: number;
+  /** true enquanto o app mostra dados fictícios. */
+  demo: boolean;
+  profile: UserProfile;
+  settings: AppSettings;
+  accounts: Account[];
+  cards: CreditCard[];
+  /** Faturas pagas: `${cardId}:${month}`. */
+  paidInvoices: string[];
+  transactions: Transaction[];
+  rules: CategoryRule[];
+  budgets: Budget[];
+  goals: Goal[];
+  investments: Investment[];
+  assets: PhysicalAsset[];
+  debts: Debt[];
+  scheduled: ScheduledItem[];
+  connections: Connection[];
+  netWorthHistory: NetWorthSnapshot[];
+  rates: MarketRates;
+}
+
+// ───────────── Resultados derivados ─────────────
+
+export type PeriodKey = '7d' | 'mes' | '3m' | '6m' | '12m' | 'custom';
+export interface Period { key: PeriodKey; from: DateISO; to: DateISO }
+
+export interface DashboardSummary {
+  netWorth: Cents;
+  available: Cents;
+  income: Cents;
+  expense: Cents;
+  /** null quando não há receita no período. */
+  savingsRate: number | null;
+  invested: Cents;
+  debts: Cents;
+  investmentIncome: Cents;
+  /** Variação da despesa contra o período anterior equivalente; null se não comparável. */
+  expenseChange: number | null;
+  incomeChange: number | null;
+  netWorthChange: number | null;
+}
+
+export interface MonthlyFlow { month: MonthISO; income: Cents; expense: Cents; net: Cents; savingsRate: number | null }
+export interface CategoryTotal { category: Category; total: Cents; share: number; count: number }
+export interface DailyPoint { date: DateISO; value: Cents }
+
+export interface BudgetLine {
+  category: Category;
+  budget: Cents;
+  spent: Cents;
+  remaining: Cents;
+  usedPct: number;
+  projected: Cents;
+  status: 'ok' | 'atencao' | 'estourado';
+}
+export interface BudgetSummary { month: MonthISO; lines: BudgetLine[]; budget: Cents; spent: Cents; projected: Cents }
+
+export interface GoalProgress {
+  goal: Goal;
+  pct: number;
+  monthsLeft: number;
+  requiredMonthly: Cents;
+  /** null se com o aporte atual nunca será alcançada. */
+  projectedDate: DateISO | null;
+  onTrack: boolean;
+}
+
+export interface CardSummary {
+  card: CreditCard;
+  used: Cents;
+  available: Cents;
+  usedPct: number;
+  current: Invoice;
+  next: Invoice;
+  futureInstallments: Cents;
+}
+export interface InstallmentCommitment { month: MonthISO; total: Cents; /** fração da renda média */ incomePct: number | null }
+
+export interface PortfolioSummary {
+  invested: Cents;
+  current: Cents;
+  gain: Cents;
+  returnTotal: number;
+  returnMonth: number;
+  returnYear: number;
+  cdiYear: number;
+  ipcaYear: number;
+  realReturnYear: number;
+  byClass: { assetClass: AssetClass; label: string; total: Cents; share: number }[];
+  byInstitution: { institution: Institution; total: Cents; share: number }[];
+  /** Decomposição do crescimento em 12 meses. */
+  growth: { contributions: Cents; income: Cents; priceChange: Cents };
+  /** Índices base 100 dos últimos 12 meses. */
+  benchmark: { month: MonthISO; portfolio: number; cdi: number; ipca: number }[];
+}
+
+export interface CalendarEvent {
+  id: ID;
+  date: DateISO;
+  title: string;
+  type: 'pagar' | 'receber' | 'aplicacao' | 'fatura' | 'parcela';
+  amount: Cents;
+  done: boolean;
+  /** Preenchido quando o usuário pode marcar como concluído. */
+  scheduledId?: ID;
+}
+export interface CalendarDay { date: DateISO; events: CalendarEvent[]; projectedBalance: Cents }
+
+export type AlertSeverity = 'info' | 'atencao' | 'critico';
+export interface SmartAlert {
+  id: string;
+  severity: AlertSeverity;
+  title: string;
+  body: string;
+  /** Rota do app a abrir, ex. '/orcamento'. */
+  href?: string;
+}
+
+/** weight em fração (0.20); score de 0 a 100. `noData`: critério fora da nota por falta de registros. */
+export interface HealthCriterion { key: string; label: string; weight: number; score: number; hint: string; noData?: boolean }
+export interface HealthScore { score: number; label: string; criteria: HealthCriterion[]; history: { month: MonthISO; score: number }[] }
+
+export interface AssistantAnswer {
+  text: string;
+  /** Números de apoio mostrados em cartão. */
+  facts?: { label: string; value: string }[];
+  series?: { label: string; value: Cents }[];
+  href?: string;
+}
+
+export interface MonthlyReport {
+  month: MonthISO;
+  income: Cents; expense: Cents; saved: Cents; savingsRate: number | null;
+  netWorthChange: Cents | null;
+  risingCategories: { category: Category; change: Cents; pct: number | null }[];
+  topCategories: CategoryTotal[];
+  portfolioReturn: number;
+  vsPrevious: { income: number | null; expense: number | null };
+  recommendations: string[];
+}
+
+export interface ImportPreview {
+  format: 'ofx' | 'csv';
+  accountId?: ID;
+  /** Preenchido quando o arquivo é uma fatura de cartão. */
+  cardId?: ID;
+  /** Conta reconhecida na leitura; a interface muda `accountId`, nunca este campo. */
+  detectedAccountId?: ID;
+  rows: { transaction: Omit<Transaction, 'id'>; duplicate: boolean }[];
+  errors: string[];
+}

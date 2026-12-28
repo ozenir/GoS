@@ -1,0 +1,64 @@
+import type { AssistantAnswer, DateISO, FinanceData, TransactionType } from './types';
+import { type AssistantProvider, localAssistant } from './domain/assistant';
+import { suggestCategoryWith } from './domain/categorize';
+import { formatDateAt } from './domain/format';
+import * as simulators from './domain/simulators';
+import { systemToday } from './store/clock';
+import { useFinance } from './store/finance';
+
+export * from './types';
+
+// Store
+export { lastStorageError, setOpenFinanceProvider, useFinance, useHydrated } from './store/finance';
+export type { FinanceActions, FinanceStore, NewInvestment, NewScheduled, NewTransaction } from './store/finance';
+export { useToday } from './store/clock';
+export * from './store/hooks';
+export type { TransactionFilter } from './domain/filter';
+export type { Subscription, TransactionFlag } from './domain/insights';
+export type { OpenFinanceProvider } from './domain/openfinance';
+
+// Catálogos
+export { ASSET_CLASS_LABELS, CATEGORIES, categoryById, INSTITUTIONS, institutionById, TRANSFER_CATEGORY } from './domain/categories';
+
+/** Categoria sugerida para a descrição, considerando as regras aprendidas. */
+export function suggestCategory(description: string, type: TransactionType): string {
+  return suggestCategoryWith(description, type, useFinance.getState().rules).categoryId;
+}
+
+// Formatação
+export { formatMoney, formatPct, parseMoney } from './domain/money';
+export { formatMonth } from './domain/format';
+/** 'curta' 15/01/2026 · 'longa' 15 de janeiro de 2026 · 'relativa' Hoje, Ontem ou Seg, 12 jan. */
+export const formatDate = (date: DateISO, style: 'curta' | 'longa' | 'relativa' = 'curta'): string => formatDateAt(date, style, systemToday());
+
+// Assistente
+export { ASSISTANT_SUGGESTIONS } from './domain/assistant';
+export type { AssistantProvider } from './domain/assistant';
+let assistant: AssistantProvider = localAssistant;
+/** Ponto de troca para um provedor com modelo de linguagem. O padrão responde no aparelho. */
+export const setAssistantProvider = (p: AssistantProvider): void => { assistant = p; };
+export const askAssistant = (question: string, data: FinanceData, today: DateISO): Promise<AssistantAnswer> => assistant.answer(question, data, today);
+
+// Simuladores
+export const sim = {
+  compoundInterest: simulators.compoundInterest,
+  emergencyFund: simulators.emergencyFund,
+  financialIndependence: simulators.financialIndependence,
+  loan: simulators.loan,
+  inflation: simulators.inflation,
+  passiveIncome: simulators.passiveIncome,
+  payoffStrategies: simulators.payoffStrategies,
+  scenarios: simulators.scenarios,
+};
+export type {
+  CompoundInput, CompoundResult, EmergencyFundInput, EmergencyFundResult, FinancialIndependenceInput, FinancialIndependenceResult, GrowthPoint, InflationInput,
+  InflationResult, LoanInput, LoanResult, LoanRow, PassiveIncomeInput, PassiveIncomeResult, PayoffDebt, PayoffInput, PayoffPlan, PayoffResult, ScenarioResult, ScenariosInput,
+} from './domain/simulators';
+
+// Importar e exportar
+export { parseStatement } from './domain/importer';
+export { REPORTS } from './domain/export-tables';
+export type { ReportFormat, ReportKind } from './domain/export-tables';
+export { clearExports, exportBackup, exportReport } from './platform/exporter';
+export { pickStatement } from './platform/pick';
+export { lock } from './platform/lock';

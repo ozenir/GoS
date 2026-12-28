@@ -1,0 +1,37 @@
+import type { FinanceData } from '../types';
+import { SCHEMA_VERSION } from './empty';
+import { fail, financeData } from './validate';
+
+const APP = 'patrimonio';
+
+/** Leva dados de versões antigas do esquema à atual. Cada versão nova acrescenta um passo aqui. */
+export function migrate(raw: unknown, from: number): unknown {
+  if (from > SCHEMA_VERSION) fail('Este backup foi criado por uma versão mais nova do aplicativo. Atualize o app e tente de novo.');
+  return raw;
+}
+
+const KEYS: (keyof FinanceData)[] = [
+  'schemaVersion', 'demo', 'profile', 'settings', 'accounts', 'cards', 'paidInvoices', 'transactions', 'rules', 'budgets', 'goals', 'investments',
+  'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory', 'rates',
+];
+/** Só os dados, sem as ações do store. */
+export const pickData = (s: FinanceData): FinanceData => Object.fromEntries(KEYS.map((k) => [k, s[k]])) as unknown as FinanceData;
+
+export function serializeBackup(data: FinanceData, exportedAt: string): string {
+  return JSON.stringify({ app: APP, schemaVersion: data.schemaVersion, exportedAt, data: pickData(data) }, null, 1);
+}
+
+/** Valida tudo antes de devolver: quem chama só troca os dados se nada for lançado. */
+export function parseBackup(json: string): FinanceData {
+  let raw: unknown;
+  try { raw = JSON.parse(json); } catch { return fail('O arquivo não é um backup válido.'); }
+  const o = raw as { app?: unknown; schemaVersion?: unknown; data?: unknown } | null;
+  if (typeof o !== 'object' || o === null || o.app !== APP || typeof o.schemaVersion !== 'number' || typeof o.data !== 'object' || o.data === null) {
+    return fail('O arquivo não é um backup deste aplicativo.');
+  }
+  try {
+    return { ...financeData(migrate(o.data, o.schemaVersion)), schemaVersion: SCHEMA_VERSION };
+  } catch (e) {
+    return fail(`O backup está danificado e não foi restaurado. ${(e as Error).message}`);
+  }
+}

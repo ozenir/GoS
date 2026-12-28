@@ -1,0 +1,498 @@
+import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type {
+  Account, AppSettings, Cents, CreditCard, DateISO, Debt, FinanceData, Goal, ID, ImportPreview, Investment, MonthISO, PhysicalAsset, ScheduledItem,
+  Transaction, UserProfile,
+} from '../types';
+import { migrate, parseBackup, pickData } from '../domain/backup';
+import { occurrences, scheduledTransactionId } from '../domain/calendar';
+import { cardInvoices, invoiceKey, invoicePaymentId } from '../domain/cards';
+import { applyRecategorize, suggestCategoryWith } from '../domain/categorize';
+import { INSTITUTIONS, INVESTMENT_CATEGORY, isCategoryId, TRANSFER_CATEGORY_ID } from '../domain/categories';
+import { addMonths, diffDays, minDate, monthOf } from '../domain/dates';
+import { demoData } from '../domain/demo';
+import { emptyData, SCHEMA_VERSION } from '../domain/empty';
+import { formatDateAt } from '../domain/format';
+import { applyImport } from '../domain/importer';
+import { openInvestment, reviseInvestment } from '../domain/investments';
+import { contributionId, debtPaidIn, debtPaymentId, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks } from '../domain/links';
+import { splitInstallments } from '../domain/money';
+import { rollSnapshots } from '../domain/networth';
+import { connectionAccountId, createDemoProvider, type OpenFinanceProvider, syncStart } from '../domain/openfinance';
+import { normalizeText } from '../domain/text';
+import * as check from '../domain/validate';
+import { subscribeToday, systemToday } from './clock';
+import { newId } from './ids';
+import { createChunkedStorage } from './storage';
+
+export type NewTransaction = Omit<Transaction, 'id' | 'source'>;
+/** `history` é montado pelo store quando ausente ou vazio. */
+export type NewInvestment = Omit<Investment, 'id' | 'history'> & { history?: Investment['history'] };
+export type NewScheduled = Omit<ScheduledItem, 'id' | 'doneDates'> & { doneDates?: DateISO[] };
+type Patch<T> = Partial<Omit<T, 'id'>>;
+
+/** Todas as ações validam a entrada e lançam Error com mensagem em português. As de criação devolvem o novo id. */
+export interface FinanceActions {
+  /**
+   * `amount` é o valor total da compra; com `installments` ela vira N transações mensais que somam exatamente o total.
+   * Fora do cartão, `recurrence` diferente de 'nenhuma' também agenda as próximas ocorrências no calendário.
+   */
+  addTransaction(t: NewTransaction, opts?: { installments?: number }): ID;
+  /** Passar `undefined` em um campo opcional o remove. */
+  updateTransaction(id: ID, patch: Patch<Transaction>): void;
+  /** Devolve quantas transações mudaram, incluindo a própria. */
+  recategorize(id: ID, categoryId: string, opts: { learn: boolean }): number;
+  removeTransaction(id: ID, opts?: { wholeInstallmentGroup?: boolean }): void;
+  addAccount(a: Omit<Account, 'id' | 'source'> & { source?: Account['source'] }): ID;
+  updateAccount(id: ID, patch: Patch<Account>): void;
+  /** Conta com movimentações é arquivada (`archived: true`) para preservar o histórico; sem movimentações, é apagada. */
+  removeAccount(id: ID): void;
+  addCard(c: Omit<CreditCard, 'id'>): ID;
+  updateCard(id: ID, patch: Patch<CreditCard>): void;
+  /** As compras já feitas continuam no histórico de gastos; as parcelas futuras são apagadas. */
+  removeCard(id: ID): void;
+  /** Só faturas fechadas ou vencidas. Cria uma transferência da conta para o cartão. */
+  payInvoice(cardId: ID, month: MonthISO, accountId: ID): void;
+  setBudget(categoryId: string, amount: Cents): void;
+  addGoal(g: Omit<Goal, 'id' | 'createdAt'> & { createdAt?: DateISO }): ID;
+  updateGoal(id: ID, patch: Patch<Goal>): void;
+  removeGoal(id: ID): void;
+  /** Valor negativo retira da meta. */
+  contributeToGoal(id: ID, amount: Cents): void;
+  addInvestment(i: NewInvestment): ID;
+  /** Mudar `invested`/`currentValue` atualiza o histórico do mês corrente. */
+  updateInvestment(id: ID, patch: Patch<Investment>): void;
+  removeInvestment(id: ID): void;
+  /** Aporte: tira da conta e soma ao investimento na mesma operação, sem alterar o patrimônio. */
+  contributeToInvestment(id: ID, amount: Cents, accountId: ID): ID;
+  addAsset(a: Omit<PhysicalAsset, 'id'>): ID;
+  updateAsset(id: ID, patch: Patch<PhysicalAsset>): void;
+  removeAsset(id: ID): void;
+  addDebt(d: Omit<Debt, 'id'>): ID;
+  updateDebt(id: ID, patch: Patch<Debt>): void;
+  removeDebt(id: ID): void;
+  /** Paga a parcela do mês: lança a despesa e abate do saldo devedor só a amortização. */
+  payDebtInstallment(id: ID, accountId: ID): ID;
+  addScheduled(s: NewScheduled): ID;
+  updateScheduled(id: ID, patch: Patch<ScheduledItem>): void;
+  removeScheduled(id: ID): void;
+  /** Concluir lança a transação na conta do compromisso (se ela ainda não existir); desfazer a remove. */
+  toggleScheduledDone(id: ID, date: DateISO): void;
+  removeRule(id: ID): void;
+  connectInstitution(institutionId: string): Promise<void>;
+  syncConnection(id: ID): Promise<void>;
+  /** Conexões de demonstração levam embora as contas fictícias que criaram; contas reais viram manuais. */
+  disconnect(id: ID): void;
+  setProfile(patch: Partial<UserProfile>): void;
+  setSettings(patch: Partial<AppSettings>): void;
+  /** Devolve quantas linhas entraram; duplicadas ficam de fora. */
+  importTransactions(preview: ImportPreview): number;
+  startEmpty(name: string): void;
+  loadDemo(name?: string): void;
+  restoreBackup(json: string): void;
+  /** Apaga também as cópias de recuperação guardadas no aparelho. */
+  eraseAll(): void;
+}
+export type FinanceStore = FinanceData & FinanceActions;
+
+let provider: OpenFinanceProvider = createDemoProvider();
+/** Ponto de troca para um provedor real de Open Finance. */
+export const setOpenFinanceProvider = (p: OpenFinanceProvider): void => { provider = p; };
+
+const STORAGE_KEY = 'patrimonio:dados';
+let storageError: unknown = null;
+export const financeStorage = createChunkedStorage<FinanceData>((e) => { storageError = e; });
+/** Último erro de leitura/gravação local, ou null. */
+export const lastStorageError = (): unknown => storageError;
+
+const find = <T extends { id: ID }>(items: readonly T[], id: ID, label: string): T => items.find((x) => x.id === id) ?? check.fail(`${label} não encontrad${/a$|ão$/.test(label.split(' ')[0]) && label !== 'Cartão' ? 'a' : 'o'}.`);
+const replace = <T extends { id: ID }>(items: readonly T[], next: T): T[] => items.map((x) => (x.id === next.id ? next : x));
+const without = <T extends { id: ID }>(items: readonly T[], id: ID): T[] => items.filter((x) => x.id !== id);
+
+export const useFinance = create<FinanceStore>()(
+  persist<FinanceStore, [], [], FinanceData>(
+    (set, get) => {
+      const uses = (t: Transaction, accountId: ID) => t.accountId === accountId || t.toAccountId === accountId;
+      const accountExists = (id: ID) => (get().accounts.some((a) => a.id === id) ? id : check.fail('A conta escolhida não existe mais.'));
+
+      /** Busca e mescla os dados de uma conexão. O estado é relido depois da espera: o usuário pode ter mexido no meio. */
+      const pull = async (connectionId: ID, institutionId: string): Promise<void> => {
+        const today = systemToday();
+        const since = syncStart(today);
+        const result = await provider.fetch(connectionId, institutionId, since, today);
+        const s = get();
+        if (!s.connections.some((c) => c.id === connectionId)) return;
+        const accounts = [...s.accounts];
+        const ids = new Map<string, ID>();
+        for (const { externalId, ...a } of result.accounts) {
+          const id = connectionAccountId(connectionId, externalId);
+          ids.set(externalId, id);
+          if (!accounts.some((x) => x.id === id)) accounts.push(check.account({ ...a, id, source: 'openfinance' }));
+        }
+        const known = new Set(s.transactions.filter((t) => t.accountId).map((t) => `${t.accountId}|${t.externalId}`));
+        const fresh = result.transactions.flatMap(({ accountExternalId, ...t }) => {
+          const accountId = ids.get(accountExternalId);
+          if (!accountId || known.has(`${accountId}|${t.externalId}`)) return [];
+          const categoryId = t.type === 'transferencia' ? TRANSFER_CATEGORY_ID : suggestCategoryWith(t.merchant ?? t.description, t.type, s.rules).matched
+            ? suggestCategoryWith(t.merchant ?? t.description, t.type, s.rules).categoryId : t.categoryId;
+          return [check.references(check.transaction({ ...t, categoryId, accountId, id: newId(), source: 'openfinance' }), { accounts, cards: s.cards })];
+        });
+        set({
+          accounts, transactions: [...s.transactions, ...fresh],
+          connections: s.connections.map((c) => (c.id === connectionId ? { ...c, status: 'ativa' as const, lastSync: new Date().toISOString() } : c)),
+        });
+      };
+      const setStatus = (id: ID, status: 'ativa' | 'sincronizando' | 'erro') =>
+        set((s) => ({ connections: s.connections.map((c) => (c.id === id ? { ...c, status } : c)) }));
+
+      return {
+        ...emptyData(systemToday()),
+
+        addTransaction(input, opts = {}) {
+          const count = opts.installments ?? 1;
+          if (!Number.isInteger(count) || count < 1 || count > 120) check.fail('O número de parcelas deve ficar entre 1 e 120.');
+          if (count > 1 && input.type !== 'despesa') check.fail('Só despesas podem ser parceladas.');
+          const s = get();
+          const base = check.references(check.transaction({ ...input, id: newId(), source: 'manual' }), s);
+          if (count === 1) {
+            set({ transactions: [...s.transactions, base], scheduled: [...s.scheduled, ...followUps(base, s)] });
+            return base.id;
+          }
+          if (base.amount < count) check.fail('O valor é baixo demais para esse número de parcelas.');
+          const groupId = newId();
+          const parts = splitInstallments(base.amount, count).map((amount, i): Transaction => ({
+            ...base, id: i === 0 ? base.id : newId(), amount, date: addMonths(base.date, i), recurrence: 'nenhuma', installment: { groupId, number: i + 1, total: count },
+          }));
+          set({ transactions: [...s.transactions, ...parts] });
+          return base.id;
+        },
+
+        updateTransaction(id, patch) {
+          const s = get();
+          const before = find(s.transactions, id, 'Transação');
+          const merged = { ...before, ...patch, id };
+          if (isLinked(before) && (['amount', 'type', 'categoryId', 'cardId'] as const).some((k) => merged[k] !== before[k])) {
+            check.fail('Este lançamento está ligado a uma fatura, dívida ou investimento. Para mudar o valor ou a categoria, exclua-o e registre de novo.');
+          }
+          if (patch.categoryId !== undefined && patch.categoryId !== before.categoryId) merged.autoCategorized = false;
+          // Trocar de conta para cartão (ou o inverso) descarta a origem anterior.
+          if (merged.type !== 'transferencia' && patch.accountId && !patch.cardId) merged.cardId = undefined;
+          const next = check.references(check.transaction(merged), s, merged.cardId !== before.cardId);
+          set({ transactions: replace(s.transactions, next) });
+        },
+
+        recategorize(id, categoryId, { learn }) {
+          const s = get();
+          if (!isCategoryId(categoryId) || categoryId === TRANSFER_CATEGORY_ID) check.fail('Escolha uma categoria.');
+          if (isLinked(find(s.transactions, id, 'Transação'))) check.fail('A categoria deste lançamento é definida pela fatura, dívida ou investimento a que ele pertence.');
+          const r = applyRecategorize(s.transactions, s.rules, id, categoryId, learn, newId);
+          check.transaction(r.transactions.find((t) => t.id === id));
+          set({ transactions: r.transactions, rules: r.rules });
+          return r.changed;
+        },
+
+        removeTransaction(id, opts = {}) {
+          const s = get();
+          const t = find(s.transactions, id, 'Transação');
+          const group = opts.wholeInstallmentGroup ? t.installment?.groupId : undefined;
+          const gone = s.transactions.filter((x) => x.id === id || (group !== undefined && x.installment?.groupId === group));
+          const goneIds = new Set(gone.map((x) => x.id));
+          const external = new Set(gone.map((x) => x.externalId).filter(Boolean));
+          set({
+            transactions: s.transactions.filter((x) => !goneIds.has(x.id)),
+            // Apagar um aporte ou parcela devolve o valor ao investimento ou à dívida.
+            ...undoLinks(s, gone, systemToday()),
+            // Apagar o pagamento reabre a fatura; apagar o lançamento da agenda reabre o compromisso.
+            paidInvoices: s.paidInvoices.filter((k) => !external.has(`fatura:${k}`)),
+            scheduled: s.scheduled.map((x) => {
+              const doneDates = x.doneDates.filter((d) => !external.has(scheduledTransactionId(x.id, d)));
+              return doneDates.length === x.doneDates.length ? x : { ...x, doneDates };
+            }),
+          });
+        },
+
+        addAccount(a) {
+          const next = check.account({ source: 'manual', ...a, id: newId() });
+          set((s) => ({ accounts: [...s.accounts, next] }));
+          return next.id;
+        },
+        updateAccount(id, patch) {
+          set((s) => ({ accounts: replace(s.accounts, check.account({ ...find(s.accounts, id, 'Conta'), ...patch, id })) }));
+        },
+        removeAccount(id) {
+          const s = get();
+          const a = find(s.accounts, id, 'Conta');
+          set({
+            accounts: s.transactions.some((t) => uses(t, id)) ? replace(s.accounts, { ...a, archived: true }) : without(s.accounts, id),
+            cards: s.cards.map((c) => (c.paymentAccountId === id ? { ...c, paymentAccountId: undefined } : c)),
+            scheduled: s.scheduled.map((x) => (x.accountId === id ? { ...x, accountId: undefined } : x)),
+          });
+        },
+
+        addCard(c) {
+          const next = check.card({ ...c, id: newId() });
+          if (next.paymentAccountId) accountExists(next.paymentAccountId);
+          set((s) => ({ cards: [...s.cards, next] }));
+          return next.id;
+        },
+        updateCard(id, patch) {
+          const next = check.card({ ...find(get().cards, id, 'Cartão'), ...patch, id });
+          if (next.paymentAccountId) accountExists(next.paymentAccountId);
+          set((s) => ({ cards: replace(s.cards, next) }));
+        },
+        removeCard(id) {
+          const s = get();
+          find(s.cards, id, 'Cartão');
+          const today = systemToday();
+          set({
+            cards: without(s.cards, id), transactions: s.transactions.filter((t) => t.cardId !== id || t.date <= today),
+            paidInvoices: s.paidInvoices.filter((k) => !k.startsWith(`${id}:`)),
+          });
+        },
+        payInvoice(cardId, month, accountId) {
+          const s = get();
+          const today = systemToday();
+          const target = find(s.cards, cardId, 'Cartão');
+          accountExists(accountId);
+          const invoice = cardInvoices(s, cardId, today).find((i) => i.month === month) ?? check.fail('Fatura não encontrada.');
+          if (invoice.status === 'paga') check.fail('Esta fatura já está paga.');
+          if (invoice.status === 'aberta' || invoice.status === 'futura') check.fail(`Esta fatura ainda não fechou. O fechamento é em ${formatDateAt(invoice.closingDate, 'curta', today)}.`);
+          const payment = check.transaction({
+            id: newId(), type: 'transferencia', amount: invoice.total, date: today, description: `Pagamento da fatura ${target.name}`, categoryId: TRANSFER_CATEGORY_ID,
+            accountId, cardId, method: 'boleto', recurrence: 'nenhuma', source: 'manual', externalId: invoicePaymentId(cardId, month),
+          });
+          set({ transactions: [...s.transactions, payment], paidInvoices: [...s.paidInvoices, invoiceKey(cardId, month)] });
+        },
+
+        setBudget(categoryId, amount) {
+          const next = check.budget({ categoryId, amount });
+          set((s) => {
+            const rest = s.budgets.filter((b) => b.categoryId !== categoryId);
+            return { budgets: next.amount === 0 ? rest : [...rest, next] };
+          });
+        },
+
+        addGoal(g) {
+          const next = check.goal({ createdAt: systemToday(), ...g, id: newId() });
+          set((s) => ({ goals: [...s.goals, next] }));
+          return next.id;
+        },
+        updateGoal(id, patch) { set((s) => ({ goals: replace(s.goals, check.goal({ ...find(s.goals, id, 'Meta'), ...patch, id })) })); },
+        removeGoal(id) { set((s) => ({ goals: without(s.goals, find(s.goals, id, 'Meta').id) })); },
+        contributeToGoal(id, amount) {
+          const g = find(get().goals, id, 'Meta');
+          if (!Number.isSafeInteger(amount) || amount === 0) check.fail('Informe o valor do aporte.');
+          if (g.saved + amount < 0) check.fail('A retirada é maior que o valor guardado na meta.');
+          set((s) => ({ goals: replace(s.goals, check.goal({ ...g, saved: g.saved + amount })) }));
+        },
+
+        addInvestment(i) {
+          const next = check.investment(openInvestment({ ...i, id: newId() }, systemToday()));
+          set((s) => ({ investments: [...s.investments, next] }));
+          return next.id;
+        },
+        updateInvestment(id, patch) {
+          const before = find(get().investments, id, 'Investimento');
+          const history = patch.history ?? before.history;
+          const after = reviseInvestment(before, { ...before, ...patch, id, history }, systemToday());
+          set((s) => ({ investments: replace(s.investments, check.investment(after)) }));
+        },
+        contributeToInvestment(id, amount, accountId) {
+          const s = get();
+          const today = systemToday();
+          const target = find(s.investments, id, 'Investimento');
+          if (!Number.isSafeInteger(amount) || amount <= 0) check.fail('Informe o valor do aporte.');
+          accountExists(accountId);
+          const t = check.transaction({
+            id: newId(), type: 'despesa', amount, date: today, description: `Aporte em ${target.name}`.slice(0, 120), categoryId: INVESTMENT_CATEGORY,
+            accountId, method: 'pix', recurrence: 'nenhuma', source: 'manual', externalId: contributionId(id, newId()),
+          });
+          set({ transactions: [...s.transactions, t], investments: replace(s.investments, check.investment(moveInvestment(target, amount, today))) });
+          return t.id;
+        },
+        removeInvestment(id) { set((s) => ({ investments: without(s.investments, find(s.investments, id, 'Investimento').id) })); },
+
+        addAsset(a) {
+          const next = check.asset({ ...a, id: newId() });
+          set((s) => ({ assets: [...s.assets, next] }));
+          return next.id;
+        },
+        updateAsset(id, patch) { set((s) => ({ assets: replace(s.assets, check.asset({ ...find(s.assets, id, 'Bem'), ...patch, id })) })); },
+        removeAsset(id) { set((s) => ({ assets: without(s.assets, find(s.assets, id, 'Bem').id) })); },
+        addDebt(d) {
+          const next = check.debt({ ...d, id: newId() });
+          set((s) => ({ debts: [...s.debts, next] }));
+          return next.id;
+        },
+        updateDebt(id, patch) { set((s) => ({ debts: replace(s.debts, check.debt({ ...find(s.debts, id, 'Dívida'), ...patch, id })) })); },
+        payDebtInstallment(id, accountId) {
+          const s = get();
+          const today = systemToday();
+          const target = find(s.debts, id, 'Dívida');
+          accountExists(accountId);
+          if (target.balance <= 0) check.fail('Esta dívida já está quitada.');
+          if (target.monthlyPayment <= 0) check.fail('Informe o valor da parcela antes de registrar o pagamento.');
+          if (debtPaidIn(s.transactions, id, monthOf(today))) check.fail('A parcela deste mês já foi registrada.');
+          const { amount, principal } = splitDebtPayment(target);
+          const t = check.transaction({
+            id: newId(), type: 'despesa', amount, date: today, description: `Parcela ${target.name}`.slice(0, 120),
+            categoryId: suggestCategoryWith(target.name, 'despesa', s.rules).categoryId, accountId, method: 'boleto', recurrence: 'nenhuma', source: 'manual',
+            externalId: debtPaymentId(id, monthOf(today), principal),
+          });
+          set({ transactions: [...s.transactions, t], debts: replace(s.debts, check.debt(settleDebt(target, principal, 1))) });
+          return t.id;
+        },
+        removeDebt(id) { set((s) => ({ debts: without(s.debts, find(s.debts, id, 'Dívida').id) })); },
+
+        addScheduled(x) {
+          const next = check.scheduled({ doneDates: [], ...x, id: newId() });
+          if (next.accountId) accountExists(next.accountId);
+          set((s) => ({ scheduled: [...s.scheduled, next] }));
+          return next.id;
+        },
+        updateScheduled(id, patch) {
+          const next = check.scheduled({ ...find(get().scheduled, id, 'Compromisso'), ...patch, id });
+          if (next.accountId) accountExists(next.accountId);
+          set((s) => ({ scheduled: replace(s.scheduled, next) }));
+        },
+        removeScheduled(id) { set((s) => ({ scheduled: without(s.scheduled, find(s.scheduled, id, 'Compromisso').id) })); },
+        toggleScheduledDone(id, date) {
+          const s = get();
+          const today = systemToday();
+          const item = find(s.scheduled, id, 'Compromisso');
+          if (!occurrences(item, date, date).length) check.fail('O compromisso não ocorre nessa data.');
+          const externalId = scheduledTransactionId(id, date);
+          if (item.doneDates.includes(date)) {
+            set({
+              scheduled: replace(s.scheduled, { ...item, doneDates: item.doneDates.filter((d) => d !== date) }),
+              transactions: s.transactions.filter((t) => t.externalId !== externalId),
+            });
+            return;
+          }
+          const type = item.type === 'receber' ? 'receita' : 'despesa';
+          const accountId = item.accountId ?? s.accounts.find((a) => !a.archived && a.kind !== 'poupanca')?.id;
+          const paidOn = minDate(date, today);
+          // Se o extrato já trouxe o lançamento, concluir não pode contá-lo de novo.
+          const exists = s.transactions.some((t) => t.type === type && t.amount === item.amount && t.accountId === accountId && Math.abs(diffDays(t.date, date)) <= 5);
+          const created = accountId && !exists ? [check.transaction({
+            id: newId(), type, amount: item.amount, date: paidOn, description: item.title, accountId, method: 'outro', recurrence: 'nenhuma', source: 'manual', externalId, autoCategorized: true,
+            categoryId: item.type === 'aplicacao' ? INVESTMENT_CATEGORY : suggestCategoryWith(item.title, type, s.rules).categoryId,
+          })] : [];
+          set({ scheduled: replace(s.scheduled, { ...item, doneDates: [...item.doneDates, date].sort() }), transactions: [...s.transactions, ...created] });
+        },
+
+        removeRule(id) { set((s) => ({ rules: without(s.rules, find(s.rules, id, 'Regra').id) })); },
+
+        async connectInstitution(institutionId) {
+          if (!INSTITUTIONS.some((i) => i.id === institutionId && i.id !== 'outra')) check.fail('Instituição não disponível.');
+          if (get().connections.some((c) => c.institutionId === institutionId && c.status !== 'expirada')) check.fail('Esta instituição já está conectada.');
+          const id = newId();
+          set((s) => ({
+            connections: [...s.connections.filter((c) => c.institutionId !== institutionId), { id, institutionId, status: 'sincronizando', permissions: [], demo: provider.demo }],
+          }));
+          try {
+            const consent = await provider.requestConsent(institutionId, systemToday());
+            set((s) => ({ connections: s.connections.map((c) => (c.id === id ? { ...c, permissions: consent.permissions, consentExpires: consent.expires } : c)) }));
+            await pull(id, institutionId);
+          } catch {
+            setStatus(id, 'erro');
+            check.fail('Não foi possível conectar agora. Tente novamente.');
+          }
+        },
+        async syncConnection(id) {
+          const c = find(get().connections, id, 'Conexão');
+          if (c.status === 'sincronizando') return;
+          if (c.consentExpires && c.consentExpires < systemToday()) {
+            set((s) => ({ connections: s.connections.map((x) => (x.id === id ? { ...x, status: 'expirada' as const } : x)) }));
+            check.fail('O consentimento expirou. Conecte a instituição de novo.');
+          }
+          setStatus(id, 'sincronizando');
+          try {
+            // As conexões dos dados de exemplo já trazem suas contas; não há o que buscar.
+            if (id.startsWith('demo-')) {
+              await new Promise((r) => { setTimeout(r, 900); });
+              set((s) => ({ connections: s.connections.map((x) => (x.id === id ? { ...x, status: 'ativa' as const, lastSync: new Date().toISOString() } : x)) }));
+            } else await pull(id, c.institutionId);
+          } catch {
+            setStatus(id, 'erro');
+            check.fail('Não foi possível sincronizar agora. Tente novamente.');
+          }
+        },
+        disconnect(id) {
+          const s = get();
+          const c = find(s.connections, id, 'Conexão');
+          const own = new Set(s.accounts.filter((a) => a.id.startsWith(`${id}/`)).map((a) => a.id));
+          const drop = c.demo ? own : new Set<ID>();
+          void provider.revoke(id).catch(() => {});
+          set({
+            connections: without(s.connections, id),
+            accounts: s.accounts.filter((a) => !drop.has(a.id)).map((a) => (own.has(a.id) || (a.source === 'openfinance' && a.institutionId === c.institutionId) ? { ...a, source: 'manual' as const } : a)),
+            transactions: s.transactions.filter((t) => !(t.accountId && drop.has(t.accountId)) && !(t.toAccountId && drop.has(t.toAccountId))),
+            cards: s.cards.map((x) => (x.paymentAccountId && drop.has(x.paymentAccountId) ? { ...x, paymentAccountId: undefined } : x)),
+            scheduled: s.scheduled.map((x) => (x.accountId && drop.has(x.accountId) ? { ...x, accountId: undefined } : x)),
+          });
+        },
+
+        setProfile(patch) { set((s) => ({ profile: check.profile({ ...s.profile, ...patch }) })); },
+        setSettings(patch) { set((s) => ({ settings: check.settings({ ...s.settings, ...patch }) })); },
+
+        importTransactions(preview) {
+          const s = get();
+          const r = applyImport(s, preview, newId);
+          set({ transactions: r.transactions, paidInvoices: r.paidInvoices });
+          return r.count;
+        },
+
+        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), settings: s.settings, profile: check.profile({ name, onboarded: true }) })); },
+        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), settings: s.settings })); },
+        restoreBackup(json) {
+          const data = parseBackup(json);
+          // O bloqueio vale para este aparelho: um backup não pode desligá-lo nem ligá-lo.
+          set((s) => ({ ...data, settings: { ...data.settings, appLock: s.settings.appLock } }));
+        },
+        eraseAll() {
+          set(emptyData(systemToday()));
+          void financeStorage.purge(STORAGE_KEY);
+        },
+      };
+    },
+    {
+      name: STORAGE_KEY,
+      version: SCHEMA_VERSION,
+      storage: financeStorage,
+      partialize: pickData,
+      migrate: (state, from) => migrate(state, from) as FinanceStore,
+      merge: (saved, current) => ({ ...current, ...(saved as Partial<FinanceData> | undefined) }),
+      onRehydrateStorage: () => (state) => { if (state) roll(); },
+    },
+  ),
+);
+
+/** Próximas ocorrências de um lançamento recorrente em conta. No cartão elas já virão na fatura. */
+function followUps(t: Transaction, s: FinanceData): ScheduledItem[] {
+  if (t.recurrence === 'nenhuma' || t.cardId || !t.accountId || t.type === 'transferencia') return [];
+  const same = (title: string) => normalizeText(title) === normalizeText(t.description);
+  if (s.scheduled.some((x) => same(x.title))) return [];
+  // A série começa na data original, já concluída: dia 31 continua sendo dia 31 e este lançamento não conta de novo.
+  return [check.scheduled({
+    id: newId(), title: t.description, type: t.type === 'receita' ? 'receber' : t.categoryId === INVESTMENT_CATEGORY ? 'aplicacao' : 'pagar',
+    amount: t.amount, date: t.date, recurrence: t.recurrence, accountId: t.accountId, doneDates: [t.date],
+  })];
+}
+
+/** Fecha o retrato patrimonial dos meses que viraram. */
+function roll(): void {
+  const s = useFinance.getState();
+  const next = rollSnapshots(s, systemToday());
+  if (next !== s.netWorthHistory) useFinance.setState({ netWorthHistory: next });
+}
+if (typeof window !== 'undefined') subscribeToday(roll);
+
+export function useHydrated(): boolean {
+  return useSyncExternalStore(
+    (l) => useFinance.persist.onFinishHydration(l),
+    () => useFinance.persist.hasHydrated(),
+    () => false,
+  );
+}
