@@ -40,6 +40,7 @@ Antes do primeiro envio, troque `com.patrimonio.app` em `app.json` por um identi
 | `src/core/store` | Estado, persistência local e hooks |
 | `src/core/platform` | Exportação, seleção de arquivos e biometria |
 | `src/ui` | Design system, gráficos e componentes |
+| `src/ui/tour` | Tutorial do castor: roteiro (`chapters.ts`), balão e luz sobre o elemento (`<Spot id>`) |
 | `src/app` | Telas e navegação |
 
 O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).

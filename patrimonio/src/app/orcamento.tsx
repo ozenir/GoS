@@ -16,6 +16,7 @@ import { Txt } from '@/ui/components/Txt';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Orcamento() {
   const { c } = useTheme();
@@ -58,10 +59,10 @@ export default function Orcamento() {
             {over.length ? <Tag tone="negative" icon="triangle-alert" label={over.length === 1 ? `${over[0].category.name} passou do limite` : `${over.length} categorias passaram do limite`} /> : null}
           </Card>
 
-          <View style={{ gap: space.md }}>
+          <Spot id="orcamento.categorias" style={{ gap: space.md }}>
             <SectionHeader title="Por categoria" right={missing.length ? <MoreLink label="Adicionar" icon="plus" a11y="Adicionar categoria ao orçamento" onPress={() => setPicking(true)} /> : null} />
             {b.lines.map((l) => <Line key={l.category.id} l={l} now={isNow} onPress={() => setEditing(l.category.id)} say={say} />)}
-          </View>
+          </Spot>
         </>
       )}
 

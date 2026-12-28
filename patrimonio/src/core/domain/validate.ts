@@ -204,7 +204,10 @@ export function snapshot(v: unknown): NetWorthSnapshot {
 
 export function settings(v: unknown): AppSettings {
   const o = obj(v, 'Ajustes');
-  return { hideValues: bool(o.hideValues, 'ocultar valores'), theme: oneOf(o.theme, ['system', 'light', 'dark'], 'tema'), appLock: bool(o.appLock, 'bloqueio') };
+  const base = { hideValues: bool(o.hideValues, 'ocultar valores'), theme: oneOf(o.theme, ['system', 'light', 'dark'], 'tema'), appLock: bool(o.appLock, 'bloqueio') };
+  // Progresso do tutorial não é dado financeiro: se vier estragado, só é ignorado.
+  if (!Array.isArray(o.tutorial)) return base;
+  return { ...base, tutorial: [...new Set(o.tutorial.filter((x): x is string => typeof x === 'string' && x.length <= 24))].slice(0, 20) };
 }
 export function profile(v: unknown): UserProfile {
   const o = obj(v, 'Perfil');

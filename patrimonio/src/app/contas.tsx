@@ -17,6 +17,7 @@ import { ACCOUNT_KIND } from '@/ui/domain/format';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 const STATUS: Record<Connection['status'], { label: string; tone: Tone; icon: IconName }> = {
   ativa: { label: 'Ativa', tone: 'positive', icon: 'check' },
@@ -51,6 +52,7 @@ export default function Contas() {
     <Screen
       title="Contas"
       onRefresh={connections.length ? async () => { await Promise.allSettled(connections.filter((x) => x.status !== 'expirada').map((x) => sync(x.id))); } : undefined}>
+      <Spot id="contas.lista" style={{ gap: space.xxl }}>
       {accounts.length ? (
         <>
           <View>
@@ -81,8 +83,9 @@ export default function Contas() {
           <EmptyState compact icon="wallet" title="Nenhuma conta ainda" body="Cadastre a conta que você mais usa com o saldo de hoje." action="Cadastrar conta" onAction={() => router.push('/nova/conta')} />
         </Card>
       )}
+      </Spot>
 
-      <View style={{ gap: space.md }}>
+      <Spot id="contas.conexoes" style={{ gap: space.md }}>
         <SectionHeader title="Minhas conexões" right={<MoreLink label="Conectar" icon="plus" onPress={() => setAdding(true)} a11y="Conectar instituição" />} />
         <DemoTag label="Open Finance simulado" />
         {connections.length ? (
@@ -109,7 +112,7 @@ export default function Contas() {
             <EmptyState compact icon="link" title="Conecte uma instituição" body="Veja como contas e movimentações chegam sozinhas. Nesta versão a conexão é uma simulação." action="Conectar" onAction={() => setAdding(true)} />
           </Card>
         )}
-      </View>
+      </Spot>
 
       <ConnectSheet visible={adding} onClose={() => setAdding(false)} />
       <ConnectionSheet connection={connection} onClose={() => setOpen(null)} />

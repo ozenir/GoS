@@ -15,6 +15,7 @@ import { Txt } from '@/ui/components/Txt';
 import { haptic } from '@/ui/haptics';
 import { useMoney } from '@/ui/money';
 import { font, space } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 const SHOWN = 60;
 
@@ -97,11 +98,13 @@ export default function Importar() {
   return (
     <Screen title="Importar extrato" demoNotice={false} footer={preview && fresh > 0 ? <Button label={fresh === 1 ? 'Importar 1 movimentação' : `Importar ${fresh} movimentações`} onPress={save} /> : undefined}>
       {!preview ? (
+        <Spot id="importar.arquivo">
         <Card style={{ gap: space.lg }}>
           <EmptyState compact icon="file-up" title="Escolha o arquivo" body="Baixe o extrato no app ou site do seu banco em OFX (melhor opção) ou CSV." />
           <Button label="Escolher arquivo" icon="folder" busy={busy} onPress={read} />
           <InlineError message={error} />
         </Card>
+        </Spot>
       ) : (
         <>
           <Card style={{ gap: space.md }}>

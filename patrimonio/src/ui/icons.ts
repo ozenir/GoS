@@ -43,6 +43,7 @@ import Flag from 'lucide-react-native/icons/flag';
 import Flame from 'lucide-react-native/icons/flame';
 import Folder from 'lucide-react-native/icons/folder';
 import Gem from 'lucide-react-native/icons/gem';
+import GraduationCap from 'lucide-react-native/icons/graduation-cap';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
 import History from 'lucide-react-native/icons/history';
 import House from 'lucide-react-native/icons/house';
@@ -50,6 +51,7 @@ import Image from 'lucide-react-native/icons/image';
 import Info from 'lucide-react-native/icons/info';
 import Landmark from 'lucide-react-native/icons/landmark';
 import Layers from 'lucide-react-native/icons/layers';
+import Lightbulb from 'lucide-react-native/icons/lightbulb';
 import Link from 'lucide-react-native/icons/link';
 import Lock from 'lucide-react-native/icons/lock';
 import LockOpen from 'lucide-react-native/icons/lock-open';
@@ -62,6 +64,7 @@ import Pencil from 'lucide-react-native/icons/pencil';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import Plane from 'lucide-react-native/icons/plane';
 import Plus from 'lucide-react-native/icons/plus';
+import Pointer from 'lucide-react-native/icons/pointer';
 import ReceiptText from 'lucide-react-native/icons/receipt-text';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Repeat from 'lucide-react-native/icons/repeat';
@@ -136,7 +139,9 @@ export const ICONS = {
   house: House,
   image: Image,
   info: Info,
+  'graduation-cap': GraduationCap,
   landmark: Landmark,
+  lightbulb: Lightbulb,
   layers: Layers,
   link: Link,
   lock: Lock,
@@ -150,6 +155,7 @@ export const ICONS = {
   'piggy-bank': PiggyBank,
   plane: Plane,
   plus: Plus,
+  pointer: Pointer,
   'receipt-text': ReceiptText,
   'refresh-cw': RefreshCw,
   repeat: Repeat,

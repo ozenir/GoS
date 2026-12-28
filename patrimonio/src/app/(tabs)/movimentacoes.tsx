@@ -25,6 +25,7 @@ import { FLAG, TransactionRow, TYPE_LABEL, type Flag } from '@/ui/domain/Transac
 import { haptic } from '@/ui/haptics';
 import { useMoney } from '@/ui/money';
 import { CONTENT_MAX, GUTTER, radius, space, useLayout, useTheme } from '@/ui/theme';
+import { ScrollHost, Spot, useScroller } from '@/ui/tour/Spot';
 
 type Filters = { accountId?: string; cardId?: string; categoryId?: string; type?: TransactionType; flags?: Flag; period?: Period };
 type Section = { date: string; total: number; data: Transaction[] };
@@ -71,6 +72,8 @@ export default function Movimentacoes() {
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { y.set(e.contentOffset.y); });
 
+  const { bind, scroller } = useScroller(y);
+
   const erase = async (t: Transaction) => {
     const answer = await askRemoval(t);
     if (!answer) return;
@@ -106,18 +109,24 @@ export default function Movimentacoes() {
           right={
             <>
               <IconButton icon="upload" label="Importar extrato" onPress={() => router.push('/importar')} />
-              <IconButton icon="sliders-horizontal" label="Filtros" badge={undefined} onPress={() => setFiltering(true)} />
+              <Spot id="extrato.filtros" radius={20}><IconButton icon="sliders-horizontal" label="Filtros" badge={undefined} onPress={() => setFiltering(true)} /></Spot>
             </>
           }
         />
         <DemoNotice />
-        <SearchField value={query} onChange={setQuery} placeholder="Buscar por nome, valor ou categoria" autoFocus={params.busca === '1'} />
+        <Spot id="extrato.busca" radius={22}><SearchField value={query} onChange={setQuery} placeholder="Buscar por nome, valor ou categoria" autoFocus={params.busca === '1'} /></Spot>
         {chips.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {chips.map((x) => <Chip key={x.key} selected label={x.label} onPress={() => setFiltering(true)} onClear={() => drop(x.key)} />)}
           </View>
         ) : null}
       </View>
+      {/* Moldura do primeiro dia: as linhas são da lista e não cabem em um só elemento. */}
+      {sections.length ? (
+        <View pointerEvents="none" style={[wrap, { position: 'absolute', top: '100%', left: 0, right: 0, marginHorizontal: 'auto' }]}>
+          <Spot id="extrato.dia" style={{ height: 52 + 64 * Math.min(3, sections[0].data.length) }}>{null}</Spot>
+        </View>
+      ) : null}
     </View>
   );
 
@@ -126,6 +135,7 @@ export default function Movimentacoes() {
       <AnimatedSectionList
         sections={sections}
         keyExtractor={(t) => (t as Transaction).id}
+        {...bind}
         onScroll={onScroll}
         scrollEventThrottle={16}
         stickySectionHeadersEnabled={false}
@@ -135,7 +145,7 @@ export default function Movimentacoes() {
         initialNumToRender={14}
         windowSize={9}
         contentContainerStyle={{ paddingBottom: wide ? space.xxxl : insets.bottom + TAB_BAR_SPACE }}
-        ListHeaderComponent={header}
+        ListHeaderComponent={<ScrollHost value={scroller}>{header}</ScrollHost>}
         ListEmptyComponent={
           <View style={wrap}>
             {total === 0 ? (

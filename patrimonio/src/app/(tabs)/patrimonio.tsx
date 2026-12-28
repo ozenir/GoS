@@ -14,6 +14,7 @@ import { DebtSheet } from '@/ui/domain/DebtSheet';
 import { ASSET_KIND, DEBT_KIND } from '@/ui/domain/format';
 import { Money, useMoney } from '@/ui/money';
 import { space, useLayout, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Patrimonio() {
   const { cat, c } = useTheme();
@@ -39,12 +40,13 @@ export default function Patrimonio() {
   if (empty) {
     return (
       <TabScreen title="Patrimônio">
-        <Card><EmptyState compact icon="landmark" title="Seu patrimônio, por inteiro" body="Some contas, investimentos e bens, desconte as dívidas. É esse número que importa." action="Adicionar conta" onAction={() => router.push('/nova/conta')} secondary="Adicionar bem" onSecondary={() => router.push('/nova/bem')} /></Card>
+        <Spot id="patrimonio.vazio"><Card><EmptyState compact icon="landmark" title="Seu patrimônio, por inteiro" body="Some contas, investimentos e bens, desconte as dívidas. É esse número que importa." action="Adicionar conta" onAction={() => router.push('/nova/conta')} secondary="Adicionar bem" onSecondary={() => router.push('/nova/bem')} /></Card></Spot>
       </TabScreen>
     );
   }
 
   const chart = (
+    <Spot id="patrimonio.evolucao">
     <Card>
       <Txt variant="callout" tone="secondary">Patrimônio líquido</Txt>
       <Money value={b.net} variant="hero" />
@@ -62,14 +64,17 @@ export default function Patrimonio() {
         </View>
       ) : null}
     </Card>
+    </Spot>
   );
 
   const balance = (
+    <Spot id="patrimonio.composicao">
     <Card style={{ gap: space.lg }}>
       <SectionHeader title="O que compõe" />
       <Side title="Ativos" total={totalAssets} items={b.assets} colors={[2, 0, 4, 1, 5]} />
       <Side title="Passivos" total={totalDebts} items={b.liabilities} colors={[3, 5, 6, 1]} empty="Nenhuma dívida registrada." />
     </Card>
+    </Spot>
   );
 
   const lists = (
@@ -80,6 +85,7 @@ export default function Patrimonio() {
         <Row icon="credit-card" iconColor={cat(3)} title="Cartões" sub={cards.length === 1 ? '1 cartão' : `${cards.length} cartões`} value={money(cards.reduce((s, x) => s + x.used, 0))} href="/cartoes" />
       </Group>
 
+      <Spot id="patrimonio.bens" style={{ gap: space.xxl }}>
       <View style={{ gap: space.md }}>
         <SectionHeader title="Bens" right={<MoreLink label="Adicionar" icon="plus" href="/nova/bem" a11y="Adicionar bem" />} />
         {assets.length ? (
@@ -97,6 +103,7 @@ export default function Patrimonio() {
           </Group>
         ) : <Txt variant="callout" tone="secondary">Nenhuma dívida registrada.</Txt>}
       </View>
+      </Spot>
     </>
   );
 

@@ -14,11 +14,12 @@ import { GOAL_KIND } from '@/ui/domain/format';
 import { SIMULATORS } from '@/ui/domain/simulators';
 import { Money, useMoney } from '@/ui/money';
 import { font, space, useLayout, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Planejamento() {
   const { wide } = useLayout();
-  const left = <><BudgetCard /><UpcomingCard /></>;
-  const right = <><GoalsCard /><HealthRow /><Simulators /></>;
+  const left = <><Spot id="planejar.orcamento"><BudgetCard /></Spot><Spot id="planejar.proximos"><UpcomingCard /></Spot></>;
+  const right = <><Spot id="planejar.metas"><GoalsCard /></Spot><HealthRow /><Simulators /></>;
   return (
     <TabScreen title="Planejamento" maxWidth={wide ? 1240 : undefined}>
       <DemoNotice />

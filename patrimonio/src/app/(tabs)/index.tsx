@@ -22,6 +22,7 @@ import { SpendingChart } from '@/ui/domain/SpendingChart';
 import { TransactionRow } from '@/ui/domain/TransactionRow';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Inicio() {
   const { wide } = useLayout();
@@ -32,7 +33,7 @@ export default function Inicio() {
   if (!hasMoney) {
     return (
       <TabScreen title="Início" header={<Header />}>
-        <FirstSteps />
+        <Spot id="inicio.primeiros"><FirstSteps /></Spot>
       </TabScreen>
     );
   }
@@ -47,14 +48,16 @@ export default function Inicio() {
   const summary = (
     <View style={{ gap: space.lg }}>
       <SectionHeader title="Resumo" right={<Txt variant="sub" tone="secondary">{periodText(state.period)}</Txt>} />
-      <PeriodPicker state={state} />
-      <Kpis state={state} />
-      <SpendingChart period={state.period} />
+      <Spot id="inicio.resumo" style={{ gap: space.lg }}>
+        <PeriodPicker state={state} />
+        <Kpis state={state} />
+      </Spot>
+      <Spot id="inicio.grafico"><SpendingChart period={state.period} /></Spot>
     </View>
   );
   const side = (
     <>
-      <CategoryDonut period={state.period} />
+      <Spot id="inicio.categorias"><CategoryDonut period={state.period} /></Spot>
       <Recent />
     </>
   );
@@ -116,8 +119,8 @@ function Header() {
           <Txt variant="callout" tone="secondary">Buscar movimentações</Txt>
         </Press>
       ) : <IconButton icon="search" label="Buscar movimentações" onPress={search} />}
-      <IconButton icon={hidden ? 'eye-off' : 'eye'} label={hidden ? 'Mostrar valores' : 'Ocultar valores'} onPress={() => setSettings({ hideValues: !hidden })} />
-      <IconButton icon="bell" label="Alertas" badge={urgent} onPress={() => router.push('/alertas')} />
+      <Spot id="inicio.olho" radius={20}><IconButton icon={hidden ? 'eye-off' : 'eye'} label={hidden ? 'Mostrar valores' : 'Ocultar valores'} onPress={() => setSettings({ hideValues: !hidden })} /></Spot>
+      <Spot id="inicio.sino" radius={20}><IconButton icon="bell" label="Alertas" badge={urgent} onPress={() => router.push('/alertas')} /></Spot>
     </View>
   );
 }
@@ -131,6 +134,7 @@ function Hero() {
   const diff = prev ? d.netWorth - prev.net : null;
   return (
     <View style={{ gap: space.xl }}>
+      <Spot id="inicio.patrimonio">
       <Press accessibilityLabel="Patrimônio líquido, ver detalhes" to={0.99} onPress={() => router.navigate('/patrimonio')} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="callout" tone="secondary">Patrimônio líquido</Txt>
@@ -139,7 +143,8 @@ function Hero() {
         </View>
         {history.length > 2 ? <View style={{ paddingBottom: 4 }}><Sparkline values={history.map((h) => h.net)} /></View> : null}
       </Press>
-      <Balances d={d} />
+      </Spot>
+      <Spot id="inicio.saldos"><Balances d={d} /></Spot>
     </View>
   );
 }
@@ -166,13 +171,13 @@ function Balances({ d }: { d: DashboardSummary }) {
 
 function QuickActions() {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Spot id="inicio.atalhos" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <ActionTile icon="receipt-text" label="Importar" onPress={() => router.push('/importar')} />
       <ActionTile icon="link" label="Conexões" onPress={() => router.push('/contas')} />
       <ActionTile icon="calendar-days" label="Calendário" onPress={() => router.push('/calendario')} />
       <ActionTile icon="calculator" label="Simular" onPress={() => router.push('/simuladores')} />
       <ActionTile icon="sparkles" label="Assistente" onPress={() => router.push('/assistente')} />
-    </View>
+    </Spot>
   );
 }
 
@@ -180,10 +185,10 @@ function Cards() {
   const cards = useCards();
   if (!cards.length) return null;
   return (
-    <View style={{ gap: space.lg }}>
+    <Spot id="inicio.cartoes" style={{ gap: space.lg }}>
       <SectionHeader title="Meus cartões" right={<MoreLink href="/cartoes" a11y="Todos os cartões" />} />
       <CardStack cards={cards} />
-    </View>
+    </Spot>
   );
 }
 

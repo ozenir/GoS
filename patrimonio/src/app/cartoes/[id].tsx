@@ -18,6 +18,7 @@ import { TransactionRow } from '@/ui/domain/TransactionRow';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { CONTENT_MAX, font, GUTTER, space, useLayout, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Cartao() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -83,6 +84,7 @@ export default function Cartao() {
 
       <View style={{ gap: space.md }}>
         <SectionHeader title="Faturas" />
+        <Spot id="cartao.fatura" style={{ gap: space.md }}>
         <ScrollView ref={months} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: space.sm }}>
           {invoices.map((x) => (
             // Abre já com a fatura atual à vista, e não com a mais antiga.
@@ -102,6 +104,7 @@ export default function Cartao() {
           <Txt variant="sub" tone="secondary">Fecha em {formatDate(selected.closingDate, 'curta')} e vence em {formatDate(selected.dueDate, 'curta')}.</Txt>
           {payable ? <Button label="Pagar fatura" onPress={() => { setError(null); setPaying(true); }} /> : null}
         </Card>
+        </Spot>
         {selected.transactions.length ? (
           <Group>{selected.transactions.map((t, i) => <TransactionRow key={t.id} t={t} first={i === 0} flags={flags[t.id]} showDate />)}</Group>
         ) : <Txt variant="callout" tone="secondary" align="center" style={{ paddingVertical: space.lg }}>Nenhuma compra nesta fatura.</Txt>}

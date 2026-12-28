@@ -22,6 +22,7 @@ import { Onboarding } from '@/ui/screens/Onboarding';
 import { ErrorScreen, LoadingScreen } from '@/ui/screens/Status';
 import { KeyboardProvider } from '@/ui/keyboard';
 import { ThemeProvider, font, useLayout, useTheme } from '@/ui/theme';
+import { TourHost, TourShield } from '@/ui/tour/TourHost';
 import { paintBrowser, startWebApp } from '@/ui/webApp';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -87,6 +88,7 @@ function Shell() {
         <Onboarding />
       ) : (
         <LockGate>
+          <TourShield>
           <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
             {wide ? <Rail /> : null}
             <View style={{ flex: 1 }}>
@@ -115,6 +117,8 @@ function Shell() {
               </Stack>
             </View>
           </View>
+          </TourShield>
+          <TourHost />
         </LockGate>
       )}
       <FeedbackHost />

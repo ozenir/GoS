@@ -449,7 +449,8 @@ export const useFinance = create<FinanceStore>()(
         restoreBackup(json) {
           const data = parseBackup(json);
           // O bloqueio vale para este aparelho: um backup não pode desligá-lo nem ligá-lo.
-          set((s) => ({ ...data, settings: { ...data.settings, appLock: s.settings.appLock } }));
+          // O tutorial também: restaurar não é motivo para começar de novo.
+          set((s) => ({ ...data, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
         },
         eraseAll() {
           set(emptyData(systemToday()));

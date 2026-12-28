@@ -18,6 +18,7 @@ import { capitalize } from '@/ui/domain/format';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { font, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 const EVENT: Record<CalendarEvent['type'], { icon: IconName; label: string }> = {
   pagar: { icon: 'circle-arrow-up', label: 'A pagar' },
@@ -56,6 +57,7 @@ export default function Calendario() {
   return (
     <Screen title="Calendário" right={<IconButton icon="plus" label="Novo compromisso" onPress={() => router.push('/nova/compromisso')} />}>
       {lowest && lowest.projectedBalance < 0 ? <Notice tone="warning" icon="triangle-alert">Em {formatDate(lowest.date, 'curta').slice(0, 5)} o saldo previsto é de {money(lowest.projectedBalance)}.</Notice> : null}
+      <Spot id="calendario.mes">
       <Card style={{ padding: space.sm, paddingBottom: space.md }}>
         <MonthNav month={month} onChange={change} min={shiftMonth(today.slice(0, 7), -14)} max={shiftMonth(today.slice(0, 7), 12)} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -91,6 +93,7 @@ export default function Calendario() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 11, height: 4, borderRadius: 2, backgroundColor: c.negative }} /><Txt variant="caption" tone="secondary">Sai</Txt></View>
         </View>
       </Card>
+      </Spot>
 
       {selected ? (
         <View style={{ gap: space.md }}>
@@ -133,6 +136,7 @@ export default function Calendario() {
       ) : null}
 
       {hasAccounts ? (
+        <Spot id="calendario.saldo">
         <Card>
           <Txt variant="title2" accessibilityRole="header">Saldo ao longo do mês</Txt>
           <Txt variant="sub" tone="secondary" style={{ marginBottom: space.sm }}>Contas, faturas e compromissos conhecidos. Gastos do dia a dia não entram.</Txt>
@@ -145,6 +149,7 @@ export default function Calendario() {
             summary={`Saldo previsto. Termina o mês em ${say(days[days.length - 1]?.projectedBalance ?? 0)}.${lowest ? ` Menor saldo: ${say(lowest.projectedBalance)} em ${formatDate(lowest.date, 'longa')}.` : ''}`}
           />
         </Card>
+        </Spot>
       ) : <EmptyState compact icon="calendar-days" title="Preveja seu saldo" body="Cadastre uma conta e seus compromissos fixos para ver o saldo de cada dia." action="Cadastrar conta" onAction={() => router.push('/nova/conta')} />}
     </Screen>
   );

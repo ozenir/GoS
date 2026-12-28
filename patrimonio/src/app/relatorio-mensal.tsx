@@ -13,6 +13,7 @@ import { Txt } from '@/ui/components/Txt';
 import { capitalize, signedPct } from '@/ui/domain/format';
 import { Money, useMoney } from '@/ui/money';
 import { font, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function RelatorioMensal() {
   const { cat, c } = useTheme();
@@ -31,6 +32,7 @@ export default function RelatorioMensal() {
   return (
     <Screen title="Relatório mensal">
       <MonthNav month={month} onChange={setMonth} min={first} max={current} />
+      <Spot id="relatorio.resumo">
       <Card style={{ gap: space.lg }}>
         <View>
           <Txt variant="callout" tone="secondary">{r.saved >= 0 ? `Você economizou em ${name.toLowerCase()}` : `Faltou em ${name.toLowerCase()}`}</Txt>
@@ -50,6 +52,7 @@ export default function RelatorioMensal() {
           </View>
         </View>
       </Card>
+      </Spot>
 
       <Group>
         <Row first title="Evolução patrimonial" value={r.netWorthChange === null ? 'Sem histórico' : money(r.netWorthChange, { signed: true })} />

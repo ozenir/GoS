@@ -19,7 +19,7 @@ for (const f of files().filter((x) => /\.(js|html)$/.test(x))) {
   if (after !== before) writeFileSync(f, after);
 }
 
-const cached = files().map(web).filter((p) => /^\/_expo\/|\.ttf$|^\/(manifest\.json|apple-touch-icon\.png)$/.test(p)).sort();
+const cached = files().map(web).filter((p) => /^\/_expo\/|\.ttf$|\.webp$|^\/(manifest\.json|apple-touch-icon\.png)$/.test(p)).sort();
 const version = createHash('sha256');
 for (const f of files().sort()) version.update(web(f)).update(readFileSync(f));
 const sw = join(dist, 'sw.js');

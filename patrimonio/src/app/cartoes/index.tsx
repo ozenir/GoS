@@ -12,6 +12,7 @@ import { CardStack, useCardLabel } from '@/ui/domain/CreditCard';
 import { INVOICE } from '@/ui/domain/format';
 import { Money, useMoney } from '@/ui/money';
 import { font, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Cartoes() {
   const { c } = useTheme();
@@ -23,7 +24,7 @@ export default function Cartoes() {
   if (!cards.length) {
     return (
       <Screen title="Cartões">
-        <EmptyState icon="credit-card" title="Nenhum cartão ainda" body="Cadastre um cartão para acompanhar limite, faturas e parcelas futuras." action="Adicionar cartão" onAction={() => router.push('/nova/cartao')} />
+        <Spot id="cartoes.vazio"><EmptyState icon="credit-card" title="Nenhum cartão ainda" body="Cadastre um cartão para acompanhar limite, faturas e parcelas futuras." action="Adicionar cartão" onAction={() => router.push('/nova/cartao')} /></Spot>
       </Screen>
     );
   }
@@ -37,7 +38,7 @@ export default function Cartoes() {
         <Money value={due} variant="title" />
       </Card>
 
-      <View style={{ gap: space.md }}>
+      <Spot id="cartoes.limites" style={{ gap: space.md }}>
         <SectionHeader title="Limites" right={<MoreLink label="Adicionar" icon="plus" href="/nova/cartao" a11y="Adicionar cartão" />} />
         {cards.map((x) => {
           const st = INVOICE[x.current.status];
@@ -59,8 +60,9 @@ export default function Cartoes() {
             </Press>
           );
         })}
-      </View>
+      </Spot>
 
+      <Spot id="cartoes.parcelas">
       <Card style={{ gap: space.lg }}>
         <SectionHeader title="Parcelas já assumidas" sub="Quanto da renda dos próximos meses já tem destino" />
         {commitments.some((x) => x.total > 0) ? commitments.map((x) => (
@@ -74,6 +76,7 @@ export default function Cartoes() {
           </View>
         )) : <Txt variant="callout" tone="secondary">Nenhuma parcela futura. Os próximos meses estão livres.</Txt>}
       </Card>
+      </Spot>
     </Screen>
   );
 }

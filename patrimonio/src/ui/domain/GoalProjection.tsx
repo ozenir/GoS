@@ -18,6 +18,7 @@ import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
 import { useMoney } from '../money';
 import { font, space, useTheme } from '../theme';
+import { Spot } from '../tour/Spot';
 import { monthsText, signedPct } from './format';
 
 export const PRICE_OPTIONS: { value: GoalPrice; label: string }[] = [
@@ -83,6 +84,7 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
         <SectionHeader title={`Projeção para ${end}`} right={<MoreLink label="Ajustar" a11y="Ajustar as hipóteses da projeção" onPress={() => setEditing(true)} />} />
         <Pair g={g} />
         <View style={{ flexDirection: 'row' }}><Verdict g={g} /></View>
+        <Spot id="meta.projecao">
         <MultiLine
           series={[
             { key: 'money', label: 'Seu dinheiro', color: cat(0), values: points.map((s) => s.balance) },
@@ -99,15 +101,19 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
             </View>
           )}
         />
+        </Spot>
       </Card>
 
+      <Spot id="meta.custo">
       <Group title="Quanto a meta vai custar">
         <Row first title="Preço hoje" value={money(g.goal.target)} />
         {p.plan.price === 'fixo' ? null : <Row title="Inflação" sub={perYear(p.plan.inflation)} value={money(p.inflation, { signed: true })} />}
         {p.plan.price === 'desvaloriza' ? <Row title="Desvalorização" sub={`${perYear(p.plan.depreciation)}, por uso e idade`} value={money(p.depreciation, { signed: true })} /> : null}
         <Row title={`Preço em ${end}`} value={money(p.cost)} />
       </Group>
+      </Spot>
 
+      <Spot id="meta.dinheiro">
       <Group title="Quanto você vai ter" footer={`Com a inflação, R$ 100 de hoje vão comprar o mesmo que ${money(Math.round(10_000 * p.buyingPower))} em ${end}.`}>
         <Row first title="Já guardado" value={money(g.goal.saved)} />
         <Row title="Aportes" sub={p.lastMonthly === g.goal.monthlyContribution ? `${money(g.goal.monthlyContribution)} por mês` : `De ${money(g.goal.monthlyContribution)} a ${money(p.lastMonthly)} por mês`} value={money(p.contributions, { signed: true })} />
@@ -115,13 +121,16 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
         <Row title={`Total em ${end}`} value={money(p.balance)} />
         <Row title="Em dinheiro de hoje" sub="O que esse total compra a preços atuais" value={money(p.balanceToday)} />
       </Group>
+      </Spot>
 
       {salary !== null ? (
+        <Spot id="meta.salario">
         <Group title="Seu salário até lá" footer={keeps ? 'O reajuste empata com a inflação: o número sobe, mas o salário compra o mesmo que hoje.' : salaryPower > 0 ? `O reajuste vence a inflação: seu salário vai comprar ${formatPct(salaryPower, 0)} a mais que hoje.` : `O reajuste perde da inflação: seu salário vai comprar ${formatPct(-salaryPower, 0)} a menos que hoje.`}>
           <Row first title="Salário hoje" value={money(salary)} />
           <Row title={`Salário em ${end}`} sub={`Reajuste de ${perYear(p.plan.raise)}`} value={money(salaryEnd)} />
           <Row title="Parte que vai para a meta" value={formatPct(g.goal.monthlyContribution / salary, 0)} />
         </Group>
+        </Spot>
       ) : null}
       <Txt variant="caption" tone="tertiary">Estimativa com as hipóteses que você escolheu. Não é garantia de preço nem de rendimento.</Txt>
 

@@ -16,6 +16,7 @@ import { Txt } from '@/ui/components/Txt';
 import { capitalize } from '@/ui/domain/format';
 import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Configuracoes() {
   const { c } = useTheme();
@@ -63,6 +64,7 @@ export default function Configuracoes() {
 
   return (
     <Screen title="Configurações" demoNotice={false}>
+      <Spot id="config.perfil" style={{ gap: space.xxl }}>
       <View style={{ alignItems: 'center', gap: space.md }}>
         <ProfilePhoto attempt={attempt} />
         {demo ? <View><DemoTag /></View> : null}
@@ -71,17 +73,21 @@ export default function Configuracoes() {
       <Group title="Perfil">
         <TextField first label="Nome" value={name} onChange={setName} onBlur={saveName} onSubmitEditing={saveName} maxLength={40} autoCapitalize="words" returnKeyType="done" />
       </Group>
+      </Spot>
       <View style={{ gap: space.sm }}>
         <Txt variant="sub" tone="secondary" style={{ marginLeft: space.lg }}>Aparência</Txt>
         <Segmented label="Tema" value={settings.theme} onChange={(theme) => setSettings({ theme })} options={[{ value: 'system', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }]} />
       </View>
+      <Spot id="config.privacidade">
       <Group title="Privacidade" footer={canLock ? 'Ao sair do app, a tela é coberta e a volta pede biometria ou senha.' : Platform.OS === 'web' ? 'O bloqueio usa a biometria do celular e não funciona no navegador.' : 'Para bloquear o app, ative biometria ou senha nos ajustes deste aparelho.'}>
         <Row first icon="eye-off" title="Ocultar valores" trailing={<Toggle label="Ocultar valores" value={settings.hideValues} onChange={(hideValues) => setSettings({ hideValues })} />} />
         <Row icon="fingerprint-pattern" title="Bloquear o app" trailing={<Toggle label="Bloquear o app" disabled={!canLock && !settings.appLock} value={settings.appLock} onChange={toggleLock} />} />
       </Group>
+      </Spot>
       <Group title="Categorias">
         <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
+      <Spot id="config.backup">
       <Group title="Seus dados" footer="O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.">
         <Row first icon="upload" title="Exportar backup" onPress={() => attempt(exportBackup)} chevron />
         <Row
@@ -98,6 +104,7 @@ export default function Configuracoes() {
           })}
         />
       </Group>
+      </Spot>
       {demo ? (
         <Card style={{ gap: space.md }}>
           <Txt variant="headline">Pronto para usar com os seus dados?</Txt>

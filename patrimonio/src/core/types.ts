@@ -204,6 +204,8 @@ export interface AppSettings {
   hideValues: boolean;
   theme: 'system' | 'light' | 'dark';
   appLock: boolean;
+  /** Capítulos do tutorial já concluídos; ausente enquanto ele não foi oferecido. */
+  tutorial?: string[];
 }
 
 export interface FinanceData {

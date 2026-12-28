@@ -16,6 +16,7 @@ import { Txt } from '@/ui/components/Txt';
 import { useKeyboardHeight } from '@/ui/keyboard';
 import { useMoney } from '@/ui/money';
 import { CONTENT_MAX, font, GUTTER, radius, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 interface Turn { id: number; question: string; answer: AssistantAnswer | null; error?: string }
 
@@ -78,14 +79,14 @@ export default function Assistente() {
                   <Txt variant="largeTitle" accessibilityRole="header">O que você quer saber?</Txt>
                   <Txt variant="body" tone="secondary">As respostas são calculadas no aparelho, com os seus dados.</Txt>
                 </View>
-                <View style={{ gap: space.sm }}>
+                <Spot id="assistente.sugestoes" style={{ gap: space.sm }}>
                   {ASSISTANT_SUGGESTIONS.slice(0, 6).map((s) => (
                     <Press key={s} accessibilityLabel={s} onPress={() => ask(s)} to={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: c.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 50 }}>
                       <Txt variant="callout" style={{ flex: 1 }}>{s}</Txt>
                       <Icon name="arrow-up-right" size={17} color={c.textTertiary} />
                     </Press>
                   ))}
-                </View>
+                </Spot>
               </View>
             ) : turns.map((t) => (
               <View key={t.id} style={{ gap: space.md }}>

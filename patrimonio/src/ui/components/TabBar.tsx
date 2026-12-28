@@ -10,6 +10,7 @@ import { useFinance } from '@/core';
 import { haptic } from '../haptics';
 import { TABS } from '../navigation';
 import { elevation, font, radius, space, useLayout, useTheme } from '../theme';
+import { Spot } from '../tour/Spot';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { Press } from './Press';
@@ -43,7 +44,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   if (wide) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: compact ? 10 : 14, paddingBottom: Math.max(insets.bottom - 6, 14), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      <View style={[{ flex: 1, maxWidth: 520, borderRadius: radius.pill }, elevation(c, isDark, 2)]}>
+      <Spot id="nav.abas" radius={BAR} style={[{ flex: 1, maxWidth: 520, borderRadius: radius.pill }, elevation(c, isDark, 2)]}>
         <Bar style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: c.hairline }}>
           <View accessibilityRole="tablist" style={{ height: BAR, flexDirection: 'row', alignItems: 'center', paddingHorizontal: compact ? 8 : 12 }}>
             {TABS.map((tab) => {
@@ -72,8 +73,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             })}
           </View>
         </Bar>
-      </View>
-      <AddButton />
+      </Spot>
+      <Spot id="nav.adicionar" radius={BAR}><AddButton /></Spot>
     </View>
   );
 }
@@ -88,7 +89,8 @@ export function Rail() {
     <View style={{ paddingLeft: space.lg, paddingVertical: space.lg, paddingTop: insets.top + space.lg, backgroundColor: c.bg }}>
       <View accessibilityRole="tablist" style={[{ flex: 1, width: 92, borderRadius: 30, borderCurve: 'continuous', backgroundColor: c.surface, alignItems: 'center', paddingVertical: space.xl }, elevation(c, isDark, 1)]}>
         <Logo size={38} />
-        <View style={{ flex: 1, justifyContent: 'center', gap: 6, width: '100%' }}>
+        <View style={{ flex: 1, justifyContent: 'center', width: '100%' }}>
+          <Spot id="nav.abas" style={{ gap: 6 }}>
           {TABS.map((tab) => {
             const on = tab.match.some((m) => (m === '/' ? path === '/' : path.startsWith(m)));
             return (
@@ -100,8 +102,9 @@ export function Rail() {
               </Press>
             );
           })}
+          </Spot>
         </View>
-        <AddButton size={52} />
+        <Spot id="nav.adicionar" radius={34}><AddButton size={52} /></Spot>
         <Press accessibilityLabel="Configurações" onPress={() => router.navigate('/configuracoes')} style={{ marginTop: space.xl }}>
           <Avatar name={name} size={44} />
         </Press>

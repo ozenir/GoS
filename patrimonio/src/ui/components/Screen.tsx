@@ -7,6 +7,7 @@ import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollH
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CONTENT_MAX, GUTTER, elevation, radius, space, useLayout, useTheme } from '../theme';
+import { restOf, ScrollHost, useScroller } from '../tour/Spot';
 import { focusField, KeyboardForm, useFieldNav, useKeyboardHeight } from '../keyboard';
 import { DemoNotice, InlineError } from './Bits';
 import { Button, IconButton } from './Button';
@@ -72,6 +73,7 @@ export function Screen({ title, right, children, footer, glow = true, maxWidth =
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const y = useSharedValue(0);
+  const { bind, scroller } = useScroller(y, restOf(insets.top));
   const onScroll = useAnimatedScrollHandler((e) => { y.set(e.contentOffset.y); });
   return (
     <>
@@ -80,8 +82,10 @@ export function Screen({ title, right, children, footer, glow = true, maxWidth =
         {glow && !isIOS ? <Glow top={0} /> : null}
         {isIOS ? null : <BackButton maxWidth={maxWidth} />}
         <Animated.ScrollView
+          {...bind}
           onScroll={onScroll}
           scrollEventThrottle={16}
+          scrollToOverflowEnabled
           contentInsetAdjustmentBehavior="automatic"
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
@@ -98,7 +102,7 @@ export function Screen({ title, right, children, footer, glow = true, maxWidth =
               </View>
             )}
             {demoNotice ? <DemoNotice /> : null}
-            {children}
+            <ScrollHost value={scroller}>{children}</ScrollHost>
           </View>
         </Animated.ScrollView>
         {EDGE_EFFECT ? null : <StatusStrip y={y} from={isIOS ? -insets.top - 24 : 0} />}
@@ -147,10 +151,12 @@ export function TabScreen({ title, right, children, header, maxWidth = CONTENT_M
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
   const y = useSharedValue(0);
+  const { bind, scroller } = useScroller(y);
   const onScroll = useAnimatedScrollHandler((e) => { y.set(e.contentOffset.y); });
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Animated.ScrollView
+        {...bind}
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -158,8 +164,10 @@ export function TabScreen({ title, right, children, header, maxWidth = CONTENT_M
         contentContainerStyle={{ paddingTop: insets.top + space.md + (wide ? space.lg : 0), paddingBottom: wide ? space.xxxl : insets.bottom + TAB_BAR_SPACE, alignItems: 'center' }}>
         <Glow top={-60} />
         <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, gap: space.xxl }}>
-          {header ?? <LargeHeader title={title} right={right} />}
-          {children}
+          <ScrollHost value={scroller}>
+            {header ?? <LargeHeader title={title} right={right} />}
+            {children}
+          </ScrollHost>
         </View>
       </Animated.ScrollView>
       <StatusStrip y={y} />

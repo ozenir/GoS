@@ -9,6 +9,7 @@ import { Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { useMoney } from '@/ui/money';
 import { font, space, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 export default function Saude() {
   const { c } = useTheme();
@@ -21,14 +22,15 @@ export default function Saude() {
   const history = h.history;
   return (
     <Screen title="Saúde financeira">
-      <View style={{ alignItems: 'center', paddingTop: space.md }}>
+      <Spot id="saude.nota" style={{ alignItems: 'center', paddingTop: space.md }}>
         <Gauge value={h.score / 100} size={232} thickness={20} label={`Índice de ${h.score} em 100: ${h.label}`}>
           <Txt variant="hero" maxFontSizeMultiplier={1.1} style={{ fontSize: 64, lineHeight: 72 }}>{h.score}</Txt>
           <Txt variant="callout" tone="secondary" maxFontSizeMultiplier={1.1}>de 100</Txt>
         </Gauge>
         <Txt variant="title" style={{ marginTop: -space.md }}>{h.label}</Txt>
-      </View>
+      </Spot>
 
+      <Spot id="saude.criterios">
       <Card style={{ gap: space.xl }}>
         <SectionHeader title="O que compõe a nota" />
         {h.criteria.map((x) => (
@@ -43,6 +45,7 @@ export default function Saude() {
           </View>
         ))}
       </Card>
+      </Spot>
 
       {history.length > 1 ? (
         <Card>

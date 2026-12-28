@@ -179,6 +179,27 @@ describe('store', () => {
   });
 });
 
+describe('progresso do tutorial', () => {
+  it('vale para as duas formas de começar e some ao apagar tudo', () => {
+    expect(s().settings.tutorial).toBeUndefined();
+    s().setSettings({ tutorial: ['inicio', 'inicio'] });
+    s().loadDemo();
+    expect(s().settings.tutorial).toEqual(['inicio']);
+    s().startEmpty('Ana');
+    expect(s().settings.tutorial).toEqual(['inicio']);
+    s().eraseAll();
+    expect(s().settings.tutorial).toBeUndefined();
+  });
+  it('backup antigo, sem o campo, mantém o que já foi visto; lista estragada é ignorada', () => {
+    const old = serializeBackup(s(), 'x');
+    s().setSettings({ tutorial: ['inicio'] });
+    s().restoreBackup(old);
+    expect(s().settings.tutorial).toEqual(['inicio']);
+    s().setSettings({ tutorial: ['metas', 7, 'x'.repeat(40)] as string[] });
+    expect(s().settings.tutorial).toEqual(['metas']);
+  });
+});
+
 describe('persistência', () => {
   const reload = async () => { await load(); };
   it('adia a gravação, junta mudanças e grava ao sair do app', async () => {

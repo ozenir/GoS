@@ -15,6 +15,7 @@ import { signedPct } from '@/ui/domain/format';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
+import { Spot } from '@/ui/tour/Spot';
 
 /** Posição fixa por classe de ativo, para a cor nunca mudar quando a carteira muda. */
 const CLASS_SLOT = { cdb: 0, tesouro: 1, lci_lca: 2, fundos: 3, acoes: 4, etf: 5, fii: 6, cripto: 7, poupanca: 8 } as const;
@@ -30,7 +31,7 @@ export default function Investimentos() {
   const [slice, setSlice] = useState<string | null>(null);
 
   if (!investments.length) {
-    return <Screen title="Investimentos"><EmptyState icon="chart-line" title="Sua carteira em um só lugar" body="Cadastre CDBs, Tesouro, ações, fundos e mais. O app compara com o CDI e a inflação." action="Adicionar investimento" onAction={() => router.push('/nova/investimento')} /></Screen>;
+    return <Screen title="Investimentos"><Spot id="investimentos.vazio"><EmptyState icon="chart-line" title="Sua carteira em um só lugar" body="Cadastre CDBs, Tesouro, ações, fundos e mais. O app compara com o CDI e a inflação." action="Adicionar investimento" onAction={() => router.push('/nova/investimento')} /></Spot></Screen>;
   }
 
   const lines = [
@@ -67,6 +68,7 @@ export default function Investimentos() {
         <Txt variant="callout" tone="secondary">sobre {money(p.invested)} aplicados</Txt>
       </View>
 
+      <Spot id="investimentos.retorno">
       <Card padded={false} style={{ flexDirection: 'row' }}>
         {[{ l: 'No mês', v: p.returnMonth }, { l: `Em ${span}`, v: p.returnYear }, { l: 'Acima da inflação', v: p.realReturnYear }].map((x, i) => (
           <View key={x.l} accessible accessibilityLabel={`${x.l}: ${signedPct(x.v)}`} style={{ flex: 1, alignItems: 'center', paddingVertical: space.lg, paddingHorizontal: 6, gap: 3, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.hairline }}>
@@ -75,8 +77,10 @@ export default function Investimentos() {
           </View>
         ))}
       </Card>
+      </Spot>
 
       {months > 0 ? (
+        <Spot id="investimentos.cdi">
         <Card style={{ gap: space.md }}>
           <SectionHeader title={level ? 'Junto com o CDI' : ahead > 0 ? 'Acima do CDI' : 'Abaixo do CDI'} sub={level ? `Praticamente empatada em ${span}` : `${points} ${points === '1' ? 'ponto' : 'pontos'} ${ahead > 0 ? 'a mais' : 'a menos'} em ${span}`} />
           {illustrative ? <DemoTag label="CDI e IPCA ilustrativos, não oficiais" /> : null}
@@ -94,9 +98,11 @@ export default function Investimentos() {
             )}
           />
         </Card>
+        </Spot>
       ) : null}
 
       {months > 0 ? (
+        <Spot id="investimentos.crescimento">
         <Card style={{ gap: space.lg }}>
           <SectionHeader title="De onde veio o crescimento" sub={`${money(total, { signed: true })} em ${span}`} />
           <StackedBar height={16} label={growth.map((g) => `${g.label} ${say(g.value)}`).join(', ')} parts={growth} />
@@ -114,8 +120,10 @@ export default function Investimentos() {
           </View>
           {total > 0 ? <Txt variant="sub" tone="secondary">{lead.key === 'a' ? 'Seu patrimônio cresce principalmente porque você está poupando.' : lead.key === 'r' ? 'Seus rendimentos já são o principal motor do crescimento.' : 'A valorização dos ativos puxou o crescimento. Ela pode oscilar.'}</Txt> : null}
         </Card>
+        </Spot>
       ) : null}
 
+      <Spot id="investimentos.distribuicao">
       <Card style={{ gap: space.lg }}>
         <SectionHeader title="Distribuição" />
         <Segmented label="Distribuição por" value={split} onChange={(v) => { setSplit(v); setSlice(null); }} options={[{ value: 'classe', label: 'Por classe' }, { value: 'instituicao', label: 'Por instituição' }]} />
@@ -135,6 +143,7 @@ export default function Investimentos() {
           </View>
         </View>
       </Card>
+      </Spot>
 
       <View style={{ gap: space.md }}>
         <SectionHeader title="Seus investimentos" right={<MoreLink label="Adicionar" icon="plus" href="/nova/investimento" a11y="Adicionar investimento" />} />
