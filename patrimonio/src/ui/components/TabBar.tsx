@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -109,8 +110,11 @@ export function Rail() {
   );
 }
 
+/** Foto da pessoa ou, sem ela, as iniciais. */
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   const initials = name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase() || 'P';
+  const photo = useFinance((s) => s.profile.photo);
+  if (photo) return <Image source={{ uri: photo }} accessible={false} contentFit="cover" transition={160} style={{ width: size, height: size, borderRadius: size / 2 }} />;
   return (
     <LinearGradient colors={['#3B7BFF', '#5B45F0', '#8A1FD1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
       <Txt variant="headline" color="#FFFFFF" maxFontSizeMultiplier={1} style={{ fontSize: size * 0.36, lineHeight: size * 0.46, fontFamily: font.bold }}>{initials}</Txt>

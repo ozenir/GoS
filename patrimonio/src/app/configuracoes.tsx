@@ -12,9 +12,9 @@ import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
-import { Avatar } from '@/ui/components/TabBar';
 import { Txt } from '@/ui/components/Txt';
 import { capitalize } from '@/ui/domain/format';
+import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
 
 export default function Configuracoes() {
@@ -64,7 +64,7 @@ export default function Configuracoes() {
   return (
     <Screen title="Configurações" demoNotice={false}>
       <View style={{ alignItems: 'center', gap: space.md }}>
-        <Avatar name={profile.name} size={84} />
+        <ProfilePhoto attempt={attempt} />
         {demo ? <View><DemoTag /></View> : null}
       </View>
       <InlineError message={error ?? (lastStorageError() ? 'Não foi possível salvar no aparelho. Verifique o espaço livre e exporte um backup.' : null)} />

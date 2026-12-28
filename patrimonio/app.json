@@ -70,8 +70,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Escolha uma foto do comprovante para anexar à movimentação.",
-          "cameraPermission": "Fotografe o comprovante para anexar à movimentação.",
+          "photosPermission": "Escolha a foto de um comprovante ou a do seu perfil.",
+          "cameraPermission": "Fotografe um comprovante ou tire a foto do seu perfil.",
           "microphonePermission": false
         }
       ]

@@ -444,7 +444,7 @@ export const useFinance = create<FinanceStore>()(
           return r.count;
         },
 
-        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), settings: s.settings, profile: check.profile({ name, onboarded: true }) })); },
+        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
         loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), settings: s.settings })); },
         restoreBackup(json) {
           const data = parseBackup(json);

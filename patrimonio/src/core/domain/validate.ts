@@ -199,7 +199,11 @@ export function settings(v: unknown): AppSettings {
 }
 export function profile(v: unknown): UserProfile {
   const o = obj(v, 'Perfil');
-  return { name: typeof o.name === 'string' ? o.name.trim().slice(0, 60) : '', onboarded: bool(o.onboarded, 'perfil') };
+  const base = { name: typeof o.name === 'string' ? o.name.trim().slice(0, 60) : '', onboarded: bool(o.onboarded, 'perfil') };
+  if (o.photo === undefined || o.photo === null) return base;
+  // Só imagem embutida: um backup alterado não pode fazer o app buscar um endereço externo.
+  if (typeof o.photo !== 'string' || o.photo.length > 400_000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(o.photo)) return fail('A foto do perfil é inválida.');
+  return { ...base, photo: o.photo };
 }
 
 /** Toda referência precisa existir. Cartão removido é exceção: suas compras ficam no histórico de gastos. */

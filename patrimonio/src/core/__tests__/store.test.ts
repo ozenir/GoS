@@ -187,6 +187,27 @@ describe('persistência', () => {
     await reload();
     expect(s().accounts).toHaveLength(20);
   });
+  it('foto do perfil: persiste, vai no backup, some ao apagar e recusa o que não é imagem embutida', async () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    s().setProfile({ photo });
+    s().setProfile({ name: 'Bia' });
+    expect(s().profile).toEqual({ name: 'Bia', onboarded: true, photo });
+    await store.financeStorage.flush();
+    await reload();
+    expect(s().profile.photo).toBe(photo);
+    const backup = serializeBackup(s(), T);
+    for (const bad of ['https://exemplo.com/a.jpg', 'data:text/html;base64,AAAA', `data:image/jpeg;base64,${'A'.repeat(400_001)}`]) {
+      expect(() => s().setProfile({ photo: bad })).toThrow('foto do perfil');
+    }
+    s().startEmpty('Bia');
+    expect(s().profile.photo).toBe(photo);
+    s().setProfile({ photo: undefined });
+    expect(s().profile).toEqual({ name: 'Bia', onboarded: true });
+    s().restoreBackup(backup);
+    expect(s().profile.photo).toBe(photo);
+    s().eraseAll();
+    expect(s().profile.photo).toBeUndefined();
+  });
   it('guarda conteúdo maior que o limite de linha do Android em pedaços', async () => {
     s().loadDemo('Ana');
     s().setProfile({ name: 'Ana' });

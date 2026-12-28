@@ -179,7 +179,12 @@ export interface MarketRates {
   illustrative: boolean;
 }
 
-export interface UserProfile { name: string; onboarded: boolean }
+export interface UserProfile {
+  name: string;
+  onboarded: boolean;
+  /** JPEG pequeno em data URI; vai junto no backup. */
+  photo?: string;
+}
 export interface AppSettings {
   hideValues: boolean;
   theme: 'system' | 'light' | 'dark';
