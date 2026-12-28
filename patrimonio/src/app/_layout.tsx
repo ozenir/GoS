@@ -22,6 +22,7 @@ import { Onboarding } from '@/ui/screens/Onboarding';
 import { ErrorScreen, LoadingScreen } from '@/ui/screens/Status';
 import { KeyboardProvider } from '@/ui/keyboard';
 import { ThemeProvider, font, useLayout, useTheme } from '@/ui/theme';
+import { paintBrowser, startWebApp } from '@/ui/webApp';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
@@ -45,6 +46,7 @@ export default function RootLayout() {
   }, [pref]);
 
   useEffect(watchReceipts, []);
+  useEffect(startWebApp, []);
 
   if (!fonts) return null;
   return (
@@ -70,6 +72,7 @@ function Shell() {
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
+    paintBrowser(c.bg);
   }, [c.bg]);
 
   const base = isDark ? DarkTheme : DefaultTheme;

@@ -15,7 +15,17 @@ const TYPES = {
   json: { mime: 'application/json', uti: 'public.json' },
 } as const;
 
-function downloadOnWeb(name: string, content: string | Uint8Array, mime: string): void {
+async function downloadOnWeb(name: string, content: string | Uint8Array, mime: string): Promise<void> {
+  // No celular, a folha de compartilhar salva em Arquivos; instalado na Tela de Início, o download abriria sem volta.
+  const file = new globalThis.File([content as BlobPart], name, { type: mime });
+  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+    }
+  }
   const url = URL.createObjectURL(new Blob([content as BlobPart], { type: `${mime}${typeof content === 'string' ? ';charset=utf-8' : ''}` }));
   const a = document.createElement('a');
   a.href = url;
@@ -64,7 +74,7 @@ async function share(file: File, type: keyof typeof TYPES): Promise<void> {
 }
 
 async function deliver(name: string, content: string | Uint8Array, type: 'xlsx' | 'csv' | 'json'): Promise<void> {
-  if (Platform.OS === 'web') { downloadOnWeb(name, content, TYPES[type].mime); return; }
+  if (Platform.OS === 'web') return downloadOnWeb(name, content, TYPES[type].mime);
   const file = exportFile(name);
   file.create({ overwrite: true });
   await file.write(content);
