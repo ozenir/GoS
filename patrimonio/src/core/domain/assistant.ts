@@ -1,14 +1,18 @@
 import type { AssistantAnswer, Cents, DateISO, FinanceData, MonthISO, Transaction } from '../types';
+import { smartAlerts } from './alerts';
 import { budgetSummary, recurringAmounts } from './budget';
 import { cashEvents } from './calendar';
-import { cardSummary } from './cards';
-import { CATEGORIES, categoryById } from './categories';
+import { cardSummary, commitments } from './cards';
+import { CATEGORIES, categoryById, institutionById } from './categories';
 import { merchantKey } from './categorize';
 import {
   addDays, addMonths, addMonthsToMonth, dayOf, diffDays, isDateISO, makeDate, monthEnd, monthOf, monthRange, monthStart, MONTHS_LONG,
 } from './dates';
 import { formatDateAt, formatMonth } from './format';
 import { goalProgress } from './goals';
+import { calculate, incomeTax, span, yearRate } from './guide/calc';
+import { closest, correct, expand, isForeign, type Match, search, topicById } from './guide/match';
+import { NUM, parseAmount, parseRange, toNumber } from './guide/parse';
 import { healthScore, liquidReserve } from './health';
 import { findSubscriptions } from './insights';
 import {
@@ -21,7 +25,8 @@ import { containsWords, normalizeText } from './text';
 
 /** Permite trocar o motor local por um modelo de linguagem sem mudar a interface. */
 export interface AssistantProvider {
-  answer(question: string, data: FinanceData, today: DateISO): Promise<AssistantAnswer>;
+  /** `previous`: perguntas anteriores da conversa, da mais antiga à mais recente. */
+  answer(question: string, data: FinanceData, today: DateISO, previous?: readonly string[]): Promise<AssistantAnswer>;
 }
 
 export const ASSISTANT_SUGGESTIONS: string[] = [
@@ -36,76 +41,6 @@ export const ASSISTANT_SUGGESTIONS: string[] = [
 ];
 
 // ───────────── Compreensão ─────────────
-
-const NUMBERS: Record<string, number> = {
-  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15, dezoito: 18,
-  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300,
-  quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900,
-};
-const NUM = `\\d+|${Object.keys(NUMBERS).join('|')}`;
-const toNumber = (s: string): number => NUMBERS[s] ?? Number(s);
-
-/** "R$ 100 mil", "1,5 milhão", "50k", "meio milhão", "cem mil", "R$ 100.000,00". */
-export function parseAmount(question: string): Cents | null {
-  const s = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const unit: Record<string, number> = { mil: 1e3, k: 1e3, milhao: 1e6, milhoes: 1e6, mi: 1e6, bilhao: 1e9, bilhoes: 1e9 };
-  if (/\bmeio milhao\b/.test(s)) return 50_000_000;
-  const scaled = /(?:r\$\s*)?(\d+(?:[.,]\d+)*)\s*(milhoes|milhao|bilhoes|bilhao|mil|mi|k)\b/.exec(s);
-  if (scaled) {
-    const n = Number(scaled[1].replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
-    return Number.isFinite(n) ? Math.round(n * unit[scaled[2]] * 100) : null;
-  }
-  const worded = new RegExp(`\\b(${Object.keys(NUMBERS).join('|')})(?: e (${Object.keys(NUMBERS).join('|')}))? (mil|milhao|milhoes)\\b`).exec(s);
-  if (worded) return (NUMBERS[worded[1]] + (worded[2] ? NUMBERS[worded[2]] : 0)) * unit[worded[3]] * 100;
-  if (/\bmil reais\b/.test(s)) return 100_000;
-  // Número solto só vale com cifrão, "reais" ou formato de dinheiro, para não confundir com "6 meses".
-  const plain = /r\$\s*(\d[\d.,]*)|(\d[\d.,]*)\s*reais|\b(\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d{4,})\b/.exec(s);
-  const raw = plain?.[1] ?? plain?.[2] ?? plain?.[3];
-  if (!raw) return null;
-  const n = Number(raw.replace(/[.,]$/, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
-}
-
-interface Range { from: DateISO; to: DateISO; label: string; explicit: boolean }
-
-export function parseRange(question: string, today: DateISO): Range {
-  const q = normalizeText(question);
-  const month = monthOf(today);
-  const range = (from: DateISO, to: DateISO, label: string): Range => ({ from, to, label, explicit: true });
-  let m = new RegExp(`\\b(?:ultimos|ultimas|passados)? ?(${NUM}) (dias|semanas|meses|mes|anos|ano)\\b`).exec(q);
-  if (m && !/\b(daqui|em ate)\b/.test(q)) {
-    const n = Math.min(Math.max(1, toNumber(m[1])), 600);
-    if (m[2] === 'dias') return range(addDays(today, 1 - n), today, `nos últimos ${n} dias`);
-    if (m[2] === 'semanas') return range(addDays(today, 1 - n * 7), today, `nas últimas ${n} semanas`);
-    const months = m[2].startsWith('ano') ? n * 12 : n;
-    return range(monthStart(addMonthsToMonth(month, 1 - months)), today, months === 1 ? 'neste mês' : `nos últimos ${months} meses`);
-  }
-  if (/\bmes passado\b|\bultimo mes\b|\bmes anterior\b/.test(q)) {
-    const p = addMonthsToMonth(month, -1);
-    return range(monthStart(p), monthEnd(p), `em ${formatMonth(p, 'longo')}`);
-  }
-  if (/\bano passado\b|\bultimo ano\b/.test(q)) {
-    const y = Number(today.slice(0, 4)) - 1;
-    return range(makeDate(y, 1, 1), makeDate(y, 12, 31), `em ${y}`);
-  }
-  if (/\b(este|neste|nesse|esse) ano\b/.test(q)) return range(`${today.slice(0, 4)}-01-01`, today, 'neste ano');
-  if (/\bhoje\b/.test(q)) return range(today, today, 'hoje');
-  if (/\bontem\b/.test(q)) return range(addDays(today, -1), addDays(today, -1), 'ontem');
-  if (/\bsemana\b/.test(q)) return range(addDays(today, -6), today, 'nos últimos 7 dias');
-  for (const [i, name] of MONTHS_LONG.entries()) {
-    m = new RegExp(`\\b${normalizeText(name)}\\b(?: de (\\d{4}))?`).exec(q);
-    if (!m) continue;
-    let y = m[1] ? Number(m[1]) : Number(today.slice(0, 4));
-    if (!m[1] && makeDate(y, i + 1, 1) > today) y -= 1; // "em dezembro", dito em janeiro, é o do ano anterior
-    const start = makeDate(y, i + 1, 1);
-    if (!isDateISO(start)) break;
-    const end = monthEnd(monthOf(start));
-    return range(start, end < today ? end : today, `em ${formatMonth(monthOf(start), 'longo')}`);
-  }
-  m = /\bem (20\d{2})\b/.exec(q);
-  if (m) return range(`${m[1]}-01-01`, `${m[1]}-12-31`, `em ${m[1]}`);
-  return { from: monthStart(month), to: today, label: 'neste mês', explicit: /\bmes\b/.test(q) };
-}
 
 const SYNONYMS: Record<string, string[]> = {
   moradia: ['moradia', 'casa', 'habitacao', 'contas de casa'],
@@ -150,11 +85,7 @@ function findMerchant(q: string, transactions: readonly Transaction[]): { key: s
 interface Ctx { q: string; raw: string; data: FinanceData; today: DateISO }
 const money = (c: Cents) => formatMoney(c);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const months = (n: number) => {
-  if (n < 24) return plural(n, 'mês', 'meses');
-  const y = Math.floor(n / 12);
-  return n % 12 === 0 ? `${y} anos` : `${y} anos e ${plural(n % 12, 'mês', 'meses')}`;
-};
+const months = (n: number) => (n < 24 ? plural(n, 'mês', 'meses') : span(n));
 const NO_DATA: AssistantAnswer = {
   text: 'Ainda não há lançamentos suficientes para responder. Registre ou importe suas movimentações e pergunte de novo.', href: '/importar',
 };
@@ -175,7 +106,14 @@ function spending({ q, raw, data, today }: Ctx): AssistantAnswer {
   const asked = /\bgast\w* (?:com|no|na|em) (?:o |a |os |as |minha |meu )?([a-z]+)/.exec(q)?.[1];
   const generic = /^(total|tudo|geral|mes|ano|semana|ultim\w*|media|este|esse|nesse|neste|cartao|credito|20\d\d)$/;
   if (!merchant && !category && asked && !generic.test(asked) && !MONTHS_LONG.some((m) => normalizeText(m) === asked)) {
-    return { text: `Não encontrei gastos com "${asked}" nos seus lançamentos. Tente o nome de uma categoria, como Alimentação, ou de um estabelecimento que apareça no extrato.`, href: '/movimentacoes' };
+    const fixed = correct(q);
+    if (fixed !== q && findCategory(fixed, 'despesa')) return spending({ q: fixed, raw, data, today });
+    const names = new Map(data.transactions.filter((t) => t.type === 'despesa').map((t) => [merchantKey(t), t.merchant || t.description]));
+    const near = closest(asked, names.keys());
+    return {
+      text: `Não encontrei gastos com "${asked}" nos seus lançamentos. Tente o nome de uma categoria, como Alimentação, ou de um estabelecimento que apareça no extrato.`,
+      href: '/movimentacoes', suggestions: near ? [`Quanto gastei com ${names.get(near)}?`, 'Como encontro um gasto antigo?'] : ['Quanto gastei neste mês?', 'Como encontro um gasto antigo?'],
+    };
   }
   const onCard = /\b(no|nos|do|com o|com) (meu |meus )?(cartao|cartoes|credito)\b/.test(q);
   const value = (t: Transaction) => (onCard && !t.cardId ? 0 : merchant ? (merchantKey(t) === merchant.key ? expenseOf(t) : 0) : category ? (t.categoryId === category.id ? expenseOf(t) : 0) : expenseOf(t));
@@ -402,9 +340,18 @@ function cards({ data, today }: Ctx): AssistantAnswer {
   };
 }
 
-function goals({ data, today }: Ctx): AssistantAnswer {
-  if (!data.goals.length) return { text: 'Você ainda não criou metas.', href: '/metas' };
+function goals({ q, data, today }: Ctx): AssistantAnswer {
+  if (!data.goals.length) return { text: 'Você ainda não criou metas.', href: '/metas', suggestions: ['Como crio uma meta?'] };
   const list = data.goals.map((g) => goalProgress(g, today));
+  const named = list.find((g) => normalizeText(g.goal.name).split(' ').some((w) => w.length > 3 && w !== 'meta' && containsWords(q, w)));
+  if (named) {
+    const missing = Math.max(0, named.goal.target - named.goal.saved);
+    return {
+      text: missing === 0 ? `A meta "${named.goal.name}" já foi alcançada.`
+        : `Faltam ${money(missing)} para "${named.goal.name}", a preços de hoje. ${named.onTrack ? 'O ritmo atual chega no prazo.' : `Para chegar no prazo, aporte ${money(named.requiredMonthly)} por mês.`}`,
+      facts: [{ label: 'Guardado', value: money(named.goal.saved) }, { label: 'Concluído', value: formatPct(named.pct, 0) }, { label: 'Seu aporte', value: `${money(named.goal.monthlyContribution)}/mês` }], href: `/metas/${named.goal.id}`,
+    };
+  }
   const late = list.filter((g) => !g.onTrack);
   return {
     text: late.length
@@ -471,40 +418,291 @@ function health({ data, today }: Ctx): AssistantAnswer {
   };
 }
 
-/** Da intenção mais específica para a mais genérica: a primeira que casar responde. */
-const INTENTS: [RegExp, (c: Ctx) => AssistantAnswer][] = [
-  [/\b(rend\w*|ganho|retorno|lucro)\b.*\b(real|inflacao|ipca)\b|\b(inflacao|ipca)\b.*\b(rend\w*|ganh\w*|investiment\w*)\b/, realYield],
-  [/\bposso (gastar|comprar|usar)\b|\bsobra\w*\b.*\b(gastar|mes)\b|\bquanto (sobra|resta)\b|\blivre para gastar\b/, canSpend],
-  [/\b(alcancar|atingir|chegar|juntar|acumular|economizar|guardar|poupar)\b.*(\b\d|\bmil\b|\bmilhao\b|\bmilhoes\b)|\bpreciso (economizar|guardar|poupar|juntar)\b/, reach],
-  [/\bassinaturas?\b|\bstreaming\b|\bmensalidades?\b/, subscriptions],
-  [/\b(aument\w*|subi\w*|cresc\w*|diminui\w*|cai\w*|reduzi\w*|compar\w*|varia\w*)\b.*\b(despesas?|gastos?|gastei|receitas?|renda|mes)\b|\b(despesas?|gastos?|gastei|receitas?|renda)\b.*\b(aument\w*|subi\w*|cresc\w*|diminui\w*|cai\w*|compar\w*|em relacao)\b|\bgast\w+ mais\b.*\bque\b.*\bmes passado\b/, comparison],
-  [/\bcategoria\b.*\b(mais|maior|compromete|pesa)\b|\b(maior|maiores|mais) (gasto|gastos|despesa|despesas)\b|\bonde\b.*\bgast\w*\b|\bcom o que\b.*\bgast\w*\b|\bcompromete\b.*\brenda\b/, topCategory],
-  [/\breserva\b/, reserve],
-  [/\b(saude financeira|indice|score|pontuacao)\b/, health],
-  [/\bmetas?\b|\bobjetivos?\b/, goals],
-  [/\borcamento\b/, budgets],
-  [/\b(quanto|qual)\b.*\b(economizei|poupei|guardei|economia|taxa de poupanca)\b|\btaxa de poupanca\b/, saved],
-  [/\bgast\w*\b|\bdespesas?\b|\bpaguei\b/, spending],
-  [/\b(recebi|ganhei|receitas?|renda|salario|entrou)\b/, received],
-  [/\bdividas?\b|\bdevo\b|\bdevendo\b|\bfinanciamentos?\b|\bemprestimos?\b/, debts],
-  [/\bfaturas?\b|\bcart(ao|oes)\b|\blimite\b/, cards],
-  [/\bpatrimonio\b|\bquanto (eu )?(valho|tenho ao todo|tenho no total)\b|\briqueza\b/, wealth],
-  [/\binvest\w*\b|\bcarteira\b|\brend\w*\b|\brentabilidade\b|\bcdi\b/, investments],
-  [/\bsaldo\b|\bquanto (eu )?tenho\b|\bdisponivel\b|\bdinheiro em conta\b|\bcontas?\b/, balance],
-];
-
-export function answerLocally(question: string, data: FinanceData, today: DateISO): AssistantAnswer {
-  const q = normalizeText(question);
-  if (!q) return { text: 'Escreva uma pergunta sobre suas finanças.' };
-  if (/^(oi|ola|bom dia|boa tarde|boa noite|ajuda|o que voce (faz|sabe)|help)\b/.test(q) && q.split(' ').length <= 6) {
-    return { text: `Olá${data.profile.name ? `, ${data.profile.name.split(' ')[0]}` : ''}! Respondo com base nos seus dados, sem enviá-los a ninguém. Você pode perguntar, por exemplo:\n• ${ASSISTANT_SUGGESTIONS.slice(0, 4).join('\n• ')}` };
-  }
-  if (/^(obrigad[oa]|valeu)\b/.test(q)) return { text: 'Por nada! Se precisar, é só perguntar.' };
-  const intent = INTENTS.find(([re]) => re.test(q));
-  if (intent) return intent[1]({ q, raw: question, data, today });
-  // "E com uber?" ou só "Alimentação": trata como pergunta de gasto quando reconhece o assunto.
-  if (findMerchant(q, data.transactions) || findCategory(q, 'despesa')) return spending({ q, raw: question, data, today });
-  return { text: `Não entendi essa pergunta. Posso responder, por exemplo:\n• ${ASSISTANT_SUGGESTIONS.slice(0, 5).join('\n• ')}` };
+function averages({ data, today }: Ctx): AssistantAnswer {
+  const past = fullMonthsWithData(data.transactions, today, 6);
+  if (!past.length) return NO_DATA;
+  const { income, expense } = monthlyAverages(data.transactions, today);
+  return {
+    text: `Você gasta em média ${money(expense)} por mês, considerando ${past.length === 1 ? 'o último mês completo' : `os últimos ${past.length} meses completos`}. São ${money(Math.round(expense / 30))} por dia.`,
+    facts: [{ label: 'Receita média', value: money(income) }, { label: 'Despesa média', value: money(expense) }, { label: 'Sobra média', value: money(income - expense) }],
+    series: monthlyFlow(data.transactions, past, today).map((f) => ({ label: formatMonth(f.month), value: f.expense })), href: '/relatorio-mensal',
+  };
 }
 
-export const localAssistant: AssistantProvider = { answer: async (question, data, today) => answerLocally(question, data, today) };
+function biggest({ raw, data, today }: Ctx): AssistantAnswer {
+  const range = parseRange(raw, today);
+  const list = data.transactions.filter((t) => inRange(t, range.from, range.to) && expenseOf(t) > 0).sort((a, b) => expenseOf(b) - expenseOf(a)).slice(0, 5);
+  if (!list.length) return { text: `Não há gastos ${range.label}.`, href: '/movimentacoes' };
+  return {
+    text: `Seu maior gasto ${range.label} foi ${list[0].merchant || list[0].description}, de ${money(expenseOf(list[0]))}, em ${formatDateAt(list[0].date, 'curta', today).slice(0, 5)}.`,
+    facts: list.map((t) => ({ label: `${t.merchant || t.description}, ${formatDateAt(t.date, 'curta', today).slice(0, 5)}`, value: money(expenseOf(t)) })), href: '/movimentacoes',
+  };
+}
+
+function upcoming({ data, today }: Ctx): AssistantAnswer {
+  const list = cashEvents(data, today, addDays(today, 14), today).filter((e) => !e.done && e.type !== 'receber' && e.amount > 0);
+  if (!list.length) return { text: 'Nada a pagar nos próximos 14 dias, pelo que está cadastrado.', href: '/calendario', suggestions: ['Como cadastro uma conta a pagar?'] };
+  return {
+    text: `Você tem ${money(list.reduce((s, e) => s + e.amount, 0))} a pagar nos próximos 14 dias, em ${plural(list.length, 'compromisso', 'compromissos')}. O primeiro é ${list[0].title}, ${list[0].date === today ? 'hoje' : `em ${formatDateAt(list[0].date, 'curta', today).slice(0, 5)}`}.`,
+    facts: list.slice(0, 8).map((e) => ({ label: `${e.title}, ${formatDateAt(e.date, 'curta', today).slice(0, 5)}`, value: money(e.amount) })), href: '/calendario',
+  };
+}
+
+function installments({ data, today }: Ctx): AssistantAnswer {
+  const list = commitments(data, 6, today).filter((m) => m.total > 0);
+  if (!list.length) return { text: 'Você não tem parcelas de cartão nos próximos meses.', href: '/cartoes' };
+  const peak = [...list].sort((a, b) => (b.incomePct ?? 0) - (a.incomePct ?? 0))[0];
+  return {
+    text: `Você já assumiu ${money(list.reduce((s, m) => s + m.total, 0))} em parcelas nos próximos meses.${peak.incomePct ? ` No mês mais pesado, ${formatMonth(peak.month, 'longo')}, elas levam ${formatPct(peak.incomePct, 0)} da sua renda.` : ''}`,
+    series: list.map((m) => ({ label: formatMonth(m.month), value: m.total })), href: '/cartoes',
+  };
+}
+
+function attention({ data, today }: Ctx): AssistantAnswer {
+  const list = smartAlerts(data, today).filter((a) => a.severity !== 'info');
+  if (!list.length) return { text: 'Está tudo em ordem: nenhum aviso pede sua atenção agora.', href: '/alertas' };
+  return { text: `${list.length === 1 ? 'Um aviso pede' : `${list.length} avisos pedem`} sua atenção. Comece por este: **${list[0].title}**. ${list[0].body}`, steps: list.length > 1 ? list.slice(1, 5).map((a) => `${a.title}. ${a.body}`) : undefined, href: '/alertas' };
+}
+
+function ranking({ data }: Ctx): AssistantAnswer {
+  const list = data.investments.filter((i) => i.invested > 0).map((i) => ({ i, pct: i.currentValue / i.invested - 1 })).sort((a, b) => b.pct - a.pct);
+  if (!list.length) return { text: 'Você ainda não registrou investimentos.', href: '/investimentos', suggestions: ['Como cadastro um investimento?'] };
+  const last = list[list.length - 1];
+  return {
+    text: `O que mais rendeu foi ${list[0].i.name}: ${formatPct(list[0].pct)} sobre o que você aplicou.${list.length > 1 ? ` O que menos rendeu foi ${last.i.name}, com ${formatPct(last.pct)}.` : ''}`,
+    facts: list.slice(0, 8).map((x) => ({ label: x.i.name, value: formatPct(x.pct) })), note: 'Os ativos têm datas de início diferentes, então um percentual maior nem sempre é uma taxa melhor.', href: '/investimentos',
+  };
+}
+
+/** Onde vale economizar, olhando para os três últimos meses completos. */
+function whereToSave({ data, today }: Ctx): AssistantAnswer {
+  const past = fullMonthsWithData(data.transactions, today, 3);
+  if (!past.length) return NO_DATA;
+  const spent = categoryTotals(data.transactions, monthStart(past[0]), monthEnd(past[past.length - 1])).map((c) => ({ name: c.category.name, id: c.category.id, month: Math.round(c.total / past.length) }));
+  const steps: string[] = [];
+  const over = budgetSummary(data, monthOf(today), today).lines.filter((l) => l.status === 'estourado')[0];
+  if (over) steps.push(`**${over.category.name}** já passou do orçamento em ${money(over.spent - over.budget)} neste mês.`);
+  const flexible = spent.filter((c) => ['alimentacao', 'lazer', 'transporte', 'outros'].includes(c.id))[0];
+  if (flexible) steps.push(`**${flexible.name}** leva ${money(flexible.month)} por mês. Reduzir 10% guarda ${money(Math.round(flexible.month * 1.2))} em um ano.`);
+  const subs = findSubscriptions(data.transactions, today);
+  if (subs.length) steps.push(`**Assinaturas** somam ${money(subs.reduce((s, x) => s + x.monthly, 0) * 12)} por ano, em ${plural(subs.length, 'serviço', 'serviços')}. Há alguma sem uso?`);
+  const debt = worstDebt(data);
+  if (debt) steps.push(`**${debt.name}** cobra ${formatPct(debt.monthlyRate, 2)} ao mês. Adiantar parcelas corta esses juros.`);
+  if (!steps.length) return NO_DATA;
+  return { text: 'Olhei seus últimos meses. Eu começaria por aqui:', steps, href: '/orcamento' };
+}
+
+// ───────────── A dúvida geral, no caso da pessoa ─────────────
+
+const worstDebt = (data: FinanceData) => data.debts.filter((d) => d.balance > 0).sort((a, b) => b.monthlyRate - a.monthlyRate)[0];
+
+function coverage(data: FinanceData, today: DateISO): string | undefined {
+  const { expense } = monthlyAverages(data.transactions, today);
+  if (expense <= 0) return undefined;
+  const value = liquidReserve(data, today, today);
+  return `Você tem ${money(value)} com resgate rápido, ${formatDecimal(value / expense, 1)} meses das suas despesas.${value < expense * 3 ? ' Eu completaria ao menos três antes de correr riscos.' : ''}`;
+}
+
+function debtOwn(data: FinanceData, today: DateISO): string | undefined {
+  const d = worstDebt(data);
+  if (!d) return undefined;
+  const cdi = Math.pow(1 + yearRate(data, 'cdi', today), 1 / 12) - 1;
+  return `Sua dívida mais cara é ${d.name}, com ${formatPct(d.monthlyRate, 2)} ao mês. ${d.monthlyRate > cdi * (1 - incomeTax(24)) ? 'Isso é mais do que a renda fixa costuma render sem o imposto, então adiantar compensa.' : 'Isso é menos do que a renda fixa costuma render, então não há pressa em adiantar.'}`;
+}
+
+function saving(data: FinanceData, today: DateISO): string | undefined {
+  const { income, expense } = monthlyAverages(data.transactions, today);
+  return income > 0 ? `Nos últimos meses você guardou em média ${formatPct((income - expense) / income, 0)} da renda.` : undefined;
+}
+
+const OWN: Record<string, (data: FinanceData, today: DateISO) => string | undefined> = {
+  reserva: coverage, 'onde-reserva': coverage, 'comecar-investir': coverage, 'melhor-investimento': coverage, perfil: coverage,
+  'quitar-ou-investir': debtOwn, avalanche: debtOwn, 'sair-dividas': debtOwn, antecipar: debtOwn,
+  'taxa-poupanca': saving, 'regra-50-30-20': saving, 'comecar-economizar': saving,
+  'cancelar-assinatura': (data, today) => {
+    const subs = findSubscriptions(data.transactions, today);
+    return subs.length ? `Você paga ${money(subs.reduce((s, x) => s + x.monthly, 0))} por mês em ${plural(subs.length, 'assinatura', 'assinaturas')}: ${subs.slice(0, 4).map((s) => s.merchant).join(', ')}${subs.length > 4 ? ' e outras' : ''}.` : undefined;
+  },
+  cdi: (data, today) => {
+    if (!data.investments.length) return undefined;
+    const p = portfolioSummary(data.investments, data.rates, today);
+    return `Sua carteira rendeu ${formatPct(p.returnYear)} no período, contra ${formatPct(p.cdiYear)} do CDI ilustrativo do app.`;
+  },
+  diversificar: (data, today) => {
+    const top = data.investments.length ? portfolioSummary(data.investments, data.rates, today).byClass[0] : undefined;
+    return top ? `Sua maior fatia é ${top.label}, com ${formatPct(top.share, 0)} do que você investe.` : undefined;
+  },
+  fgc: (data, today) => {
+    const by = new Map<string, Cents>();
+    const add = (id: string, v: Cents) => { if (id !== 'outra' && v > 0) by.set(id, (by.get(id) ?? 0) + v); };
+    const b = accountBalances(data, today);
+    for (const a of data.accounts) if (!a.archived && a.kind !== 'dinheiro') add(a.institutionId, b[a.id]);
+    for (const i of data.investments) if (['cdb', 'lci_lca', 'poupanca'].includes(i.assetClass)) add(i.institutionId, i.currentValue);
+    const top = [...by].sort((x, y) => y[1] - x[1])[0];
+    return top ? `Seu maior valor coberto em um só lugar é ${money(top[1])}, no ${institutionById(top[0]).name}. ${top[1] > 25_000_000 ? 'Passa do limite: vale dividir.' : 'Está dentro do limite.'}` : undefined;
+  },
+  independencia: (data, today) => {
+    const { expense } = monthlyAverages(data.transactions, today);
+    return expense > 0 ? `Com suas despesas médias de ${money(expense)}, o alvo seria ${money(expense * 300)}.` : undefined;
+  },
+  'usar-cartao': (data, today) => {
+    const next = commitments(data, 1, today)[0];
+    return next?.incomePct ? `No próximo mês, suas parcelas já levam ${formatPct(next.incomePct, 0)} da renda.` : undefined;
+  },
+};
+
+function explain(id: string, data: FinanceData, today: DateISO): AssistantAnswer {
+  const t = topicById(id)!;
+  return {
+    text: t.text, steps: t.steps, general: true, href: t.href, own: OWN[id]?.(data, today),
+    note: t.law ? 'Regras de dezembro de 2026. Elas mudam: confirme antes de decidir.' : undefined,
+    suggestions: (t.see ?? []).map((x) => topicById(x)!.q).slice(0, 3),
+  };
+}
+
+// ───────────── Decisão ─────────────
+
+type Respond = (c: Ctx) => AssistantAnswer;
+/** Da intenção mais específica para a mais genérica: a primeira que casar responde. O terceiro item são as perguntas seguintes. */
+const INTENTS: [RegExp, Respond, string[]][] = [
+  [/\b(rend\w*|ganho|retorno|lucro)\b.*\b(real|inflacao|ipca)\b|\b(inflacao|ipca)\b.*\b(rend\w*|ganh\w*|investiment\w*)\b/, realYield, ['O que significa "acima da inflação" nos investimentos?', 'Qual investimento meu rendeu mais?']],
+  [/\bposso (gastar|comprar|usar)\b|\bsobra\w*\b.*\b(gastar|mes)\b|\bquanto (ainda )?(sobra|resta|da para gastar)\b|\blivre para gastar\b/, canSpend, ['O que vence nos próximos dias?', 'Como está meu orçamento?']],
+  [/\b(alcancar|atingir|chegar|juntar|acumular|economizar|guardar|poupar|ter)\b.*(\b\d|\bmil\b|\bmilhao\b|\bmilhoes\b)|\bpreciso (economizar|guardar|poupar|juntar)\b/, reach, ['Como começo a economizar dinheiro?', 'Quanto rende guardar R$ 500 por mês em 10 anos?']],
+  [/\bonde\b.*\b(economizar|cortar|reduzir|exager\w*)\b|\b(analis\w*|dicas?)\b.*\b(gastos?|financas|despesas)\b|\bo que\b.*\b(cortar|reduzir)\b|\bcomo reduz\w* meus?\b/, whereToSave, ['Quais gastos cortar primeiro?', 'Como crio um orçamento?']],
+  [/\bparcelas?\b.*\b(proximos?|futur\w*|meses|total|minhas|tenho)\b|\b(minhas|total de|tenho de|quantas) parcelas\b/, installments, ['Por que a compra parcelada ocupa todo o limite?', 'É melhor pagar à vista ou parcelar?']],
+  [/\bassinaturas?\b|\bstreaming\b|\bmensalidades?\b/, subscriptions, ['Vale a pena cancelar assinaturas?', 'Onde posso economizar?']],
+  [/\b(venc\w*)\b.*\b(dias|semana|mes|hoje|amanha|agora)\b|\b(contas?|boletos?|coisas?)\b.*\b(vencer|pagar|semana|vencendo)\b|\btenho (que|para|a) pagar\b|\bproximos (vencimentos|pagamentos)\b/, upcoming, ['Como cadastro uma conta a pagar?', 'Como o app prevê meu saldo?']],
+  [/\b(alertas?|avisos?|atencao|problemas?)\b.*\b(agora|tenho|minhas?|meus?|hoje)\b|\b(tenho|minhas?|meus?|minha)\b.*\b(alertas?|avisos?|atencao)\b/, attention, ['Como está minha saúde financeira?', 'Como funcionam os alertas?']],
+  [/\bem media\b|\bmedia\b.*\b(mes|mensal|gast\w*|despesas?)\b|\bgast\w* medi[oa]\b|\bcusto de vida\b/, averages, ['Onde posso economizar?', 'Qual categoria mais compromete minha renda?']],
+  [/\b(maior|maiores|mais car\w*|mais alt\w*)\b.*\bcompras?\b|\bcompras?\b.*\b(maior|maiores|mais car\w*)\b|\bgasto mais (alto|caro)\b/, biggest, ['Quanto gastei neste mês?', 'Como encontro um gasto antigo?']],
+  [/\b(aument\w*|subi\w*|cresc\w*|diminui\w*|cai\w*|reduzi\w*|compar\w*|varia\w*)\b.*\b(despesas?|gastos?|gastei|receitas?|renda|mes)\b|\b(despesas?|gastos?|gastei|receitas?|renda)\b.*\b(aument\w*|subi\w*|cresc\w*|diminui\w*|cai\w*|compar\w*|em relacao)\b|\bgast\w+ mais\b.*\bque\b.*\bmes passado\b/, comparison, ['Qual categoria mais compromete minha renda?', 'Onde posso economizar?']],
+  [/\bcategoria\b.*\b(mais|maior|compromete|pesa)\b|\b(maior|maiores|mais) (gasto|gastos|despesa|despesas)\b|\bonde\b.*\bgast\w*\b|\bcom (o )?que\b.*\bgast\w*\b|\bcompromete\b.*\brenda\b|\bpara onde (vai|foi|esta indo)\b/, topCategory, ['Onde posso economizar?', 'Quais foram minhas maiores compras?']],
+  [/\bquanto (me |ainda )?falta\w*\b(?!.*\b(pagar|parcelas?|faturas?|financiamento|dividas?)\b)/, goals, ['Minha meta está atrasada. O que faço?', 'Como a inflação entra nas minhas metas?']],
+  [/\breserva\b/, reserve, ['Onde deixo a reserva de emergência?', 'O que é reserva de emergência e quanto preciso?']],
+  [/\b(saude financeira|indice|score|pontuacao|nota)\b|\b(estou|to) bem financeiramente\b|\bcomo (estao|anda|andam|vao) minhas financas\b/, health, ['Como é calculada a nota de saúde financeira?', 'Onde posso economizar?']],
+  [/\bmetas?\b|\bobjetivos?\b/, goals, ['Minha meta está atrasada. O que faço?', 'Como registro o dinheiro que guardei para uma meta?']],
+  [/\borcamento\b/, budgets, ['O que é a projeção do orçamento?', 'Onde posso economizar?']],
+  [/\b(quanto|qual)\b.*\b(economizei|poupei|guardei|economia|taxa de poupanca|sobrou)\b|\btaxa de poupanca\b|\bgast\w* mais (do )?que (eu )?(ganh|receb)\w*\b|\b(no|esta no|estou no) (vermelho|azul)\b/, saved, ['O que é taxa de poupança?', 'Onde posso economizar?']],
+  [/\b(melhor|pior|qual|quais)\b.*\b(meu|meus|investimentos?|ativos?)\b.*\brend\w*\b|\b(meu|meus)\b.*\b(melhor|pior)\b.*\binvestimentos?\b|\binvestimentos?\b.*\b(mais|menos) rend\w*\b/, ranking, ['Como estão meus investimentos?', 'O que é diversificar investimentos?']],
+  [/\bgast\w*\b|\bdespesas?\b|\bpaguei\b/, spending, ['Quanto minha despesa aumentou em relação ao mês passado?', 'Quais foram minhas maiores compras?']],
+  [/\b(recebi|ganhei|receitas?|renda|salario|entrou)\b/, received, ['Quanto economizei neste ano?', 'O que é a regra 50-30-20?']],
+  [/\bdividas?\b|\bdevo\b|\bdevendo\b|\bfinanciamentos?\b|\bemprestimos?\b/, debts, ['Qual dívida devo pagar primeiro?', 'É melhor quitar dívidas ou investir?']],
+  [/\bfaturas?\b|\bcart(ao|oes)\b|\blimite\b/, cards, ['Quanto tenho de parcelas nos próximos meses?', 'Qual o melhor dia para comprar no cartão?']],
+  [/\bpatrimonio\b|\bquanto (eu )?(valho|tenho ao todo|tenho no total)\b|\briqueza\b/, wealth, ['Como estão meus investimentos?', 'O que é patrimônio líquido?']],
+  [/\binvest\w*\b|\bcarteira\b|\brend\w*\b|\brentabilidade\b|\bcdi\b/, investments, ['Qual investimento meu rendeu mais?', 'O que é diversificar investimentos?']],
+  [/\bsaldo\b|\bquanto\b.*\btenho\b|\bdisponivel\b|\bdinheiro em conta\b|\bcontas?\b/, balance, ['O que vence nos próximos dias?', 'O saldo está diferente do banco. Como corrijo?']],
+];
+
+const VAGUE = new Set<Respond>([balance, investments, cards, debts, received]);
+
+/** Pede explicação ou passo a passo, e não um número: "como cadastro", "o que é", "vale a pena". */
+const ASKS_HOW = new RegExp([
+  '\\bcomo\\b(?! (?:esta|estao|estou|anda|andam|vai|vao|foi|foram|ficou|ficaram)\\b)', '\\bo que (?:e|sao|significa|quer dizer|mostra|acontece|fazer|faco)\\b', '\\bpara que serve\\b', '\\bsignifica\\b',
+  '\\bdiferenca\\b', '\\bvale a pena\\b', '\\bcompensa\\b', '\\bpor que\\b', '\\bmelhor\\b(?!.*\\bmeus?\\b)', '\\bposso\\b(?! (?:gastar|comprar|usar)\\b)', '\\b(?:da para|tem como|e possivel|consigo|quero|queria|gostaria|ensina\\w*|ajuda)\\b',
+  '\\bonde (?:clico|aperto|registro|adiciono|fica|vejo|encontro|deixo|guardo|coloco|invisto|investir|aplico|aplicar|altero|mudo|acho|esta)\\b', '\\bpreciso\\b(?!.*\\d)', '\\bdev(?:o|eria) \\w+r\\b', '\\be (?:seguro|bom|ruim|pago|gratis|melhor|confiavel)\\b', '\\bquanto devo (?:guardar|ter|investir|gastar)\\b',
+  '\\bnao (?:consigo|sei|aparece|abre|bate|funciona)\\b',
+].join('|'));
+const PERSONAL = /\b(eu|meu|minha|meus|minhas|gastei|recebi|paguei|economizei|ganhei|tenho|posso|quanto)\b/;
+
+const SURE = 0.56;
+const MAYBE = 0.3;
+
+/** Perguntas mais parecidas com o texto, para sugerir enquanto a pessoa escreve ou quando nada foi entendido. */
+export function similarQuestions(question: string, max = 4): string[] {
+  const list = search(question);
+  const floor = Math.max(MAYBE * 0.6, (list[0]?.score ?? 0) * 0.5);
+  return list.filter((m) => m.score >= floor).slice(0, max).map((m) => m.entry.q);
+}
+
+const STARTERS = ['Onde posso economizar?', 'Como começo a investir?', 'Como registro um gasto?', 'O que posso perguntar?'];
+
+/** "E no mês passado?", "e com transporte?": completa com a pergunta anterior. */
+function followUp(q: string, raw: string, previous: readonly string[], data: FinanceData, today: DateISO): Ctx | null {
+  const short = (s: string) => /^e (?!possivel|seguro|bom|melhor|ruim|verdade|gratis|pago)/.test(s) && s.split(' ').length <= 7;
+  if (!short(q)) return null;
+  const range = parseRange(raw, today).explicit;
+  const topic = findMerchant(q, data.transactions) || findCategory(q, 'despesa') || findCategory(q, 'receita');
+  if (!range && !topic) return null;
+  // Volta até a pergunta completa, guardando o último período e o último assunto citados.
+  let when = range ? raw : null;
+  let about = topic ? q : null;
+  for (const p of [...previous].reverse()) {
+    const pq = expand(p);
+    if (when === null && parseRange(p, today).explicit) when = p;
+    const has = findMerchant(pq, data.transactions) || findCategory(pq, 'despesa') || findCategory(pq, 'receita');
+    if (short(pq)) { if (about === null && has) about = pq; continue; }
+    if (!INTENTS.some(([re]) => re.test(pq)) || ASKS_HOW.test(pq)) return null;
+    const received = /\b(recebi|ganhei|receitas?|renda|entrou)\b/.test(pq) && !/\bgast\w*\b/.test(pq);
+    return { q: about ? `${received ? 'recebi' : 'gastei'} com ${about.replace(/^e (com |no |na |em |de )?/, '')}` : pq, raw: when ?? p, data, today };
+  }
+  return about ? { q: `gastei com ${about.replace(/^e (com |no |na |em |de )?/, '')}`, raw: when ?? raw, data, today } : null;
+}
+
+const without = (list: readonly string[], ...drop: string[]): string[] => [...new Set(list)].filter((s) => !drop.includes(s));
+
+export function answerLocally(question: string, data: FinanceData, today: DateISO, previous: readonly string[] = []): AssistantAnswer {
+  const q = expand(question);
+  if (!q) return { text: 'Escreva uma pergunta sobre o app ou sobre o seu dinheiro.', suggestions: STARTERS };
+  const greeting = /^(oi+|ola|opa|e ai|hey|hello|bom dia|boa tarde|boa noite|ajuda|help|socorro)\b/.exec(q)?.[0];
+  if (greeting && q.split(' ').length <= greeting.split(' ').length + 2) {
+    return { text: `Olá${data.profile.name ? `, ${data.profile.name.split(' ')[0]}` : ''}! Eu sou o **Patrick**. Pergunte sobre seus números, sobre como usar o app ou sobre economizar e investir.`, general: true, suggestions: STARTERS };
+  }
+  if (/^(muito )?(obrigad\w*|valeu|brigad\w*|show|perfeito|entendi|legal|beleza|otimo|top)\b/.test(q) && q.split(' ').length <= 4) return { text: 'Por nada! Quando quiser, é só chamar.', general: true };
+  if (/^(tchau|ate (mais|logo|amanha)|falou|fui)\b/.test(q)) return { text: 'Até mais! Seus números ficam guardados aqui.', general: true };
+
+  const run = (c: Ctx): AssistantAnswer | null => {
+    const hit = INTENTS.find(([re]) => re.test(c.q));
+    if (!hit) return null;
+    const a = hit[1](c);
+    return { ...a, suggestions: without(a.suggestions ?? hit[2], question) };
+  };
+  const next = followUp(q, question, previous, data, today);
+  if (next) { const a = run(next); if (a) return a; }
+
+  const math = calculate(q, question, data, today, () => {
+    const avg = monthlyAverages(data.transactions, today);
+    return { invested: data.investments.reduce((s, i) => s + i.currentValue, 0), pace: avg.income - avg.expense };
+  });
+  if (math) return math;
+
+  const found = search(question);
+  const top: Match | undefined = found[0];
+  const topic = found.find((m) => m.entry.topic);
+  const how = ASKS_HOW.test(q);
+  const fixed = correct(q);
+  const intent = INTENTS.some(([re]) => re.test(q)) ? q : INTENTS.some(([re]) => re.test(fixed)) ? fixed : null;
+  const known = topic && topic.score >= SURE ? topic : null;
+  const own = found.find((m) => !m.entry.topic)?.score ?? 0;
+  // A explicação vence quando foi pedida, quando não há cálculo possível ou quando é bem mais parecida do que qualquer pergunta sobre os números.
+  const numbers = /\bquanto (me |ainda )?falta|\bquanto (eu )?(gastei|recebi|ganhei|paguei|economizei|devo|tenho)\b(?! \w+r\b)/.test(q) || (/\bposso (comprar|gastar|usar)\b/.test(q) && parseAmount(question) !== null);
+  const explains = known && !numbers && (intent ? (how ? known.score >= own - (own >= 0.9 ? 0 : 0.12) : known.score >= 0.7 && known.score - own >= (PERSONAL.test(q) ? 0.15 : 0.1)) : known === top || how);
+  if (explains) return withOthers(explain(known.entry.id, data, today), known, question);
+  // Palavras soltas como "conta" e "investimento" aparecem em muita coisa: só valem com uma pergunta parecida por perto.
+  const vague = intent !== null && VAGUE.has(INTENTS.find(([re]) => re.test(intent))![1]);
+  const canonical = vague && top && !top.entry.topic && top.score >= 0.7 && !/\d/.test(top.entry.q) ? expand(top.entry.q) : null;
+  const trusted = how ? own >= 0.65 && top?.score === own : vague ? own >= 0.55 || q.split(' ').length <= 3 : true;
+  if (intent && trusted && (PERSONAL.test(q) || !isForeign(question))) return run({ q: canonical ?? intent, raw: question, data, today })!;
+  if (top && top.score >= SURE) {
+    // Pergunta sobre os números, escrita de outro jeito: responde como a pergunta conhecida. Exemplos com valores só são sugeridos.
+    const a = !top.entry.topic && !/\d/.test(top.entry.q) ? run({ q: expand(top.entry.q), raw: question, data, today }) : null;
+    if (a) return a;
+  }
+  if (known && known === top && (!intent || !trusted)) return withOthers(explain(known.entry.id, data, today), known, question);
+  // "E com uber?" ou só "Alimentação": trata como pergunta de gasto quando reconhece o assunto.
+  if (!how && (findMerchant(q, data.transactions) || findCategory(q, 'despesa'))) return run({ q: `gastei com ${q.replace(/^e (com |no |na |em )?/, '')}`, raw: question, data, today })!;
+
+  const like = top && top.score >= MAYBE ? similarQuestions(question) : [];
+  if (like.length) return { text: like.length === 1 ? 'Não tenho certeza se entendi. Você quis perguntar isto?' : 'Não tenho certeza se entendi. Você quis perguntar uma destas?', general: true, unsure: true, suggestions: like };
+  return {
+    text: 'Não entendi essa, ou ela foge do que eu sei. Conheço os seus números, o funcionamento do app e assuntos como economizar, dívidas e investimentos. Tente com outras palavras ou comece por aqui:',
+    general: true, unsure: true, suggestions: without([...similarQuestions(question, 2), ...STARTERS]).slice(0, 4),
+  };
+}
+
+/** Quando outra dúvida ficou quase tão perto, ela entra entre as próximas perguntas. */
+function withOthers(a: AssistantAnswer, chosen: Match, question: string): AssistantAnswer {
+  const near = search(question).filter((m) => m !== chosen && m.entry.q !== chosen.entry.q && m.score >= chosen.score * 0.85).slice(0, 1).map((m) => m.entry.q);
+  return { ...a, suggestions: without([...near, ...(a.suggestions ?? [])], chosen.entry.q, question).slice(0, 3) };
+}
+
+export const localAssistant: AssistantProvider = { answer: async (question, data, today, previous) => answerLocally(question, data, today, previous) };

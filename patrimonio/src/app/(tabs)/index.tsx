@@ -22,6 +22,7 @@ import { SpendingChart } from '@/ui/domain/SpendingChart';
 import { TransactionRow } from '@/ui/domain/TransactionRow';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
+import { PatrickFace } from '@/ui/tour/Patrick';
 import { Spot } from '@/ui/tour/Spot';
 
 export default function Inicio() {
@@ -319,13 +320,11 @@ function BudgetMini() {
 function AssistantEntry() {
   const { c } = useTheme();
   return (
-    <Press accessibilityLabel="Assistente: pergunte sobre seu dinheiro" to={0.985} onPress={() => router.push('/assistente')}>
+    <Press accessibilityLabel="Assistente: pergunte ao Patrick" to={0.985} onPress={() => router.push('/assistente')}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="sparkles" size={24} color={c.accent} />
-        </View>
+        <PatrickFace size={50} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="headline">Pergunte sobre seu dinheiro</Txt>
+          <Txt variant="headline">Pergunte ao Patrick</Txt>
           <Txt variant="sub" tone="secondary">“Quanto gastei com alimentação?”</Txt>
         </View>
         <Icon name="chevron-right" size={20} color={c.textTertiary} />

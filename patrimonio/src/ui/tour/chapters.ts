@@ -55,7 +55,7 @@ export const CHAPTERS: Chapter[] = [
       {
         path: '/', pose: 'aceno',
         title: 'Olá, {nome}!',
-        body: 'Eu vou ser seu guia por aqui. Em cada parada eu ilumino uma parte do app e explico **o que é**, **para que serve** e **como usar**.',
+        body: 'Eu sou o **Patrick** e vou ser seu guia por aqui. Em cada parada eu ilumino uma parte do app e explico **o que é**, **para que serve** e **como usar**.',
         tip: 'Avance e volte no seu ritmo. Toque no X para parar quando quiser: o tutorial fica guardado em Mais.',
       },
       {
@@ -354,8 +354,8 @@ export const CHAPTERS: Chapter[] = [
     steps: [
       {
         path: '/assistente', target: 'assistente.sugestoes', pose: 'feliz',
-        title: 'Pergunte com suas palavras',
-        body: 'O assistente responde usando os **seus** números. Toque em uma sugestão ou escreva sua pergunta no campo de baixo.',
+        title: 'Pergunte para mim',
+        body: 'Eu respondo sobre os **seus números**, sobre **como usar o app** e sobre **economizar e investir**. Toque em uma sugestão ou escreva do seu jeito no campo de baixo.',
         tip: 'As respostas são calculadas no seu aparelho. Nenhum dado é enviado.',
       },
       {

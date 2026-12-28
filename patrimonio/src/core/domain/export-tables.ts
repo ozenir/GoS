@@ -123,8 +123,8 @@ export function buildReport(kind: ReportKind, data: FinanceData, period: Period,
   };
 }
 
-const DEMO_NOTE = 'Dados de demonstração. Não representam uma pessoa real.';
-const display = (v: Cell, type: CellType): string => {
+export const DEMO_NOTE = 'Dados de demonstração. Não representam uma pessoa real.';
+export const display = (v: Cell, type: CellType): string => {
   if (v === null) return '–';
   if (typeof v === 'string') return type === 'date' ? formatDateAt(v, 'curta', v) : v;
   return type === 'money' ? formatMoney(v) : type === 'pct' ? formatPct(v) : String(v);
@@ -153,35 +153,14 @@ export function toCsv(report: Report): string {
   return `\ufeff${lines.join('\r\n')}\r\n`;
 }
 
-// ───────────── HTML (PDF) ─────────────
-
-export const escapeHtml = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-export function toHtml(report: Report): string {
-  const e = escapeHtml;
-  const table = (t: Table) => `<section><h2>${e(t.title)}</h2>${t.rows.length ? `<table><thead><tr>${t.columns.map((c) => `<th class="${c.type}">${e(c.label)}</th>`).join('')}</tr></thead><tbody>${
-    t.rows.map((r, i) => `<tr${t.total && i === t.rows.length - 1 ? ' class="total"' : ''}>${r.map((v, k) => {
-      const type = t.columns[k].type;
-      return `<td class="${type}${typeof v === 'number' && v < 0 ? ' neg' : ''}">${e(display(v, type))}</td>`;
-    }).join('')}</tr>`).join('')}</tbody></table>` : '<p class="empty">Não há registros neste período.</p>'}</section>`;
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(report.title)}</title><style>
-@page{margin:18mm 14mm}*{box-sizing:border-box}
-body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1b1f24;font-size:11px;line-height:1.45;margin:0;padding:24px}
-header{border-bottom:2px solid #1b1f24;padding-bottom:12px;margin-bottom:20px}h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}header p{margin:0;color:#5b6470;font-size:12px}
-.demo{display:inline-block;margin-top:10px;padding:4px 10px;border:1px solid #b7791f;color:#8a5a12;border-radius:4px}
-section{margin-bottom:24px}h2{font-size:14px;margin:0 0 8px;page-break-after:avoid}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}
-th{text-align:left;font-weight:600;color:#5b6470;border-bottom:1px solid #c9ced6;padding:6px 8px 6px 0}td{padding:6px 8px 6px 0;border-bottom:1px solid #eceef1;vertical-align:top}
-.money,.pct,.int{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.date{white-space:nowrap}.neg{color:#a3271f}.total td{font-weight:700;border-top:1px solid #1b1f24;border-bottom:0}
-.empty,footer{color:#5b6470}footer{font-size:10px;margin-top:28px}</style></head><body><header><h1>${e(report.title)}</h1><p>${report.owner ? `${e(report.owner)} · ` : ''}${e(report.subtitle)}</p>${
-    report.demo ? `<div class="demo">${DEMO_NOTE}</div>` : ''}</header>${report.tables.map(table).join('')}<footer>${report.notes.map((n) => `<p>${e(n)}</p>`).join('')}</footer></body></html>`;
-}
-
 // ───────────── XLSX ─────────────
+
+const escapeMarkup = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 // Caracteres de controle são ilegais em XML 1.0 e corrompem o arquivo inteiro.
 // eslint-disable-next-line no-control-regex
-const escapeXml = (s: string) => escapeHtml(s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ''));
+const escapeXml = (s: string) => escapeMarkup(s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ''));
 const columnName = (i: number): string => (i >= 26 ? columnName(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
 const STYLE: Record<CellType, number> = { text: 0, money: 1, pct: 2, date: 3, int: 4 };
 const HEADER = 5;

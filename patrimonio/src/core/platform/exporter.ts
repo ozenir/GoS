@@ -1,10 +1,10 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import type { Period } from '../types';
 import { serializeBackup } from '../domain/backup';
-import { buildReport, type ReportFormat, reportFileName, type ReportKind, toCsv, toHtml, toXlsx } from '../domain/export-tables';
+import { toPdf } from '../domain/export-pdf';
+import { buildReport, type ReportFormat, reportFileName, type ReportKind, toCsv, toXlsx } from '../domain/export-tables';
 import { systemToday } from '../store/clock';
 import { useFinance } from '../store/finance';
 
@@ -15,42 +15,43 @@ const TYPES = {
   json: { mime: 'application/json', uti: 'public.json' },
 } as const;
 
-async function downloadOnWeb(name: string, content: string | Uint8Array, mime: string): Promise<void> {
-  // No celular, a folha de compartilhar salva em Arquivos; instalado na Tela de Início, o download abriria sem volta.
-  const file = new globalThis.File([content as BlobPart], name, { type: mime });
-  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+/** O que aconteceu com o arquivo, para a tela contar à pessoa. */
+export interface Exported { name: string; bytes: number; how: 'compartilhado' | 'baixado' | 'cancelado'; canShare: boolean }
+
+let last: { file: globalThis.File; url: string } | null = null;
+
+// No iPhone, a folha de compartilhar é o caminho que salva em Arquivos: com o app na Tela de Início, o download pode não aparecer.
+const isAppleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** Entrega de novo o último arquivo, por outro caminho. Precisa sair direto do toque, senão o navegador recusa. */
+export async function deliverAgain(how: 'compartilhar' | 'baixar'): Promise<Exported> {
+  if (!last) throw new Error('O arquivo não está mais disponível. Exporte de novo.');
+  const { file, url } = last;
+  const canShare = !!navigator.canShare?.({ files: [file] });
+  const done = (result: Exported['how']): Exported => ({ name: file.name, bytes: file.size, how: result, canShare });
+  if (how === 'compartilhar' && canShare) {
     try {
       await navigator.share({ files: [file] });
-      return;
+      return done('compartilhado');
     } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
+      if ((e as Error).name === 'AbortError') return done('cancelado');
     }
   }
-  const url = URL.createObjectURL(new Blob([content as BlobPart], { type: `${mime}${typeof content === 'string' ? ';charset=utf-8' : ''}` }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = name;
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return done('baixado');
 }
 
-/** Na web, expo-print imprime a própria página; um iframe imprime só o relatório. */
-function printOnWeb(html: string): Promise<void> {
-  return new Promise((resolve) => {
-    const frame = document.createElement('iframe');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
-    frame.onload = () => {
-      frame.contentWindow?.focus();
-      frame.contentWindow?.print();
-      setTimeout(() => frame.remove(), 60_000);
-      resolve();
-    };
-    frame.srcdoc = html;
-    document.body.appendChild(frame);
-  });
+function deliverOnWeb(name: string, content: string | Uint8Array, mime: string): Promise<Exported> {
+  // O endereço vale até a próxima exportação: o navegador pode pedir permissão antes de baixar.
+  if (last) URL.revokeObjectURL(last.url);
+  const file = new globalThis.File([content as BlobPart], name, { type: mime });
+  last = { file, url: URL.createObjectURL(file) };
+  return deliverAgain(isAppleTouch() ? 'compartilhar' : 'baixar');
 }
 
 /** Apaga relatórios e backups deixados no cache. */
@@ -73,32 +74,22 @@ async function share(file: File, type: keyof typeof TYPES): Promise<void> {
   await Sharing.shareAsync(file.uri, { mimeType: TYPES[type].mime, UTI: TYPES[type].uti, dialogTitle: 'Exportar arquivo' });
 }
 
-async function deliver(name: string, content: string | Uint8Array, type: 'xlsx' | 'csv' | 'json'): Promise<void> {
-  if (Platform.OS === 'web') return downloadOnWeb(name, content, TYPES[type].mime);
+async function deliver(name: string, content: string | Uint8Array, type: keyof typeof TYPES): Promise<Exported> {
+  if (Platform.OS === 'web') return deliverOnWeb(name, content, TYPES[type].mime);
   const file = exportFile(name);
   file.create({ overwrite: true });
   await file.write(content);
   await share(file, type);
+  return { name, bytes: file.size ?? 0, how: 'compartilhado', canShare: true };
 }
 
-/** Gera o relatório e abre a folha de compartilhamento (na web, baixa o arquivo ou abre a impressão). */
-export async function exportReport(kind: ReportKind, format: ReportFormat, period: Period): Promise<void> {
+/** Gera o relatório no aparelho e abre a folha de compartilhar ou baixa o arquivo. */
+export async function exportReport(kind: ReportKind, format: ReportFormat, period: Period): Promise<Exported> {
   const report = buildReport(kind, useFinance.getState(), period, systemToday());
-  const name = reportFileName(kind, format, period);
-  if (format === 'csv') return deliver(name, toCsv(report), 'csv');
-  if (format === 'xlsx') return deliver(name, toXlsx(report), 'xlsx');
-  const html = toHtml(report);
-  if (Platform.OS === 'web') return printOnWeb(html);
-  // A4 em pontos.
-  const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
-  const target = exportFile(name);
-  const source = new File(uri);
-  await source.copy(target);
-  source.delete();
-  return share(target, 'pdf');
+  return deliver(reportFileName(kind, format, period), { pdf: toPdf, xlsx: toXlsx, csv: toCsv }[format](report), format);
 }
 
 /** Cópia completa dos dados em JSON, sem criptografia: a pessoa escolhe onde guardar. */
-export async function exportBackup(): Promise<void> {
-  await deliver(`patrimonio-backup-${systemToday()}.json`, serializeBackup(useFinance.getState(), new Date().toISOString()), 'json');
+export async function exportBackup(): Promise<Exported> {
+  return deliver(`patrimonio-backup-${systemToday()}.json`, serializeBackup(useFinance.getState(), new Date().toISOString()), 'json');
 }

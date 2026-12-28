@@ -1,9 +1,10 @@
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, unzipSync, unzlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { Period } from '../types';
 import { parseBackup, serializeBackup } from '../domain/backup';
 import { demoData } from '../domain/demo';
-import { buildReport, REPORTS, toCsv, toHtml, toXlsx } from '../domain/export-tables';
+import { buildReport, REPORTS, toCsv, toXlsx } from '../domain/export-tables';
+import { toPdf, winAnsi } from '../domain/export-pdf';
 import { data, tx } from './helpers';
 
 const T = '2026-01-15';
@@ -12,18 +13,35 @@ const evil = data({ transactions: [
   tx({ description: '=HYPERLINK("http://x";"y")', amount: 123_456, categoryId: 'lazer' }), tx({ description: '<script>alert(1)</script> & "Zé"\u0001', amount: 5 }),
 ] });
 
+/** Conteúdo das páginas, já descomprimido. */
+const pdfText = (d: Parameters<typeof buildReport>[1], kind: Parameters<typeof buildReport>[0]) => {
+  const bytes = toPdf(buildReport(kind, d, P, T));
+  return [...strFromU8(bytes, true).matchAll(/\/Length (\d+) \/Filter \/FlateDecode >>\nstream\n/g)].map((m) => {
+    const at = m.index + m[0].length;
+    return strFromU8(unzlibSync(bytes.slice(at, at + Number(m[1]))), true);
+  }).join('\n');
+};
+
 describe('exportação', () => {
   it('CSV: BOM, ponto e vírgula, decimal com vírgula e sem fórmulas', () => {
     const csv = toCsv(buildReport('transacoes', evil, P, T));
     expect(csv.startsWith('\ufeffData;Descrição;Tipo;')).toBe(true);
     expect(csv).toContain(`10/01/2026;"'=HYPERLINK(""http://x"";""y"")";Despesa;Lazer;Conta A;Pix;-1234,56\r\n`);
   });
-  it('HTML: escapa tudo que veio da pessoa', () => {
-    const html = toHtml(buildReport('transacoes', evil, P, T));
-    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;Zé&quot;');
-    expect(html).not.toContain('<script>');
-    expect(html).not.toContain('demonstração');
-    expect(toHtml(buildReport('mensal', demoData(T), P, T))).toContain('Dados de demonstração');
+  it('PDF: arquivo válido, com acentos, sem deixar texto virar comando', () => {
+    const raw = strFromU8(toPdf(buildReport('transacoes', evil, P, T)), true);
+    expect(raw.startsWith('%PDF-1.4')).toBe(true);
+    expect(raw.endsWith('%%EOF\n')).toBe(true);
+    // A tabela de posições precisa bater com cada objeto, senão o leitor recusa o arquivo.
+    const start = Number(/startxref\n(\d+)/.exec(raw)![1]);
+    expect(raw.slice(start, start + 4)).toBe('xref');
+    [...raw.slice(start).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => expect(raw.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)).toBe(true));
+    const text = pdfText(evil, 'transacoes');
+    expect(text).toContain('Descri\u00e7\u00e3o');
+    expect(text).toContain('=HYPERLINK\\("http://x";"y"\\)');
+    expect(text).not.toContain('demonstra');
+    expect(pdfText(demoData(T), 'mensal')).toContain('Dados de demonstra\u00e7\u00e3o');
+    expect(winAnsi('Açaí 🍇 → “Ștefan” € 日')).toBe('A\u00e7a\u00ed  > \u0093Stefan\u0094 \u0080 ?');
   });
   it('XLSX: pacote completo, células numéricas e XML limpo', () => {
     const files = unzipSync(toXlsx(buildReport('transacoes', evil, P, T)));
@@ -40,7 +58,7 @@ describe('exportação', () => {
       const r = buildReport(kind, d, P, T);
       expect(r.tables.length).toBeGreaterThan(0);
       for (const t of r.tables) for (const row of t.rows) expect(row).toHaveLength(t.columns.length);
-      expect(toHtml(r) + toCsv(r)).not.toMatch(/NaN|undefined|Infinity/);
+      expect(pdfText(d, kind) + toCsv(r)).not.toMatch(/NaN|undefined|Infinity/);
       expect(toXlsx(r).length).toBeGreaterThan(500);
     }
   });

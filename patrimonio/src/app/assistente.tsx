@@ -4,7 +4,7 @@ import { router, Stack, type Href } from 'expo-router';
 import Animated, { FadeInDown, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askAssistant, ASSISTANT_SUGGESTIONS, useFinance, useToday, type AssistantAnswer } from '@/core';
+import { askAssistant, ASSISTANT_SUGGESTIONS, similarQuestions, useFinance, useToday, type AssistantAnswer } from '@/core';
 import { DemoNotice } from '@/ui/components/Bits';
 import { MoreLink } from '@/ui/components/Card';
 import { errorMessage } from '@/ui/components/Feedback';
@@ -12,23 +12,31 @@ import { Glow } from '@/ui/components/Glow';
 import { Icon } from '@/ui/components/Icon';
 import { STACK_HEADER } from '@/ui/components/Screen';
 import { Press } from '@/ui/components/Press';
+import { Rich } from '@/ui/components/Rich';
 import { Txt } from '@/ui/components/Txt';
 import { useKeyboardHeight } from '@/ui/keyboard';
 import { useMoney } from '@/ui/money';
-import { CONTENT_MAX, font, GUTTER, radius, space, useTheme } from '@/ui/theme';
+import { CONTENT_MAX, font, GUTTER, radius, space, useLayout, useTheme } from '@/ui/theme';
+import { ART, Mascot } from '@/ui/tour/Mascot';
+import { PatrickSays, Thinking } from '@/ui/tour/Patrick';
 import { Spot } from '@/ui/tour/Spot';
 
 interface Turn { id: number; question: string; answer: AssistantAnswer | null; error?: string }
 
+/** Tempo mínimo da resposta: na hora exata do toque, ela parece já estar ali e a pergunta some da vista. */
+const PAUSE = 450;
+
 export default function Assistente() {
   const { c, isDark, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
+  const wave = useLayout().width < 360 ? 0.25 : 0.32;
   const today = useToday();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const seq = useRef(0);
   const seen = useRef(0);
+  const at = useRef(0);
   const keyboard = useKeyboardHeight();
   const rest = Math.max(insets.bottom, space.lg) - space.sm;
   const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, keyboard.get() - rest) }));
@@ -44,21 +52,29 @@ export default function Assistente() {
     setTurns((t) => [...t, { id, question, answer: null }]);
     let patch: Partial<Turn>;
     try {
-      patch = { answer: await askAssistant(question, useFinance.getState(), today) };
+      const [answer] = await Promise.all([askAssistant(question, useFinance.getState(), today, turns.map((t) => t.question)), new Promise((ok) => setTimeout(ok, reduceMotion ? 0 : PAUSE))]);
+      patch = { answer };
     } catch (e) {
       patch = { error: errorMessage(e) };
     }
     setTurns((t) => t.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   };
 
+  // Digitando, as sugestões viram as perguntas mais parecidas com o que já foi escrito.
+  const typed = text.trim().length > 2 ? similarQuestions(text, 4) : [];
+  const chips = typed.length ? typed : turns.length ? ASSISTANT_SUGGESTIONS.filter((s) => !turns.some((t) => t.question === s)).slice(0, 6) : [];
+
   return (
     <>
-      <Stack.Screen options={{ title: 'Assistente', headerTransparent: false, headerStyle: { backgroundColor: c.bg } }} />
+      <Stack.Screen options={{ title: 'Patrick', headerTransparent: false, headerStyle: { backgroundColor: c.bg } }} />
       <Animated.View style={[{ flex: 1, backgroundColor: c.bg }, lift]}>
         {Platform.OS === 'ios' ? null : <Glow top={-STACK_HEADER - insets.top} />}
         <ScrollView
           ref={scroll}
-          onContentSizeChange={() => { if (turns.length) scroll.current?.scrollToEnd({ animated: !reduceMotion }); }}
+          onContentSizeChange={(_, h) => {
+            // A última pergunta sobe para o topo: resposta comprida se lê do começo.
+            if (turns.length) scroll.current?.scrollTo({ y: Math.max(0, Math.min(at.current - space.md, h - seen.current)), animated: !reduceMotion });
+          }}
           onLayout={(e) => {
             // Teclado subindo encolhe a conversa: a última resposta sobe junto. Descendo, não briga com o dedo.
             const h = e.nativeEvent.layout.height;
@@ -73,11 +89,14 @@ export default function Assistente() {
           <View style={{ width: '100%', maxWidth: CONTENT_MAX, paddingHorizontal: GUTTER, paddingTop: space.md, gap: space.xl, flexGrow: 1 }}>
             <DemoNotice />
             {turns.length === 0 ? (
-              <View style={{ flexGrow: 1, justifyContent: 'center', gap: space.xxl, paddingVertical: space.xl }}>
-                <View style={{ gap: space.sm }}>
-                  <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm }}><Icon name="sparkles" size={29} color={c.accent} /></View>
-                  <Txt variant="largeTitle" accessibilityRole="header">O que você quer saber?</Txt>
-                  <Txt variant="body" tone="secondary">As respostas são calculadas no aparelho, com os seus dados.</Txt>
+              <View style={{ flexGrow: 1, justifyContent: 'center', paddingVertical: space.lg }}>
+                {/* Ele se apoia na borda do primeiro cartão. */}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, zIndex: 1 }}>
+                  <View style={{ flex: 1, gap: space.sm, paddingBottom: space.xl }}>
+                    <Txt variant="largeTitle" accessibilityRole="header">Oi, eu sou o Patrick</Txt>
+                    <Txt variant="callout" tone="secondary">Pergunte sobre seus números, o app ou como economizar e investir.</Txt>
+                  </View>
+                  <View pointerEvents="none" style={{ marginBottom: -ART.aceno.drop * wave }}><Mascot pose="aceno" scale={wave} /></View>
                 </View>
                 <Spot id="assistente.sugestoes" style={{ gap: space.sm }}>
                   {ASSISTANT_SUGGESTIONS.slice(0, 6).map((s) => (
@@ -88,25 +107,26 @@ export default function Assistente() {
                   ))}
                 </Spot>
               </View>
-            ) : turns.map((t) => (
-              <View key={t.id} style={{ gap: space.md }}>
+            ) : turns.map((t, i) => (
+              <View key={t.id} onLayout={(e) => { if (i === turns.length - 1) at.current = e.nativeEvent.layout.y; }} style={{ gap: space.md }}>
                 <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(220)} style={{ alignSelf: 'flex-end', maxWidth: '86%', backgroundColor: c.ink, borderRadius: radius.xl, borderBottomRightRadius: 7, paddingHorizontal: space.lg, paddingVertical: 11 }}>
                   <Txt variant="callout" tone="onInk">{t.question}</Txt>
                 </Animated.View>
-                {t.answer ? (
-                  <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(280)}><Answer a={t.answer} /></Animated.View>
-                ) : (
-                  <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: radius.xl, borderBottomLeftRadius: 7, paddingHorizontal: space.lg, paddingVertical: 11 }}>
-                    <Txt variant="callout" tone={t.error ? 'negative' : 'secondary'}>{t.error ?? 'Calculando…'}</Txt>
-                  </View>
-                )}
+                <View style={{ gap: space.sm }}>
+                  <PatrickSays face={t.error || t.answer?.unsure ? 'surpresa' : 'feliz'} />
+                  {t.answer ? (
+                    <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(280)}><Answer a={t.answer} onAsk={ask} /></Animated.View>
+                  ) : t.error ? (
+                    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: radius.xl, borderTopLeftRadius: 7, paddingHorizontal: space.lg, paddingVertical: 11 }}><Txt variant="callout" tone="negative">{t.error}</Txt></View>
+                  ) : <Thinking />}
+                </View>
               </View>
             ))}
           </View>
         </ScrollView>
-        {turns.length ? (
+        {chips.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: space.sm, paddingVertical: space.sm }}>
-            {ASSISTANT_SUGGESTIONS.filter((s) => !turns.some((t) => t.question === s)).slice(0, 6).map((s) => (
+            {chips.map((s) => (
               <Press key={s} accessibilityLabel={s} onPress={() => ask(s)} style={{ backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' }}><Txt variant="sub" tone="secondary" maxFontSizeMultiplier={1.3}>{s}</Txt></Press>
             ))}
           </ScrollView>
@@ -118,7 +138,7 @@ export default function Assistente() {
               value={text}
               onChangeText={setText}
               onSubmitEditing={() => ask(text)}
-              placeholder="Pergunte sobre seu dinheiro"
+              placeholder="Pergunte ao Patrick"
               placeholderTextColor={c.textTertiary}
               selectionColor={c.accent}
               keyboardAppearance={isDark ? 'dark' : 'light'}
@@ -138,13 +158,29 @@ export default function Assistente() {
   );
 }
 
-function Answer({ a }: { a: AssistantAnswer }) {
+function Answer({ a, onAsk }: { a: AssistantAnswer; onAsk: (q: string) => void }) {
   const { c } = useTheme();
   const { mask, money, say } = useMoney();
   const max = Math.max(1, ...(a.series ?? []).map((s) => Math.abs(s.value)));
   return (
-    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', backgroundColor: c.surface, borderRadius: radius.xl, borderBottomLeftRadius: 7, padding: space.lg, gap: space.lg }}>
-      <Txt variant="body">{mask(a.text)}</Txt>
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', backgroundColor: c.surface, borderRadius: radius.xl, borderTopLeftRadius: 7, padding: space.lg, gap: space.lg }}>
+      <Txt variant="body"><Rich variant="body" text={a.general ? a.text : mask(a.text)} /></Txt>
+      {a.steps?.length ? (
+        <View style={{ gap: space.md }}>
+          {a.steps.map((s, i) => (
+            <View key={s} accessible style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Txt variant="caption" tone="accent" maxFontSizeMultiplier={1.2} style={{ fontFamily: font.bold }}>{i + 1}</Txt></View>
+              <Txt variant="callout" style={{ flex: 1, paddingTop: 1 }}><Rich text={s} /></Txt>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {a.own ? (
+        <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.md, padding: space.md + 2, gap: 3 }}>
+          <Txt variant="caption" tone="accent" style={{ fontFamily: font.semibold }}>No seu caso</Txt>
+          <Txt variant="callout"><Rich text={mask(a.own)} /></Txt>
+        </View>
+      ) : null}
       {a.facts?.length ? (
         <View style={{ backgroundColor: c.fill, borderRadius: radius.md, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
           {a.facts.map((f) => (
@@ -168,7 +204,19 @@ function Answer({ a }: { a: AssistantAnswer }) {
           ))}
         </View>
       ) : null}
+      {a.note ? <Txt variant="caption" tone="secondary">{a.note}</Txt> : null}
       {a.href ? <View style={{ alignItems: 'flex-end' }}><MoreLink label="Ver detalhes" onPress={() => router.push(a.href as Href)} /></View> : null}
+      {a.suggestions?.length ? (
+        <View style={{ gap: space.xs, borderTopWidth: a.unsure ? 0 : 1, borderTopColor: c.hairline, paddingTop: a.unsure ? 0 : space.md }}>
+          {a.unsure ? null : <Txt variant="caption" tone="secondary">Pergunte também</Txt>}
+          {a.suggestions.map((s) => (
+            <Press key={s} accessibilityLabel={s} onPress={() => onAsk(s)} to={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, ...(a.unsure ? { backgroundColor: c.fill, borderRadius: radius.md, paddingHorizontal: space.md + 2, paddingVertical: space.sm, marginBottom: space.xs } : {}) }}>
+              <Txt variant="callout" tone="accent" style={{ flex: 1 }}>{s}</Txt>
+              <Icon name="arrow-up-right" size={16} color={c.textTertiary} />
+            </Press>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

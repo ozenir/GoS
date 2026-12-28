@@ -356,7 +356,19 @@ export interface HealthCriterion { key: string; label: string; weight: number; s
 export interface HealthScore { score: number; label: string; criteria: HealthCriterion[]; history: { month: MonthISO; score: number }[] }
 
 export interface AssistantAnswer {
+  /** **Negrito** é permitido. */
   text: string;
+  /** O texto traz só regras e exemplos: "ocultar valores" não o esconde. */
+  general?: boolean;
+  steps?: string[];
+  /** A mesma dúvida aplicada aos números da pessoa. */
+  own?: string;
+  /** Ressalva curta sobre taxas, leis ou riscos. */
+  note?: string;
+  /** Perguntas para tocar em seguida ou, com `unsure`, as mais parecidas com a que foi escrita. */
+  suggestions?: string[];
+  /** Não foi possível entender a pergunta. */
+  unsure?: boolean;
   /** Números de apoio mostrados em cartão. */
   facts?: { label: string; value: string }[];
   series?: { label: string; value: Cents }[];

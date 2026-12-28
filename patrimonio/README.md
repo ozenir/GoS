@@ -40,7 +40,7 @@ Antes do primeiro envio, troque `com.patrimonio.app` em `app.json` por um identi
 | `src/core/store` | Estado, persistência local e hooks |
 | `src/core/platform` | Exportação, seleção de arquivos e biometria |
 | `src/ui` | Design system, gráficos e componentes |
-| `src/ui/tour` | Tutorial do castor: roteiro (`chapters.ts`), balão e luz sobre o elemento (`<Spot id>`) |
+| `src/ui/tour` | Tutorial do Patrick, o castor: roteiro (`chapters.ts`), balão e luz sobre o elemento (`<Spot id>`) |
 | `src/app` | Telas e navegação |
 
 O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
@@ -52,6 +52,6 @@ O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
 ## O que ainda é demonstração
 
 - **Open Finance**: as conexões são simuladas. Um provedor real entra por `setOpenFinanceProvider`.
-- **Assistente**: responde com cálculos feitos no aparelho, sem modelo de linguagem. Um provedor com IA entra por `setAssistantProvider`, sempre por meio de um servidor próprio, para a chave não ficar no app.
+- **Assistente**: o Patrick responde com cálculos feitos no aparelho, sem modelo de linguagem. As dúvidas sobre o app e sobre dinheiro ficam em `src/core/domain/guide`; o reconhecimento da pergunta (gíria, erro de digitação, sinônimos) está em `match.ts` e é conferido com as frases de `src/core/__tests__/perguntas.ts`. Tópicos com `law` dependem de regras de dezembro de 2026 e precisam de revisão quando a lei mudar. Um provedor com IA entra por `setAssistantProvider`, sempre por meio de um servidor próprio, para a chave não ficar no app.
 - **CDI e IPCA**: tabela ilustrativa, não dados oficiais.
 - **Conta de usuário e sincronização entre aparelhos**: dependem de um servidor, que ainda não existe.

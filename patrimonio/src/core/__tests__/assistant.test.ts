@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { answerLocally, ASSISTANT_SUGGESTIONS, parseAmount, parseRange } from '../domain/assistant';
+import { answerLocally, ASSISTANT_SUGGESTIONS } from '../domain/assistant';
+import { parseAmount, parseRange } from '../domain/guide/parse';
 import { demoData } from '../domain/demo';
 import { emptyData } from '../domain/empty';
 import { data, tx } from './helpers';
@@ -75,7 +76,7 @@ describe('assistente local', () => {
     expect(ask('quanto gastei com restaurante?').text).toContain('Considerei toda a categoria Alimentação');
   });
   it('admite quando não entende', () => {
-    expect(ask('qual a capital da França?').text).toContain('Não entendi');
+    expect(ask('qual a capital da França?')).toMatchObject({ unsure: true });
     expect(ask('').text).toContain('Escreva');
   });
   it('responde às próprias sugestões com dados e sem dados', () => {

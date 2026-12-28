@@ -11,6 +11,7 @@ import { Button } from '../components/Button';
 import { toast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
+import { Rich } from '../components/Rich';
 import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
 import { TABS } from '../navigation';
@@ -295,10 +296,6 @@ function Tail({ tail, color }: { tail: NonNullable<Placement['tail']>; color: st
   const edge = -s / 2 + 3;
   const pos = tail.side === 'top' || tail.side === 'bottom' ? { [tail.side]: edge, left: tail.at - s / 2 } : { [tail.side]: edge, top: tail.at - s / 2 };
   return <View style={{ position: 'absolute', width: s, height: s, borderRadius: 5, backgroundColor: color, transform: [{ rotate: '45deg' }], ...pos }} />;
-}
-
-function Rich({ text, color }: { text: string; color?: string }) {
-  return text.split('**').map((part, i) => (i % 2 ? <Txt key={i} variant="callout" color={color} style={{ fontFamily: font.bold }}>{part}</Txt> : part));
 }
 
 function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale: number; peek: { get: () => number }; maxHeight: number; onClose: () => void }) {

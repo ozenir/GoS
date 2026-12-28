@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { exportReport, REPORTS, type ReportFormat, type ReportKind } from '@/core';
+import { type Exported, exportReport, REPORTS, type ReportFormat, type ReportKind } from '@/core';
 import { InlineError, Notice, Segmented } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
@@ -10,6 +10,7 @@ import type { IconName } from '@/ui/components/Icon';
 import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
+import { ExportResult } from '@/ui/domain/ExportResult';
 import { PeriodPicker, periodText, usePeriodState } from '@/ui/domain/PeriodPicker';
 import { haptic } from '@/ui/haptics';
 import { space, useTheme } from '@/ui/theme';
@@ -24,11 +25,14 @@ export default function Relatorios() {
   const [format, setFormat] = useState<ReportFormat>('pdf');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [out, setOut] = useState<Exported | null>(null);
   const run = async () => {
-    setBusy(true);
+    // Na web o arquivo sai na hora, e a folha de compartilhar do iPhone às vezes não avisa que fechou: o botão não pode ficar esperando.
+    setBusy(Platform.OS !== 'web');
     setError(null);
+    setOut(null);
     try {
-      await exportReport(kind, format, state.period);
+      setOut(await exportReport(kind, format, state.period));
       haptic.success();
     } catch (e) {
       setError(errorMessage(e));
@@ -37,7 +41,7 @@ export default function Relatorios() {
     }
   };
   return (
-    <Screen title="Relatórios" footer={<View style={{ gap: space.md }}><InlineError message={error} /><Button label={`Exportar em ${{ pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[format]}`} icon="download" busy={busy} onPress={run} /></View>}>
+    <Screen title="Relatórios" footer={<View style={{ gap: space.md }}><InlineError message={error} /><ExportResult value={out} onChange={setOut} onError={(e) => setError(errorMessage(e))} /><Button label={`Exportar em ${{ pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[format]}`} icon="download" busy={busy} onPress={run} /></View>}>
       <Group><Row first icon="file-text" iconColor={c.accent} title="Relatório mensal" sub="Leia o resumo do mês aqui no app" href="/relatorio-mensal" /></Group>
       <View style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

@@ -34,12 +34,12 @@ export { formatMonth } from './domain/format';
 export const formatDate = (date: DateISO, style: 'curta' | 'longa' | 'relativa' = 'curta'): string => formatDateAt(date, style, systemToday());
 
 // Assistente
-export { ASSISTANT_SUGGESTIONS } from './domain/assistant';
+export { ASSISTANT_SUGGESTIONS, similarQuestions } from './domain/assistant';
 export type { AssistantProvider } from './domain/assistant';
 let assistant: AssistantProvider = localAssistant;
 /** Ponto de troca para um provedor com modelo de linguagem. O padrão responde no aparelho. */
 export const setAssistantProvider = (p: AssistantProvider): void => { assistant = p; };
-export const askAssistant = (question: string, data: FinanceData, today: DateISO): Promise<AssistantAnswer> => assistant.answer(question, data, today);
+export const askAssistant = (question: string, data: FinanceData, today: DateISO, previous?: readonly string[]): Promise<AssistantAnswer> => assistant.answer(question, data, today, previous);
 
 // Simuladores
 export const sim = {
@@ -61,6 +61,6 @@ export type {
 export { parseStatement } from './domain/importer';
 export { REPORTS } from './domain/export-tables';
 export type { ReportFormat, ReportKind } from './domain/export-tables';
-export { clearExports, exportBackup, exportReport } from './platform/exporter';
+export { clearExports, deliverAgain, exportBackup, type Exported, exportReport } from './platform/exporter';
 export { pickStatement } from './platform/pick';
 export { lock } from './platform/lock';

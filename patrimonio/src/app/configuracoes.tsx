@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { categoryById, clearExports, exportBackup, lastStorageError, lock, pickStatement, useFinance } from '@/core';
+import { categoryById, clearExports, type Exported, exportBackup, lastStorageError, lock, pickStatement, useFinance } from '@/core';
 import { DemoTag, InlineError, Notice, Segmented, Toggle } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -16,6 +16,7 @@ import { Txt } from '@/ui/components/Txt';
 import { capitalize } from '@/ui/domain/format';
 import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
+import { ExportResult } from '@/ui/domain/ExportResult';
 import { Spot } from '@/ui/tour/Spot';
 
 export default function Configuracoes() {
@@ -41,6 +42,7 @@ export default function Configuracoes() {
     return () => { alive = false; };
   }, []);
 
+  const [out, setOut] = useState<Exported | null>(null);
   const attempt = async (f: () => void | Promise<unknown>) => {
     setError(null);
     try {
@@ -87,9 +89,9 @@ export default function Configuracoes() {
       <Group title="Categorias">
         <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
-      <Spot id="config.backup">
+      <Spot id="config.backup" style={{ gap: space.md }}>
       <Group title="Seus dados" footer="O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.">
-        <Row first icon="upload" title="Exportar backup" onPress={() => attempt(exportBackup)} chevron />
+        <Row first icon="upload" title="Exportar backup" onPress={() => attempt(async () => { setOut(null); setOut(await exportBackup()); })} chevron />
         <Row
           icon="history"
           title="Restaurar backup"
@@ -104,6 +106,7 @@ export default function Configuracoes() {
           })}
         />
       </Group>
+      <ExportResult value={out} onChange={setOut} onError={(e) => setError(errorMessage(e))} />
       </Spot>
       {demo ? (
         <Card style={{ gap: space.md }}>

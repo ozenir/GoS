@@ -24,7 +24,7 @@ export default function Mais() {
   const cards = useCards().length;
   const connections = useFinance((s) => s.connections.length);
   const learned = useFinance((s) => s.settings.tutorial?.length ?? 0);
-  const tutorial = learned === 0 ? 'O castor explica cada parte do app' : learned < CHAPTERS.length ? `${learned} de ${CHAPTERS.length} capítulos concluídos` : 'Reveja quando quiser';
+  const tutorial = learned === 0 ? 'O Patrick explica cada parte do app' : learned < CHAPTERS.length ? `${learned} de ${CHAPTERS.length} capítulos concluídos` : 'Reveja quando quiser';
   return (
     <TabScreen title="Mais">
       <Press accessibilityLabel={`${name}, perfil e configurações`} to={0.985} onPress={() => router.push('/configuracoes')}>
@@ -50,7 +50,7 @@ export default function Mais() {
         </Press>
       </Spot>
       <Group>
-        <Row first icon="sparkles" iconColor={cat(0)} title="Assistente" sub="Respostas a partir dos seus dados" href="/assistente" />
+        <Row first icon="sparkles" iconColor={cat(0)} title="Assistente" sub="O Patrick responde suas dúvidas" href="/assistente" />
         <Row icon="bell" iconColor={cat(5)} title="Alertas" value={alerts ? String(alerts) : undefined} href="/alertas" />
       </Group>
       <Group title="Dinheiro">
