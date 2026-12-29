@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { categoryById, clearExports, type Exported, exportBackup, host, lastStorageError, lock, pickStatement, useAccount, useFinance, useSync } from '@/core';
+import { clearExports, type Exported, exportBackup, host, isCustomId, lastStorageError, lock, pickStatement, useAccount, useCategories, useFinance, useSync } from '@/core';
 import { DemoTag, InlineError, Notice, Segmented, Toggle } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -17,7 +17,7 @@ import { capitalize } from '@/ui/domain/format';
 import { Install } from '@/ui/domain/Install';
 import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
-import { useOpenSpace, useSpaces } from '@/ui/domain/Spaces';
+import { SpaceList, useOpenSpace, useSpaces } from '@/ui/domain/Spaces';
 import { SYNC } from '@/ui/domain/syncLabel';
 import { ExportResult } from '@/ui/domain/ExportResult';
 import { Spot } from '@/ui/tour/Spot';
@@ -32,6 +32,8 @@ export default function Configuracoes() {
   const setSettings = useFinance((s) => s.setSettings);
   const removeRule = useFinance((s) => s.removeRule);
   const restore = useFinance((s) => s.restoreBackup);
+  const categories = useCategories();
+  const ownCategories = categories.filter((x) => isCustomId(x.id)).length;
   const erase = useFinance((s) => s.eraseAll);
   const startEmpty = useFinance((s) => s.startEmpty);
   const linked = useFinance((s) => !!s.link);
@@ -86,6 +88,11 @@ export default function Configuracoes() {
         <TextField first label="Nome" value={name} onChange={setName} onBlur={saveName} onSubmitEditing={saveName} maxLength={40} autoCapitalize="words" returnKeyType="done" />
       </Group>
       </Spot>
+      {linked && sharing ? (
+        <SpaceList title="Modo da conta" footer={spaces.length ? 'O app inteiro mostra só o que está no modo escolhido, e é nele que fica o que você registra.' : undefined}>
+          <Row icon="users" title="Espaços compartilhados" sub={spaces.length ? 'Pessoas e convites' : 'Para a família registrar junto'} chevron href="/espacos" />
+        </SpaceList>
+      ) : null}
       <View style={{ gap: space.sm }}>
         <Txt variant="sub" tone="secondary" style={{ marginLeft: space.lg }}>Aparência</Txt>
         <Segmented label="Tema" value={settings.theme} onChange={(theme) => setSettings({ theme })} options={[{ value: 'system', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }]} />
@@ -97,14 +104,14 @@ export default function Configuracoes() {
       </Group>
       </Spot>
       <Group title="Categorias">
-        <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
+        <Row first icon="tags" title="Categorias" value={ownCategories ? (ownCategories === 1 ? '1 sua' : `${ownCategories} suas`) : undefined} chevron href="/categorias" />
+        <Row icon="lightbulb" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
       <Install />
       <Group title={linked ? 'Conta' : 'Servidor'} footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
         {linked
           ? <Row first icon="shield-check" title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />
           : <Row first icon="refresh-cw" title="Sincronização" value="Desligada" chevron href="/servidor" />}
-        {linked && sharing ? <Row icon="house" title="Espaços compartilhados" sub={spaces.length ? undefined : 'Para a família registrar junto'} value={spaces.length ? spaces.map((x) => x.name).join(', ') : undefined} chevron href="/espacos" /> : null}
         {manager ? <Row icon="users" title="Usuários" chevron href="/usuarios" /> : null}
       </Group>
       <Spot id="config.backup" style={{ gap: space.md }}>
@@ -153,7 +160,7 @@ export default function Configuracoes() {
                 first={i === 0}
                 leading={<CategoryTile categoryId={r.categoryId} size={36} />}
                 title={capitalize(r.pattern)}
-                sub={categoryById(r.categoryId).name}
+                sub={categories.find((x) => x.id === r.categoryId)?.name}
                 trailing={<Press accessibilityLabel={`Remover regra ${r.pattern}`} onPress={() => attempt(() => removeRule(r.id))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash-2" size={19} color={c.negative} /></Press>}
               />
             ))}

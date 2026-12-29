@@ -1,5 +1,5 @@
 import type { DateISO, ID, Period, Transaction, TransactionType } from '../types';
-import { categoryById } from './categories';
+import { categoryOf } from './categories';
 import type { TransactionFlag } from './insights';
 import { normalizeText } from './text';
 
@@ -29,7 +29,7 @@ export function filterTransactions(
       if (f.period ? t.date < f.period.from || t.date > f.period.to : t.date > today) return false;
       if (f.flags && !flags[t.id]?.includes(f.flags)) return false;
       if (words.length) {
-        const text = normalizeText(`${t.description} ${t.merchant ?? ''} ${t.notes ?? ''} ${categoryById(t.categoryId).name}`);
+        const text = normalizeText(`${t.description} ${t.merchant ?? ''} ${t.notes ?? ''} ${categoryOf(t).name}`);
         const byText = words.every((w) => text.includes(w));
         const byValue = value.length >= 2 && /^[\sR$\d.,]+$/i.test(f.query ?? '') && String(t.amount).startsWith(value);
         if (!byText && !byValue) return false;

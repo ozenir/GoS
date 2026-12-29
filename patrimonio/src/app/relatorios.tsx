@@ -11,7 +11,7 @@ import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { ExportResult } from '@/ui/domain/ExportResult';
-import { PeriodPicker, periodText, usePeriodState } from '@/ui/domain/PeriodPicker';
+import { PeriodPicker, usePeriodState } from '@/ui/domain/PeriodPicker';
 import { haptic } from '@/ui/haptics';
 import { space, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
@@ -44,10 +44,7 @@ export default function Relatorios() {
     <Screen title="Relatórios" footer={<View style={{ gap: space.md }}><InlineError message={error} /><ExportResult value={out} onChange={setOut} onError={(e) => setError(errorMessage(e))} /><Button label={`Exportar em ${{ pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' }[format]}`} icon="download" busy={busy} onPress={run} /></View>}>
       <Group><Row first icon="file-text" iconColor={c.accent} title="Relatório mensal" sub="Leia o resumo do mês aqui no app" href="/relatorio-mensal" /></Group>
       <View style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt variant="sub" tone="secondary" style={{ marginLeft: space.lg }}>Período</Txt>
-          <Txt variant="sub" tone="secondary">{periodText(state.period)}</Txt>
-        </View>
+        <Txt variant="sub" tone="secondary" style={{ marginLeft: space.lg }}>Período</Txt>
         <PeriodPicker state={state} />
       </View>
       <Spot id="relatorios.tipos" style={{ gap: space.xl }}>

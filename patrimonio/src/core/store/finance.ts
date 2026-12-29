@@ -2,14 +2,16 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
-  Account, AppSettings, Cents, CreditCard, DateISO, Debt, FinanceData, Goal, ID, ImportPreview, Investment, MonthISO, PhysicalAsset, ScheduledItem,
+  Account, AppSettings, Category, Cents, CreditCard, DateISO, Debt, FinanceData, Goal, ID, ImportPreview, Investment, MonthISO, PhysicalAsset, ScheduledItem,
   Transaction, UserProfile,
 } from '../types';
 import { migrate, parseBackup, pickData } from '../domain/backup';
 import { occurrences, scheduledTransactionId } from '../domain/calendar';
 import { cardInvoices, invoiceKey, invoicePaymentId } from '../domain/cards';
-import { applyRecategorize, suggestCategoryWith } from '../domain/categorize';
-import { INSTITUTIONS, INVESTMENT_CATEGORY, isCategoryId, TRANSFER_CATEGORY_ID } from '../domain/categories';
+import { applyRecategorize, type CategoryMove, debtCategory, suggestCategoryWith } from '../domain/categorize';
+import {
+  allCategories, categoryById, CUSTOM_PREFIX, INSTITUTIONS, INVESTMENT_CATEGORY, isCategoryId, MAX_CUSTOM_CATEGORIES, setCustomCategories, TRANSFER_CATEGORY_ID,
+} from '../domain/categories';
 import { addMonths, diffDays, minDate, monthOf } from '../domain/dates';
 import { demoData } from '../domain/demo';
 import { emptyData, SCHEMA_VERSION } from '../domain/empty';
@@ -17,7 +19,7 @@ import { newestRates } from '../domain/rates';
 import { formatDateAt } from '../domain/format';
 import { applyImport } from '../domain/importer';
 import { openInvestment, reviseInvestment } from '../domain/investments';
-import { contributionId, debtPaidIn, debtPaymentId, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks } from '../domain/links';
+import { contributionId, debtPaidIn, debtPaymentId, hasFixedCategory, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks } from '../domain/links';
 import { splitInstallments } from '../domain/money';
 import { rollSnapshots } from '../domain/networth';
 import { connectionAccountId, createDemoProvider, type OpenFinanceProvider, syncStart } from '../domain/openfinance';
@@ -81,6 +83,13 @@ export interface FinanceActions {
   /** Concluir lança a transação na conta do compromisso (se ela ainda não existir); desfazer a remove. */
   toggleScheduledDone(id: ID, date: DateISO): void;
   removeRule(id: ID): void;
+  addCategory(c: Omit<Category, 'id'>): string;
+  /** O tipo (despesa ou receita) não muda depois de criada. */
+  updateCategory(id: string, patch: Partial<Omit<Category, 'id' | 'kind'>>): void;
+  /** O que estava nela vai para `to`; o limite do orçamento e as regras dela são apagados. Devolve quantas movimentações mudaram. */
+  removeCategory(id: string, to: string): number;
+  /** Aplica a proposta de `categoryMoves` que a pessoa aceitou. */
+  moveToCategories(moves: readonly Pick<CategoryMove, 'categoryId' | 'ids'>[]): number;
   connectInstitution(institutionId: string): Promise<void>;
   syncConnection(id: ID): Promise<void>;
   /** Conexões de demonstração levam embora as contas fictícias que criaram; contas reais viram manuais. */
@@ -184,6 +193,11 @@ export const useFinance = create<FinanceStore>()(
       const setStatus = (id: ID, status: 'ativa' | 'sincronizando' | 'erro') =>
         set((s) => ({ connections: s.connections.map((c) => (c.id === id ? { ...c, status } : c)) }));
 
+      const freeName = (c: Category): Category => {
+        const same = allCategories(c.kind).find((x) => x.id !== c.id && normalizeText(x.name) === normalizeText(c.name));
+        return same ? check.fail(`Já existe a categoria ${same.name}.`) : c;
+      };
+
       return guarded({
         ...emptyData(systemToday()), link: null, shelf: [],
 
@@ -210,7 +224,7 @@ export const useFinance = create<FinanceStore>()(
           const s = get();
           const before = find(s.transactions, id, 'Transação');
           const merged = { ...before, ...patch, id };
-          if (isLinked(before) && (['amount', 'type', 'categoryId', 'cardId'] as const).some((k) => merged[k] !== before[k])) {
+          if (isLinked(before) && (['amount', 'type', ...(hasFixedCategory(before) ? ['categoryId' as const] : []), 'cardId'] as const).some((k) => merged[k] !== before[k])) {
             check.fail('Este lançamento está ligado a uma fatura, dívida ou investimento. Para mudar o valor ou a categoria, exclua-o e registre de novo.');
           }
           if (patch.categoryId !== undefined && patch.categoryId !== before.categoryId) merged.autoCategorized = false;
@@ -223,7 +237,7 @@ export const useFinance = create<FinanceStore>()(
         recategorize(id, categoryId, { learn }) {
           const s = get();
           if (!isCategoryId(categoryId) || categoryId === TRANSFER_CATEGORY_ID) check.fail('Escolha uma categoria.');
-          if (isLinked(find(s.transactions, id, 'Transação'))) check.fail('A categoria deste lançamento é definida pela fatura, dívida ou investimento a que ele pertence.');
+          if (hasFixedCategory(find(s.transactions, id, 'Transação'))) check.fail('A categoria deste lançamento é definida pela fatura ou pelo investimento a que ele pertence.');
           const r = applyRecategorize(s.transactions, s.rules, id, categoryId, learn, newId);
           check.transaction(r.transactions.find((t) => t.id === id));
           set({ transactions: r.transactions, rules: r.rules });
@@ -375,7 +389,7 @@ export const useFinance = create<FinanceStore>()(
           const { amount, principal } = splitDebtPayment(target);
           const t = check.transaction({
             id: newId(), type: 'despesa', amount, date: today, description: `Parcela ${target.name}`.slice(0, 120),
-            categoryId: suggestCategoryWith(target.name, 'despesa', s.rules).categoryId, accountId, method: 'boleto', recurrence: 'nenhuma', source: 'manual',
+            categoryId: debtCategory(target, s.rules), accountId, method: 'boleto', recurrence: 'nenhuma', source: 'manual',
             externalId: debtPaymentId(id, monthOf(today), principal),
           });
           set({ transactions: [...s.transactions, t], debts: replace(s.debts, check.debt(settleDebt(target, principal, 1))) });
@@ -420,6 +434,43 @@ export const useFinance = create<FinanceStore>()(
           set({ scheduled: replace(s.scheduled, { ...item, doneDates: [...item.doneDates, date].sort() }), transactions: [...s.transactions, ...created] });
         },
 
+        addCategory(c) {
+          const s = get();
+          if (s.categories.length >= MAX_CUSTOM_CATEGORIES) check.fail(`O limite é de ${MAX_CUSTOM_CATEGORIES} categorias suas.`);
+          const next = freeName(check.category({ ...c, id: `${CUSTOM_PREFIX}${newId()}` }));
+          set({ categories: [...s.categories, next] });
+          return next.id;
+        },
+        updateCategory(id, patch) {
+          const before = find(get().categories, id, 'Categoria');
+          const next = freeName(check.category({ ...before, ...patch, id, kind: before.kind }));
+          set((s) => ({ categories: replace(s.categories, next) }));
+        },
+        removeCategory(id, to) {
+          const s = get();
+          const gone = find(s.categories, id, 'Categoria');
+          if (to === id || !allCategories(gone.kind).some((c) => c.id === to) || to === INVESTMENT_CATEGORY) check.fail('Escolha para onde vão as movimentações.');
+          let moved = 0;
+          const transactions = s.transactions.map((t) => (t.categoryId === id ? (moved++, { ...t, categoryId: to }) : t));
+          set({
+            categories: without(s.categories, id), transactions: moved ? transactions : s.transactions,
+            budgets: s.budgets.filter((b) => b.categoryId !== id), rules: s.rules.filter((r) => r.categoryId !== id),
+          });
+          return moved;
+        },
+        moveToCategories(moves) {
+          const s = get();
+          const to = new Map(moves.flatMap((m) => m.ids.map((id) => [id, m.categoryId] as const)));
+          let moved = 0;
+          const transactions = s.transactions.map((t) => {
+            const categoryId = to.get(t.id);
+            if (!categoryId || categoryId === t.categoryId || t.type === 'transferencia' || hasFixedCategory(t) || categoryById(categoryId).kind !== t.type) return t;
+            moved++;
+            return check.transaction({ ...t, categoryId });
+          });
+          if (moved) set({ transactions });
+          return moved;
+        },
         removeRule(id) { set((s) => ({ rules: without(s.rules, find(s.rules, id, 'Regra').id) })); },
 
         async connectInstitution(institutionId) {
@@ -509,6 +560,9 @@ export const useFinance = create<FinanceStore>()(
     },
   ),
 );
+
+// Antes de qualquer tela saber da mudança: nomes e cores são consultados durante os cálculos.
+useFinance.subscribe((s) => setCustomCategories(s.categories));
 
 /** Próximas ocorrências de um lançamento recorrente em conta. No cartão elas já virão na fatura. */
 function followUps(t: Transaction, s: FinanceData): ScheduledItem[] {

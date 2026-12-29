@@ -4,7 +4,7 @@ import { fail } from './errors.ts';
 import { KEEP } from './policy.ts';
 import type { Vault } from './vault.ts';
 
-const KINDS = 'accounts|cards|transactions|rules|budgets|goals|investments|assets|debts|scheduled|connections|netWorthHistory|paidInvoices|profile|tutorial';
+const KINDS = 'accounts|cards|transactions|categories|rules|budgets|goals|investments|assets|debts|scheduled|connections|netWorthHistory|paidInvoices|profile|tutorial';
 const KEY = new RegExp(`^(${KINDS})/.{1,200}$`, 's');
 /** São da pessoa, não do espaço: em um espaço compartilhado o nome e a foto de um cobririam os dos outros. */
 const PERSONAL = /^(profile|tutorial)\//;

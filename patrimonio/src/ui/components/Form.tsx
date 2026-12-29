@@ -1,11 +1,10 @@
-import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
-import { formatDate, formatMoney, formatMonth, useToday, type Cents, type DateISO } from '@/core';
+import { formatMoney, type Cents } from '@/core';
 
 import { font, radius, space, type, useTheme } from '../theme';
 import { haptic } from '../haptics';
-import { Button } from './Button';
 import { Divider } from './Card';
 import { CategoryTile, Icon, iconOr, Tile } from './Icon';
 import { Press } from './Press';
@@ -15,7 +14,7 @@ import { Txt } from './Txt';
 
 const INPUT_CAP = 1.5;
 
-function FieldShell({ label, children, first, onPress, onFocusField, a11y, error }: { label: string; children: ReactNode; first?: boolean; onPress?: () => void; /** A linha inteira leva ao campo, não só o texto à direita. */ onFocusField?: () => void; a11y?: string; error?: string }) {
+export function FieldShell({ label, children, first, onPress, onFocusField, a11y, error }: { label: string; children: ReactNode; first?: boolean; onPress?: () => void; /** A linha inteira leva ao campo, não só o texto à direita. */ onFocusField?: () => void; a11y?: string; error?: string }) {
   const inner = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, paddingHorizontal: space.lg, paddingVertical: 8, minHeight: 54 }}>
       <Txt variant="body" tone="secondary" style={{ flexShrink: 0 }}>{label}</Txt>
@@ -146,105 +145,6 @@ export function OptionList({ options, value, onPick, emptyHint }: { options: Opt
         <Row key={o.value} first={i === 0} title={o.label} sub={o.sub} selected={o.value === value} leading={o.categoryId ? <CategoryTile categoryId={o.categoryId} size={36} /> : o.icon ? <Tile icon={iconOr(o.icon, 'tag')} color={o.color ?? c.textSecondary} size={36} /> : undefined} onPress={() => onPick(o.value)} />
       ))}
     </View>
-  );
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-
-export function monthGrid(month: string): (DateISO | null)[] {
-  const [y, m] = month.split('-').map(Number);
-  const first = new Date(y, m - 1, 1).getDay();
-  const count = new Date(y, m, 0).getDate();
-  return [...Array<null>(first).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${pad(i + 1)}`)];
-}
-
-export const shiftMonth = (month: string, by: number) => {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(y, m - 1 + by, 1);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-};
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-export function MonthNav({ month, onChange, min, max }: { month: string; onChange: (m: string) => void; min?: string; max?: string }) {
-  const { c } = useTheme();
-  const arrow = (dir: -1 | 1) => {
-    const target = shiftMonth(month, dir);
-    const disabled = (min !== undefined && target < min) || (max !== undefined && target > max);
-    return (
-      <Press accessibilityLabel={dir < 0 ? 'Mês anterior' : 'Próximo mês'} disabled={disabled} feedback="select" onPress={() => onChange(target)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
-        <Icon name={dir < 0 ? 'chevron-left' : 'chevron-right'} size={22} color={c.text} />
-      </Press>
-    );
-  };
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      {arrow(-1)}
-      <Txt variant="headline" accessibilityLiveRegion="polite">{cap(formatMonth(month, 'longo'))}</Txt>
-      {arrow(1)}
-    </View>
-  );
-}
-
-export function CalendarPicker({ value, onPick, min, max }: { value?: DateISO; onPick: (d: DateISO) => void; min?: DateISO; max?: DateISO }) {
-  const { c } = useTheme();
-  const today = useToday();
-  const [month, setMonth] = useState((value || today).slice(0, 7));
-  const cells = useMemo(() => monthGrid(month), [month]);
-  return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, padding: space.sm }}>
-      <MonthNav month={month} onChange={setMonth} min={min?.slice(0, 7)} max={max?.slice(0, 7)} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {WEEKDAYS.map((d, i) => (
-          <View key={i} aria-hidden style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 6 }}>
-            <Txt variant="micro" tone="tertiary">{d}</Txt>
-          </View>
-        ))}
-        {cells.map((d, i) => {
-          if (!d) return <View key={`v${i}`} style={{ width: `${100 / 7}%`, height: 44 }} />;
-          const off = (min !== undefined && d < min) || (max !== undefined && d > max);
-          const on = d === value;
-          return (
-            <View key={d} style={{ width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Press
-                accessibilityLabel={`${formatDate(d, 'longa')}${d === today ? ', hoje' : ''}`}
-                accessibilityState={{ selected: on }}
-                disabled={off}
-                feedback="select"
-                onPress={() => onPick(d)}
-                hitSlop={3}
-                style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent', borderWidth: d === today && !on ? 1.4 : 0, borderColor: c.accent, opacity: off ? 0.3 : 1 }}>
-                <Txt variant="callout" tone={on ? 'onInk' : 'primary'} tabular maxFontSizeMultiplier={1.2}>{Number(d.slice(8))}</Txt>
-              </Press>
-            </View>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-export function DateField({ label, value, onChange, first, min, max, error, optional }: { label: string; value: DateISO | undefined; onChange: (d: DateISO | undefined) => void; first?: boolean; min?: DateISO; max?: DateISO; error?: string; optional?: boolean }) {
-  const { c } = useTheme();
-  const [open, setOpen] = useState(false);
-  const shown = value ? cap(formatDate(value, 'relativa')) : optional ? 'Sem data' : 'Escolher';
-  return (
-    <>
-      <FieldShell label={label} first={first} error={error} a11y={`${label}: ${value ? formatDate(value, 'longa') : shown}`} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-          <Txt variant="body" align="right" tone={value ? 'primary' : 'tertiary'} style={{ flexShrink: 1 }}>{shown}</Txt>
-          <Icon name="calendar" size={17} color={c.textTertiary} />
-        </View>
-      </FieldShell>
-      <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title={label}
-        footer={optional && value ? <Button label="Limpar data" kind="secondary" onPress={() => { onChange(undefined); setOpen(false); }} /> : undefined}>
-        <CalendarPicker value={value} min={min} max={max} onPick={(d) => { onChange(d); setOpen(false); }} />
-      </Sheet>
-    </>
   );
 }
 

@@ -6,7 +6,8 @@ import { Segmented } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
 import { confirm, toast } from '@/ui/components/Feedback';
-import { AmountInput, DateField, SelectField, TextField } from '@/ui/components/Form';
+import { DateField } from '@/ui/components/Dates';
+import { AmountInput, SelectField, TextField } from '@/ui/components/Form';
 import { goBack, ModalScreen } from '@/ui/components/Screen';
 import { options, RECURRENCE, SCHEDULED } from '@/ui/domain/format';
 import { haptic } from '@/ui/haptics';
@@ -48,7 +49,7 @@ export default function NovoCompromisso() {
       <AmountInput value={amount} onChange={setAmount} autoFocus={!existing} />
       <Group>
         <TextField first label="Nome" value={title} onChange={setTitle} placeholder="Ex.: Aluguel" maxLength={60} returnKeyType="done" />
-        <DateField label="Data" value={date} onChange={(d) => d && setDate(d)} />
+        <DateField label="Data" quick="futuro" value={date} onChange={(d) => d && setDate(d)} />
         <SelectField label="Repetição" value={recurrence} onChange={(v) => setRecurrence(v as Recurrence)} options={options(RECURRENCE)} />
         <SelectField label="Conta" value={account} onChange={setAccount} options={[{ value: '', label: 'Nenhuma' }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} />
       </Group>

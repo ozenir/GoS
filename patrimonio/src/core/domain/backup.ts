@@ -7,11 +7,14 @@ const APP = 'patrimonio';
 /** Leva dados de versões antigas do esquema à atual. Cada versão nova acrescenta um passo aqui. */
 export function migrate(raw: unknown, from: number): unknown {
   if (from > SCHEMA_VERSION) fail('Este backup foi criado por uma versão mais nova do aplicativo. Atualize o app e tente de novo.');
-  return raw;
+  if (from >= 2 || typeof raw !== 'object' || raw === null) return raw;
+  // 2: categorias criadas pela pessoa, inclusive nos espaços guardados neste aparelho.
+  const old = raw as { shelf?: { data: object }[] };
+  return { categories: [], ...old, schemaVersion: SCHEMA_VERSION, ...(old.shelf ? { shelf: old.shelf.map((x) => ({ ...x, data: { categories: [], ...x.data } })) } : {}) };
 }
 
 const KEYS: (keyof FinanceData)[] = [
-  'schemaVersion', 'demo', 'profile', 'settings', 'accounts', 'cards', 'paidInvoices', 'transactions', 'rules', 'budgets', 'goals', 'investments',
+  'schemaVersion', 'demo', 'profile', 'settings', 'accounts', 'cards', 'paidInvoices', 'transactions', 'categories', 'rules', 'budgets', 'goals', 'investments',
   'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory', 'rates',
 ];
 /** Só os dados, sem as ações do store. */

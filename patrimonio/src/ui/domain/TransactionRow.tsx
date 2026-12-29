@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { categoryById, formatDate, useFinance, type Transaction } from '@/core';
+import { formatDate, useCategory, useFinance, type Transaction } from '@/core';
 
 import { Divider } from '../components/Card';
 import { CategoryTile, type IconName } from '../components/Icon';
@@ -29,13 +29,14 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
   const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : s.accounts.find((x) => x.id === t.accountId)?.name));
   const author = useAuthor(t.id);
   const transfer = t.type === 'transferencia';
+  const category = useCategory(t.categoryId).name;
   const income = t.type === 'receita';
   const value = `${income ? '+' : transfer ? '' : '-'}${money(t.amount)}`;
   const title = t.merchant || t.description;
   const meta = [
     author,
     showDate ? formatDate(t.date, 'relativa') : null,
-    transfer ? 'Transferência' : categoryById(t.categoryId).name,
+    transfer ? 'Transferência' : category,
     t.installment ? `${t.installment.number}/${t.installment.total}` : null,
     place,
   ].filter(Boolean).join(' · ');

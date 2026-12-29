@@ -226,6 +226,8 @@ export interface FinanceData {
   /** Faturas pagas: `${cardId}:${month}`. */
   paidInvoices: string[];
   transactions: Transaction[];
+  /** As criadas pela pessoa; as do app ficam no catálogo. */
+  categories: Category[];
   rules: CategoryRule[];
   budgets: Budget[];
   goals: Goal[];

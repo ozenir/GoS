@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONTENT_MAX, GUTTER, elevation, radius, space, useLayout, useTheme } from '../theme';
 import { restOf, ScrollHost, useScroller } from '../tour/Spot';
 import { focusField, KeyboardForm, useFieldNav, useKeyboardHeight } from '../keyboard';
-import { SpaceSwitch, SpaceTag, useViewOnly } from '../domain/Spaces';
+import { SpaceTag, ViewOnlyTag, useViewOnly } from '../domain/Spaces';
 import { DemoNotice, EmptyState, InlineError } from './Bits';
 import { Button, IconButton } from './Button';
 import { errorMessage } from './Feedback';
@@ -168,7 +168,7 @@ export function TabScreen({ title, right, children, header, maxWidth = CONTENT_M
           <ScrollHost value={scroller}>
             <View style={{ gap: space.md }}>
               {header ?? <LargeHeader title={title} right={right} />}
-              <SpaceSwitch />
+              <ViewOnlyTag />
             </View>
             {children}
           </ScrollHost>

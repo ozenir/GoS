@@ -12,13 +12,17 @@ export * from './types';
 export { flushStorage, lastStorageError, setOpenFinanceProvider, useFinance, useHydrated } from './store/finance';
 export type { FinanceActions, FinanceStore, NewInvestment, NewScheduled, NewTransaction, SpaceAccess, SpaceRef } from './store/finance';
 export { useToday } from './store/clock';
+export { makePeriod } from './domain/ledger';
+export { monthPeriod, movePeriod, periodName, yearPeriod } from './domain/periods';
 export * from './store/hooks';
 export type { TransactionFilter } from './domain/filter';
+export type { CategoryMove } from './domain/categorize';
+export { normalizeText } from './domain/text';
 export type { Subscription, TransactionFlag } from './domain/insights';
 export type { OpenFinanceProvider } from './domain/openfinance';
 
 // Catálogos
-export { ASSET_CLASS_LABELS, CATEGORIES, categoryById, INSTITUTIONS, institutionById, TRANSFER_CATEGORY } from './domain/categories';
+export { ASSET_CLASS_LABELS, categoryById, categoryOf, chartSlots, COLOR_SLOTS, INSTITUTIONS, isCustomId, institutionById, TRANSFER_CATEGORY } from './domain/categories';
 export { goalPlan, goalProgress, INFLATION_CEILING, INFLATION_TARGET } from './domain/goals';
 export { movementKind, type MovementKind } from './domain/movement';
 

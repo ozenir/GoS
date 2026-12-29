@@ -17,9 +17,12 @@ const cat = (d: string, type: 'receita' | 'despesa' = 'despesa') => suggestCateg
 describe('categorização', () => {
   it('reconhece estabelecimentos brasileiros sem depender de acento ou caixa', () => {
     const cases: [string, string][] = [
-      ['PAG*PAO DE ACUCAR 0123', 'alimentacao'], ['Pão de Açúcar', 'alimentacao'], ['IFD*RESTAURANTE DO ZE', 'alimentacao'], ['UBER *TRIP', 'transporte'], ['UBER EATS', 'alimentacao'],
-      ['POSTO SHELL BR 101', 'transporte'], ['DROGASIL 1234', 'saude'], ['Netflix.com', 'assinaturas'], ['ALUGUEL JANEIRO', 'moradia'], ['UDEMY', 'educacao'], ['CINEMARK', 'lazer'],
-      ['APLICACAO RDB', 'investimentos'], ['XYZ COMERCIO', 'outros'], ['BARBEARIA DO JOAO', 'outros'],
+      ['PAG*PAO DE ACUCAR 0123', 'mercado'], ['Pão de Açúcar', 'mercado'], ['IFD*RESTAURANTE DO ZE', 'alimentacao'], ['UBER *TRIP', 'transporte'], ['UBER EATS', 'alimentacao'],
+      ['POSTO SHELL BR 101', 'transporte'], ['DROGASIL 1234', 'farmacia'], ['Netflix.com', 'assinaturas'], ['ALUGUEL JANEIRO', 'moradia'], ['UDEMY', 'educacao'], ['CINEMARK', 'lazer'],
+      ['APLICACAO RDB', 'investimentos'], ['XYZ COMERCIO', 'outros'], ['BARBEARIA DO JOAO', 'beleza'],
+      ['Parcela do financiamento', 'financiamentos'], ['Financiamento do carro', 'financiamentos'], ['Empréstimo Caixa', 'emprestimos'], ['Petz', 'pet'], ['SMART FIT', 'academia'],
+      ['Mercado Livre', 'compras'], ['Amazon Prime', 'assinaturas'], ['Amazon', 'compras'], ['Apple.com/bill', 'assinaturas'], ['ENEL SP', 'contas'], ['IPTU 2026', 'impostos'],
+      ['Seguro do carro', 'seguros'], ['Lojas Renner', 'roupas'], ['Airbnb', 'viagem'], ['Parcela da casa', 'financiamentos'], ['Plano de saúde', 'saude'],
     ];
     for (const [d, c] of cases) expect([d, cat(d)]).toEqual([d, c]);
     expect(cat('SALARIO EMPRESA X', 'receita')).toBe('salario');

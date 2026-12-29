@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { categoryById, formatDate, parseStatement, pickStatement, useFinance, type ImportPreview } from '@/core';
+import { formatDate, parseStatement, pickStatement, useCategories, useFinance, type ImportPreview } from '@/core';
 import { EmptyState, InlineError, Notice, Tag } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -36,6 +36,7 @@ function repeatedRows({ name, text, preview }: Statement, target: string): boole
 
 export default function Importar() {
   const accounts = useFinance((s) => s.accounts).filter((a) => !a.archived);
+  const categories = useCategories();
   const cards = useFinance((s) => s.cards);
   const run = useFinance((s) => s.importTransactions);
   const viewOnly = useViewOnly();
@@ -131,7 +132,7 @@ export default function Importar() {
                     first={i === 0}
                     leading={<CategoryTile categoryId={t.categoryId} transaction={t} size={36} />}
                     title={t.merchant || t.description}
-                    sub={`${formatDate(t.date, 'curta').slice(0, 5)} · ${repeats[i] ? 'já registrada' : categoryById(t.categoryId).name}`}
+                    sub={`${formatDate(t.date, 'curta').slice(0, 5)} · ${repeats[i] ? 'já registrada' : (categories.find((x) => x.id === t.categoryId)?.name ?? 'Transferência')}`}
                     trailing={<Txt variant="callout" tabular tone={t.type === 'receita' ? 'positive' : 'primary'} style={{ fontFamily: font.semibold }}>{t.type === 'receita' ? '+' : '-'}{money(t.amount)}</Txt>}
                   />
                 </View>

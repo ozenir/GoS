@@ -76,7 +76,9 @@ export function findRecurring(transactions: readonly Transaction[], today: DateI
   return out;
 }
 
-const NOT_SUBSCRIPTION = new Set(['moradia', 'alimentacao', 'transporte', 'investimentos']);
+const NOT_SUBSCRIPTION = new Set([
+  'moradia', 'contas', 'alimentacao', 'mercado', 'transporte', 'financiamentos', 'emprestimos', 'seguros', 'impostos', 'farmacia', 'investimentos',
+]);
 
 /** Assinaturas ativas: cobradas há no máximo 45 dias (ou 13 meses, se anuais). */
 export function findSubscriptions(transactions: readonly Transaction[], today: DateISO): Subscription[] {

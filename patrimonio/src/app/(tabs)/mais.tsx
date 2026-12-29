@@ -11,6 +11,7 @@ import { Row } from '@/ui/components/Rows';
 import { TabScreen } from '@/ui/components/Screen';
 import { Avatar } from '@/ui/components/TabBar';
 import { Txt } from '@/ui/components/Txt';
+import { useMode } from '@/ui/domain/Spaces';
 import { space, useTheme } from '@/ui/theme';
 import { CHAPTERS } from '@/ui/tour/chapters';
 import { Mascot } from '@/ui/tour/Mascot';
@@ -19,6 +20,7 @@ import { Spot } from '@/ui/tour/Spot';
 export default function Mais() {
   const { c, cat } = useTheme();
   const name = useFinance((s) => s.profile.name);
+  const mode = useMode();
   const demo = useFinance((s) => s.demo);
   const alerts = useAlerts().filter((a) => a.severity !== 'info').length;
   const cards = useCards().length;
@@ -27,9 +29,9 @@ export default function Mais() {
   const tutorial = learned === 0 ? 'O Patrick explica cada parte do app' : learned < CHAPTERS.length ? `${learned} de ${CHAPTERS.length} capítulos concluídos` : 'Reveja quando quiser';
   return (
     <TabScreen title="Mais">
-      <Press accessibilityLabel={`${name}, perfil e configurações`} to={0.985} onPress={() => router.push('/configuracoes')}>
+      <Press accessibilityLabel={`${name}, perfil e configurações${mode ? `. Conta no modo ${mode.name}` : ''}`} to={0.985} onPress={() => router.push('/configuracoes')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <Avatar name={name} size={56} />
+          <Avatar name={name} size={56} mode />
           <View style={{ flex: 1, gap: 4 }}>
             <Txt variant="title2">{name}</Txt>
             {demo ? <DemoNotice /> : <Txt variant="sub" tone="secondary">Perfil e configurações</Txt>}

@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { CATEGORIES, formatMonth, formatPct, useBudget, useFinance, useToday, type BudgetLine } from '@/core';
+import { formatMonth, formatPct, useBudget, useCategories, useCategory, useFinance, useToday, type BudgetLine } from '@/core';
 import { EmptyState, InlineError, ProgressBar, Tag } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Card, MoreLink, SectionHeader } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
-import { AmountInput, MonthNav, shiftMonth } from '@/ui/components/Form';
+import { MonthNav, shiftMonth } from '@/ui/components/Dates';
+import { AmountInput } from '@/ui/components/Form';
 import { CategoryTile } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
-import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { afterSheet, Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
+import { CategorySheet } from '@/ui/domain/CategoryPicker';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useTheme } from '@/ui/theme';
@@ -27,7 +28,8 @@ export default function Orcamento() {
   const { money, say } = useMoney();
   const [editing, setEditing] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
-  const missing = CATEGORIES.filter((x) => x.kind === 'despesa' && !b.lines.some((l) => l.category.id === x.id));
+  const taken = new Set([...b.lines.map((l) => l.category.id), 'investimentos']);
+  const missing = useCategories('despesa').filter((x) => !taken.has(x.id));
   const isNow = month === current;
   const over = b.lines.filter((l) => l.status === 'estourado');
   const pct = b.budget > 0 ? b.spent / b.budget : 0;
@@ -66,11 +68,7 @@ export default function Orcamento() {
         </>
       )}
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} title="Qual categoria?">
-        <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, overflow: 'hidden' }}>
-          {missing.map((x, i) => <Row key={x.id} first={i === 0} leading={<CategoryTile categoryId={x.id} size={36} />} title={x.name} chevron onPress={() => { setPicking(false); afterSheet(() => setEditing(x.id)); }} />)}
-        </View>
-      </Sheet>
+      <CategorySheet title="Qual categoria?" visible={picking} onClose={() => setPicking(false)} kind="despesa" without={taken} onPick={(id) => { setPicking(false); afterSheet(() => setEditing(id)); }} />
       <EditSheet categoryId={editing} initial={b.lines.find((l) => l.category.id === editing)?.budget ?? 0} onClose={() => setEditing(null)} />
     </Screen>
   );
@@ -105,7 +103,7 @@ function Line({ l, now, onPress, say }: { l: BudgetLine; now: boolean; onPress: 
 function EditSheet({ categoryId, initial, onClose }: { categoryId: string | null; initial: number; onClose: () => void }) {
   const [last, setLast] = useState(categoryId);
   if (categoryId && categoryId !== last) setLast(categoryId);
-  const name = CATEGORIES.find((x) => x.id === last)?.name ?? '';
+  const { name } = useCategory(last ?? 'outros');
   return (
     <Sheet visible={!!categoryId} onClose={onClose} title={`Limite para ${name.toLowerCase()}`}>
       {last ? <EditBody key={`${last}${categoryId ? 'a' : 'f'}`} id={last} initial={initial} onDone={onClose} /> : null}

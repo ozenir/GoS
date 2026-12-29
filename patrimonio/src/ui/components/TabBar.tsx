@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFinance } from '@/core';
 
 import { haptic } from '../haptics';
-import { useViewOnly } from '../domain/Spaces';
+import { useMode, useViewOnly } from '../domain/Spaces';
 import { TABS } from '../navigation';
 import { elevation, font, radius, space, useLayout, useTheme } from '../theme';
 import { Spot } from '../tour/Spot';
@@ -88,6 +88,7 @@ export function Rail() {
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const name = useFinance((s) => s.profile.name);
+  const mode = useMode();
   return (
     <View style={{ paddingLeft: space.lg, paddingVertical: space.lg, paddingTop: insets.top + space.lg, backgroundColor: c.bg }}>
       <View accessibilityRole="tablist" style={[{ flex: 1, width: 92, borderRadius: 30, borderCurve: 'continuous', backgroundColor: c.surface, alignItems: 'center', paddingVertical: space.xl }, elevation(c, isDark, 1)]}>
@@ -108,22 +109,36 @@ export function Rail() {
           </Spot>
         </View>
         <Spot id="nav.adicionar" radius={34}><AddButton size={52} /></Spot>
-        <Press accessibilityLabel="Configurações" onPress={() => router.navigate('/configuracoes')} style={{ marginTop: space.xl }}>
-          <Avatar name={name} size={44} />
+        <Press accessibilityLabel={mode ? `Configurações. Conta no modo ${mode.name}` : 'Configurações'} onPress={() => router.navigate('/configuracoes')} style={{ marginTop: space.xl }}>
+          <Avatar name={name} size={44} mode />
         </Press>
       </View>
     </View>
   );
 }
 
-/** Foto da pessoa ou, sem ela, as iniciais. */
-export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+/** Foto da pessoa ou, sem ela, as iniciais. Com `mode`, um pequeno ícone no canto diz se a conta está no Pessoal ou em um espaço. */
+export function Avatar({ name, size = 44, mode }: { name: string; size?: number; mode?: boolean }) {
   const initials = name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase() || 'P';
   const photo = useFinance((s) => s.profile.photo);
-  if (photo) return <Image source={{ uri: photo }} accessible={false} contentFit="cover" transition={160} style={{ width: size, height: size, borderRadius: size / 2 }} />;
+  const face = photo
+    ? <Image source={{ uri: photo }} accessible={false} contentFit="cover" transition={160} style={{ width: size, height: size, borderRadius: size / 2 }} />
+    : (
+      <LinearGradient colors={['#3B7BFF', '#5B45F0', '#8A1FD1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt variant="headline" color="#FFFFFF" maxFontSizeMultiplier={1} style={{ fontSize: size * 0.36, lineHeight: size * 0.46, fontFamily: font.bold }}>{initials}</Txt>
+      </LinearGradient>
+    );
+  return mode ? <View style={{ width: size, height: size }}>{face}<ModeBadge size={size * 0.42} /></View> : face;
+}
+
+function ModeBadge({ size }: { size: number }) {
+  const { c } = useTheme();
+  const mode = useMode();
+  if (!mode) return null;
+  const shared = mode.icon === 'house';
   return (
-    <LinearGradient colors={['#3B7BFF', '#5B45F0', '#8A1FD1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt variant="headline" color="#FFFFFF" maxFontSizeMultiplier={1} style={{ fontSize: size * 0.36, lineHeight: size * 0.46, fontFamily: font.bold }}>{initials}</Txt>
-    </LinearGradient>
+    <View style={{ position: 'absolute', right: -size * 0.24, bottom: -size * 0.18, width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: c.surface, backgroundColor: shared ? c.accent : c.textSecondary, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={mode.icon} size={size * 0.54} color={shared ? '#FFFFFF' : c.surface} strokeWidth={2.6} />
+    </View>
   );
 }

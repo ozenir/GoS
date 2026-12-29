@@ -5,7 +5,8 @@ import { ASSET_CLASS_LABELS, INSTITUTIONS, useFinance, useToday, type AssetClass
 import { Button } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
 import { confirm, toast } from '@/ui/components/Feedback';
-import { AmountInput, DateField, MoneyField, SelectField, TextField } from '@/ui/components/Form';
+import { DateField } from '@/ui/components/Dates';
+import { AmountInput, MoneyField, SelectField, TextField } from '@/ui/components/Form';
 import { goBack, ModalScreen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { LIQUIDITY, options } from '@/ui/domain/format';
@@ -64,9 +65,9 @@ export default function NovoInvestimento() {
         <MoneyField label="Total aplicado" value={invested} onChange={setInvested} />
       </Group>
       <Group>
-        <DateField first label="Aplicado em" value={start} max={today} onChange={(d) => d && setStart(d)} />
+        <DateField first label="Aplicado em" value={start} max={today} quick="passado" onChange={(d) => d && setStart(d)} />
         <TextField label="Taxa" value={rate} onChange={setRate} placeholder="Ex.: 110% do CDI" maxLength={40} returnKeyType="done" />
-        {dated ? <DateField label="Vencimento" optional value={maturity} min={start} onChange={setMaturity} /> : null}
+        {dated ? <DateField label="Vencimento" quick="prazo" optional value={maturity} min={start} onChange={setMaturity} /> : null}
         <SelectField label="Liquidez" value={liquidity} onChange={(v) => setLiquidity(v as Liquidity)} options={options(LIQUIDITY)} />
         <MoneyField label="Impostos e taxas" value={taxes} onChange={setTaxes} />
       </Group>

@@ -5,7 +5,7 @@ import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CATEGORIES, categoryById, formatDate, useFinance, useTransactionFlags, useTransactions, type Period, type Transaction, type TransactionType } from '@/core';
+import { formatDate, periodName, useCategories, useCategory, useFinance, useToday, useTransactionFlags, useTransactions, type Period, type Transaction, type TransactionType } from '@/core';
 import { Chip, DemoNotice, EmptyState, Segmented } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
@@ -18,9 +18,9 @@ import { LargeHeader, StatusStrip, TAB_BAR_SPACE } from '@/ui/components/Screen'
 import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
-import { PeriodPicker, periodText, usePeriodState } from '@/ui/domain/PeriodPicker';
-import { SpaceSwitch, useOpenSpace } from '@/ui/domain/Spaces';
-import { linkedTo } from '@/ui/domain/linked';
+import { PeriodPanel, usePeriodState } from '@/ui/domain/PeriodPicker';
+import { useOpenSpace, ViewOnlyTag } from '@/ui/domain/Spaces';
+import { fixedCategory } from '@/ui/domain/linked';
 import { askRemoval } from '@/ui/domain/removal';
 import { FLAG, TransactionRow, TYPE_LABEL, type Flag } from '@/ui/domain/TransactionRow';
 import { haptic } from '@/ui/haptics';
@@ -58,6 +58,8 @@ function Extrato() {
   }
 
   const list = useTransactions({ ...filters, query: query.trim() || undefined });
+  const today = useToday();
+  const chosen = useCategory(filters.categoryId ?? '');
   const flags = useTransactionFlags();
   const accounts = useFinance((s) => s.accounts);
   const cards = useFinance((s) => s.cards);
@@ -97,10 +99,10 @@ function Extrato() {
   };
   const chips: { key: keyof Filters; label: string }[] = [
     filters.type && { key: 'type' as const, label: TYPE_LABEL[filters.type] },
-    filters.period && { key: 'period' as const, label: periodText(filters.period) },
+    filters.period && { key: 'period' as const, label: periodName(filters.period, today) },
     filters.accountId && { key: 'accountId' as const, label: accounts.find((a) => a.id === filters.accountId)?.name ?? 'Conta' },
     filters.cardId && { key: 'cardId' as const, label: cards.find((a) => a.id === filters.cardId)?.name ?? 'Cartão' },
-    filters.categoryId && { key: 'categoryId' as const, label: categoryById(filters.categoryId).name },
+    filters.categoryId && { key: 'categoryId' as const, label: chosen.name },
     filters.flags && { key: 'flags' as const, label: FLAG[filters.flags].label },
   ].filter((x) => !!x);
 
@@ -119,7 +121,7 @@ function Extrato() {
             </>
           }
         />
-        <SpaceSwitch />
+        <ViewOnlyTag />
         <DemoNotice />
         <Spot id="extrato.busca" radius={22}><SearchField value={query} onChange={setQuery} placeholder="Buscar por nome, valor ou categoria" autoFocus={params.busca === '1'} /></Spot>
         {chips.length ? (
@@ -177,7 +179,7 @@ function Extrato() {
           return (
             <View style={wrap}>
               <View style={{ backgroundColor: c.surface, overflow: 'hidden', borderTopLeftRadius: index ? 0 : radius.xl, borderTopRightRadius: index ? 0 : radius.xl, borderBottomLeftRadius: last ? radius.xl : 0, borderBottomRightRadius: last ? radius.xl : 0 }}>
-                <SwipeRow onCategory={t.type === 'transferencia' || linkedTo(t) ? undefined : () => setEditing(t)} onDelete={() => erase(t)}>
+                <SwipeRow onCategory={fixedCategory(t) ? undefined : () => setEditing(t)} onDelete={() => erase(t)}>
                   <View style={{ backgroundColor: c.surface }}>
                     <TransactionRow t={t} flags={flags[t.id]} first={index === 0} />
                   </View>
@@ -238,6 +240,8 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
   }
   const accounts = useFinance((s) => s.accounts);
   const cards = useFinance((s) => s.cards);
+  const today = useToday();
+  const categories = useCategories();
   const periods = usePeriodState('mes');
   const any = { value: '', label: 'Todas' };
   const set = (patch: Filters) => setDraft((d) => ({ ...d, ...patch }));
@@ -255,12 +259,12 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
       <View style={{ gap: space.xl }}>
         <Segmented label="Tipo" value={draft.type ?? 'todas'} onChange={(v) => set({ type: v === 'todas' ? undefined : (v as TransactionType) })} options={[{ value: 'todas', label: 'Todas' }, { value: 'despesa', label: 'Despesas' }, { value: 'receita', label: 'Receitas' }, { value: 'transferencia', label: 'Transf.' }]} />
         <View style={{ gap: space.sm }}>
-          <Txt variant="sub" tone="secondary">Período{limited ? `: ${periodText(periods.period)}` : ''}</Txt>
+          <Txt variant="sub" tone="secondary">Período{limited ? `: ${periodName(periods.period, today)}` : ''}</Txt>
           <Segmented label="Período" value={limited ? 'limitado' : 'tudo'} onChange={(v) => setLimited(v === 'limitado')} options={[{ value: 'tudo', label: 'Todo o histórico' }, { value: 'limitado', label: 'Escolher período' }]} />
-          {limited ? <PeriodPicker bleed={false} state={periods} /> : null}
+          {limited ? <PeriodPanel state={periods} /> : null}
         </View>
         <Group>
-          <SelectField first label="Categoria" value={draft.categoryId ?? ''} onChange={(v) => set({ categoryId: v || undefined })} options={[any, ...CATEGORIES.map((x) => ({ value: x.id, label: x.name, categoryId: x.id }))]} />
+          <SelectField first label="Categoria" value={draft.categoryId ?? ''} onChange={(v) => set({ categoryId: v || undefined })} options={[any, ...categories.map((x) => ({ value: x.id, label: x.name, categoryId: x.id }))]} />
           <SelectField label="Conta" value={draft.accountId ?? ''} onChange={(v) => set({ accountId: v || undefined, cardId: undefined })} options={[any, ...accounts.map((a) => ({ value: a.id, label: a.name, icon: 'wallet' }))]} />
           <SelectField label="Cartão" value={draft.cardId ?? ''} onChange={(v) => set({ cardId: v || undefined, accountId: undefined })} options={[{ value: '', label: 'Todos' }, ...cards.map((a) => ({ value: a.id, label: a.name, sub: `final ${a.last4}`, icon: 'credit-card' }))]} />
         </Group>

@@ -9,9 +9,12 @@ export const contributionId = (investmentId: ID, unique: ID): string => `aporte:
 export const debtPaymentId = (debtId: ID, month: MonthISO, principal: Cents): string => `divida:${debtId}:${month}:${principal}`;
 
 const isPart = (t: Transaction, prefix: string) => t.externalId?.startsWith(prefix) ?? false;
-/** Lançamentos cujo valor e categoria não podem mudar sem desfazer o vínculo. */
+/** Lançamentos cujo valor não pode mudar sem desfazer o vínculo. */
 export const isLinked = (t: Transaction): boolean =>
   t.source === 'manual' && (isPart(t, 'aporte:') || isPart(t, 'divida:') || isPart(t, 'fatura:'));
+
+/** Só a parcela de uma dívida pode trocar de categoria: a do aporte e a da fatura dizem como elas são contadas. */
+export const hasFixedCategory = (t: Transaction): boolean => isLinked(t) && !isPart(t, 'divida:');
 
 export const debtPaidIn = (transactions: readonly Transaction[], debtId: ID, month: MonthISO): boolean =>
   transactions.some((t) => isPart(t, `divida:${debtId}:${month}:`));

@@ -147,10 +147,10 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
     spend(at(8), 'Aluguel', 'moradia', age > 5 ? 215_000 : 224_600, { recurrence: 'mensal' });
     spend(at(10), 'Condomínio', 'moradia', age > 9 ? 46_500 : 49_000, { method: 'boleto', recurrence: 'mensal' });
     spend(at(10), 'Unimed', 'saude', age > 4 ? 38_900 : 41_800, { method: 'boleto', recurrence: 'mensal' });
-    spend(at(12), 'Sabesp', 'moradia', cents(72, 98), { method: 'debito', recurrence: 'mensal' });
-    spend(at(15), 'Enel', 'moradia', cents(148, 236), { method: 'debito', recurrence: 'mensal' });
-    spend(at(17), 'Vivo Fibra', 'moradia', 11_990, { method: 'debito', recurrence: 'mensal' });
-    spend(at(20), 'Financiamento do carro', 'transporte', 108_940, { method: 'debito', recurrence: 'mensal' });
+    spend(at(12), 'Sabesp', 'contas', cents(72, 98), { method: 'debito', recurrence: 'mensal' });
+    spend(at(15), 'Enel', 'contas', cents(148, 236), { method: 'debito', recurrence: 'mensal' });
+    spend(at(17), 'Vivo Fibra', 'contas', 11_990, { method: 'debito', recurrence: 'mensal' });
+    spend(at(20), 'Financiamento do carro', 'financiamentos', 108_940, { method: 'debito', recurrence: 'mensal' });
     for (const d of [11, 25]) spend(at(d), 'Diarista Célia', 'moradia', 18_000, { account: 'demo-nu', time: hour(17) });
 
     if (applied.get(month)) push({
@@ -164,19 +164,19 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
     move(6, 13_000, 'demo-cash', 'Saque');
     if (age < 9 && k % 2 === 0) move(7, 20_000, 'demo-poup', 'Transferência para poupança');
 
-    for (const d of [3, 10, 17, 24]) spend(at(d), MARKETS[(d + k) % 4], 'alimentacao', cents(168, 298), { card: nu, time: hour(18) });
+    for (const d of [3, 10, 17, 24]) spend(at(d), MARKETS[(d + k) % 4], 'mercado', cents(168, 298), { card: nu, time: hour(18) });
     for (const d of [2, 9, 13, 21, 27]) spend(at(d), 'Padaria Real', 'alimentacao', cents(17, 42), { card: nu, time: hour(8) });
     for (const d of [4, 12, 19, 26]) spend(at(d), 'iFood', 'alimentacao', cents(44, 88), { card: nu, time: hour(20) });
     for (const d of [7, 22]) spend(at(d), RESTAURANTS[(d + k) % 4], 'alimentacao', cents(86, 158), { card: visa, time: hour(13) });
-    for (const d of [5, 19]) spend(at(d), 'Feira livre', 'alimentacao', cents(48, 74), { account: 'demo-cash', method: 'dinheiro', time: hour(9) });
+    for (const d of [5, 19]) spend(at(d), 'Feira livre', 'mercado', cents(48, 74), { account: 'demo-cash', method: 'dinheiro', time: hour(9) });
     for (const d of [2, 8, 14, 20, 26]) spend(at(d), 'Uber', 'transporte', cents(14, 39), { card: nu, time: hour(22) });
     for (const d of [6, 21]) spend(at(d), 'Posto Ipiranga', 'transporte', cents(158, 212), { card: visa, time: hour(7) });
     spend(at(23), 'Sem Parar', 'transporte', cents(28, 52), { card: visa });
-    for (const d of k % 3 === 0 ? [9, 23] : [16]) spend(at(d), 'Drogasil', 'saude', cents(34, 118), { card: nu, time: hour(19) });
+    for (const d of k % 3 === 0 ? [9, 23] : [16]) spend(at(d), 'Drogasil', 'farmacia', cents(34, 118), { card: nu, time: hour(19) });
     for (const d of [14, 28]) spend(at(d), BARS[(d + k) % 4], 'lazer', cents(62, 138), { card: visa, time: hour(21) });
     if (k % 4 === 1) spend(at(13), 'Livraria Cultura', 'educacao', cents(58, 126), { card: inter });
-    if (k % 3 === 2) spend(at(20), 'Renner', 'outros', cents(120, 240), { card: inter });
-    if (k % 5 === 2) spend(at(24), 'Petz', 'outros', cents(60, 140), { card: inter });
+    if (k % 3 === 2) spend(at(20), 'Renner', 'roupas', cents(120, 240), { card: inter });
+    if (k % 5 === 2) spend(at(24), 'Petz', 'pet', cents(60, 140), { card: inter });
 
     // Fase mais apertada, antes de a família organizar o orçamento.
     if (age > 8) {
@@ -186,11 +186,11 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
     }
 
     // Gastos que não se repetem, espalhados ao longo do ano.
-    if (age === 7) spend(at(10), 'Pousada Mar Azul', 'lazer', 164_000, { card: visa });
+    if (age === 7) spend(at(10), 'Pousada Mar Azul', 'viagem', 164_000, { card: visa });
     if (age === 5) spend(at(16), 'Oficina do Beto', 'transporte', 138_000, { account: 'demo-itau' });
     if (age === 3) spend(at(12), 'Clínica Sorriso', 'saude', 96_000, { card: visa });
-    if (age === 2) spend(at(22), 'Dell', 'outros', 172_000, { card: nu });
-    if (age === 1) spend(at(23), 'Decathlon', 'outros', 54_000, { card: nu });
+    if (age === 2) spend(at(22), 'Dell', 'compras', 172_000, { card: nu });
+    if (age === 1) spend(at(23), 'Decathlon', 'roupas', 54_000, { card: nu });
 
     const sub = (day: number, merchant: string, amount: Cents, card = nu, categoryId = 'assinaturas') =>
       spend(at(day), merchant, categoryId, amount, { card, recurrence: 'mensal' });
@@ -198,19 +198,19 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
     sub(8, 'Spotify', age > 6 ? 2_190 : 2_390);
     sub(12, 'Amazon Prime', 1_990);
     sub(16, 'iCloud+', 1_490, inter);
-    sub(11, 'Smart Fit', 11_990, inter, 'saude');
-    if (calendarMonth === 1) spend(at(22), 'IPVA', 'transporte', 138_000, { method: 'boleto', recurrence: 'anual' });
+    sub(11, 'Smart Fit', 11_990, inter, 'academia');
+    if (calendarMonth === 1) spend(at(22), 'IPVA', 'impostos', 138_000, { method: 'boleto', recurrence: 'anual' });
   });
 
   installments(dayInMonth(addMonthsToMonth(now, -13), 15), 'Tok&Stok', 'moradia', 318_000, 10, inter);
-  installments(dayInMonth(addMonthsToMonth(now, -8), 11), 'Fast Shop', 'outros', 478_800, 12, visa);
-  installments(dayInMonth(addMonthsToMonth(now, -3), 16), 'Magazine Luiza', 'moradia', 289_900, 10, visa);
-  installments(dayInMonth(addMonthsToMonth(now, -2), 2), 'LATAM Airlines', 'lazer', 218_400, 6, nu);
+  installments(dayInMonth(addMonthsToMonth(now, -8), 11), 'Fast Shop', 'compras', 478_800, 12, visa);
+  installments(dayInMonth(addMonthsToMonth(now, -3), 16), 'Magazine Luiza', 'compras', 289_900, 10, visa);
+  installments(dayInMonth(addMonthsToMonth(now, -2), 2), 'LATAM Airlines', 'viagem', 218_400, 6, nu);
 
   // Situações que os alertas precisam encontrar.
   spend(maxOf(dayInMonth(now, 1), addDays(today, -40)), 'Ticketmaster', 'lazer', 24_000, { card: visa, time: '12:04' });
   spend(addDays(today, -9), 'Churrascaria Gaúcha', 'alimentacao', 41_200, { card: visa, time: '15:32' });
-  for (const time of ['12:41', '12:42']) spend(addDays(today, -2), 'Farmácia Pague Menos', 'saude', 6_790, { card: nu, time });
+  for (const time of ['12:41', '12:42']) spend(addDays(today, -2), 'Farmácia Pague Menos', 'farmacia', 6_790, { card: nu, time });
   spend(addDays(today, -12), 'YouTube Premium', 'assinaturas', 2_490, { card: nu, recurrence: 'mensal' });
 
   data.transactions = transactions;
@@ -242,7 +242,7 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
 
   // ── Planejamento ──
   const budgets: [string, Cents][] = [
-    ['moradia', 390_000], ['alimentacao', 220_000], ['transporte', 180_000], ['saude', 75_000], ['educacao', 45_000], ['lazer', 60_000], ['assinaturas', 15_000],
+    ['moradia', 330_000], ['contas', 45_000], ['mercado', 130_000], ['alimentacao', 95_000], ['transporte', 70_000], ['saude', 45_000], ['farmacia', 25_000], ['educacao', 45_000], ['lazer', 23_000], ['assinaturas', 15_000],
   ];
   data.budgets = budgets.map(([categoryId, amount]) => ({ categoryId, amount }));
   data.goals = [

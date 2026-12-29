@@ -19,7 +19,7 @@ const JOYSTICK = [
 ];
 const px = (ch: string) => pixels(8, 8, 4, JOYSTICK, ch);
 
-export type IncomeKind = 'salario' | 'rendimentos' | 'servicos' | 'alugueis' | 'extras' | 'outras_receitas';
+export type IncomeKind = 'salario' | 'rendimentos' | 'servicos' | 'alugueis' | 'extras' | 'outras_receitas' | 'aposentadoria' | 'vendas' | 'reembolsos';
 
 export const EXPENSE_ART: Record<Exclude<MovementKind, IncomeKind>, Art> = {
   // Moradia e contas da casa
@@ -458,6 +458,111 @@ export const EXPENSE_ART: Record<Exclude<MovementKind, IncomeKind>, Art> = {
       [disc(24.5, 27, 2.8) + disc(39.5, 27, 2.8), '#26140A'],
       ['M27 35.5Q32 33 37 35.5 36 41 32 41T27 35.5z', '#26140A'],
       ['M32 40V44M27.5 45Q30 47 32 44 34 47 36.5 45', '#26140A', 2],
+    ],
+  },
+  // Contas, compromissos e cuidados
+  contas: {
+    ground: GROUND.tile, bg: '#3557E8',
+    art: [
+      { turn: -7, of: [
+        [box(13, 8, 33, 46, 3), '#FFF6E6'],
+        ['M19 16.5H40M19 23H33', '#B9C4F5', 3],
+        ['M19 31H28', '#F0402F', 3.6],
+        [box(19, 39, 2.5, 9) + box(23.5, 39, 1.5, 9) + box(27, 39, 3.5, 9) + box(32.5, 39, 1.5, 9), '#1B2340'],
+      ] },
+      [disc(46, 44, 13), '#FFC22E'],
+      ['M48.8 33.5L38.5 46.5H45L42.8 55 53.5 42H46.8z', '#7A3B00'],
+    ],
+  },
+  financiamentos: {
+    ground: GROUND.tile, bg: '#0F6F8F',
+    art: [
+      ['M13 31L31 15 49 31V53H13z', '#FFF6E6'],
+      ['M9 33L31 13 53 33', '#FF7A3D', 6],
+      [box(20, 38, 11, 15, 1.5), '#2C6BF2'],
+      [disc(45, 45, 13.5), '#D98E0B'],
+      [disc(45, 44, 13), '#FFD23A'],
+      ['M40.5 49L49.5 39', '#7A3B00', 3],
+      [disc(40.6, 40.2, 2.4) + disc(49.4, 47.8, 2.4), '#7A3B00'],
+    ],
+  },
+  emprestimos: {
+    ground: GROUND.tile, bg: '#5B3FD6',
+    art: [
+      { turn: -5, of: [
+        [box(9, 13, 46, 26, 4), '#1C7C4A'],
+        [box(9, 11, 46, 26, 4), '#3BC17A'],
+        [disc(32, 24, 7.5), '#D6F7E1'],
+        ['M32 20V28', '#1C7C4A', 2.8],
+        [disc(15.5, 24, 2) + disc(48.5, 24, 2), '#1C7C4A'],
+      ] },
+      ['M50 50H17M24 43.5L17 50 24 56.5', '#FFD23A', 5],
+    ],
+  },
+  seguros: {
+    ground: GROUND.shield, bg: '#22406E',
+    art: [
+      ['M32 12V8', '#FFD23A', 4],
+      ['M32 30V46a5.5 5.5 0 0 1-11 0', '#FFD23A', 4],
+      ['M9 33C9 19 19 11 32 11S55 19 55 33C51 29 43.5 29 40 33 36 29 28 29 24 33 20.5 29 13 29 9 33z', '#FF5A5F'],
+      ['M32 11C26 16 24 25 24 33 28 29 36 29 40 33 40 25 38 16 32 11z', '#FFC2C4'],
+      ['M32 11C45 11 55 19 55 33 51 29 43.5 29 40 33 40 25 38 16 32 11z', SHADE],
+    ],
+  },
+  impostos: {
+    ground: GROUND.octagon, bg: '#F6C445',
+    art: [
+      [oval(32, 33, 24, 23.5), '#A9470F'],
+      [oval(32, 32, 20, 20), '#C9601A'],
+      [disc(18.5, 19, 5) + disc(45.5, 19, 5), '#FFD9A0'],
+      [oval(32, 34, 15, 15.5), '#FFD9A0'],
+      [oval(32, 41.5, 8.5, 6.5), '#FFF3DC'],
+      [disc(26, 31, 2.4) + disc(38, 31, 2.4), '#3A1605'],
+      ['M27.8 36.5H36.2Q36 40.5 32 41 28 40.5 27.8 36.5z', '#3A1605'],
+      ['M32 40.5V43.5M27.5 44Q30 46.5 32 43.5 34 46.5 36.5 44', '#3A1605', 2],
+      ['M22.5 26.5L28 27.5M41.5 26.5L36 27.5', '#A9470F', 2.4],
+    ],
+  },
+  beleza: {
+    ground: GROUND.tile, bg: '#FF8DB6',
+    art: [
+      ['M23.5 43L43 10', '#FFFFFF', 5.5],
+      ['M40.5 43L21 10', '#D5DAE6', 5.5],
+      [disc(19.5, 48.5, 6.5), '#7A1646', 5],
+      [disc(44.5, 48.5, 6.5), '#7A1646', 5],
+      [disc(32, 28.5, 2.8), '#7A1646'],
+      ['M50 17V25M46 21H54', '#FFF3B0', 3],
+    ],
+  },
+  filhos: {
+    ground: GROUND.tile, bg: '#A9E3FA', bleed: true,
+    art: [
+      ['M12 38C13 31 21 33 26 36 23 32 21.5 28 21.5 23.5a11.5 11.5 0 0 1 23 0C44.5 28 43 31 41 34 51 35 55 42 52 50 48 57 20 57 15 51 12 47 11.5 43 12 38z', '#FFD23A'],
+      ['M41 34C51 35 55 42 52 50 48 57 20 57 15 51 28 54 44 50 41 34z', '#F2A900'],
+      ['M43.5 20.5L55 23 44 28.5z', '#FF6B2C'],
+      [disc(37.5, 20.5, 2.5), '#26140A'],
+      ['M23 41C27 48 36 48 40 41', '#D98E0B', 3.2],
+      ['M0 53C6 49 12 57 20 53S34 57 42 53 56 57 64 52V64H0z', '#2C8FD6'],
+    ],
+  },
+  roupas: {
+    ground: GROUND.tile, bg: '#12A595',
+    art: [
+      ['M22 12C25 19 39 19 42 12L57 21 51.5 33 45.5 30V54H18.5V30L12.5 33 7 21z', '#FFFFFF'],
+      ['M18.5 36.5H45.5M18.5 43.5H45.5', '#F0402F', 3.6],
+      ['M37 16.5Q40.5 15 42 12L57 21 51.5 33 45.5 30V54H37z', SHADE],
+      ['M22 12C25 19 39 19 42 12', '#0B6B60', 2.6],
+    ],
+  },
+  presentes: {
+    ground: GROUND.bubble, bg: '#FFE1C4',
+    art: [
+      ['M32 35C18 27 14 20 16.5 14 19 8 29 8 32 15 35 8 45 8 47.5 14 50 20 46 27 32 35z', '#E8274B'],
+      ['M32 35C46 27 50 20 47.5 14 45.5 9.5 41 8.5 37.5 10 45 17 41 27 32 35z', '#B8143A'],
+      ['M21.5 17.5Q22 14 25.5 13.5', '#FFB3C2', 3],
+      ['M18 42H26C31 42 32 46 37 46H41', '#A8622A', 6.5],
+      ['M18 49H40L53 41.5', '#C97E33', 7],
+      [box(8, 38, 11, 16, 2.5), '#2C6BF2'],
     ],
   },
   transferencia: {

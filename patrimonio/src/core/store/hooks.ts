@@ -1,5 +1,5 @@
 import type {
-  BudgetSummary, CalendarDay, CardSummary, CategoryKind, CategoryTotal, Cents, DailyPoint, DashboardSummary, DateISO, FinanceData, GoalProgress, HealthScore,
+  BudgetSummary, CalendarDay, CardSummary, Category, CategoryKind, CategoryTotal, Cents, DailyPoint, DashboardSummary, DateISO, FinanceData, GoalProgress, HealthScore,
   ID, InstallmentCommitment, Invoice, MonthISO, MonthlyFlow, MonthlyReport, NetWorthSnapshot, Period, PeriodKey, PortfolioSummary, SmartAlert, Transaction,
 } from '../types';
 import { smartAlerts } from '../domain/alerts';
@@ -15,11 +15,13 @@ import { accountBalances, categoryTotals, dailySpending, makePeriod, monthlyFlow
 import { dashboard, netWorthBreakdown, netWorthHistory } from '../domain/networth';
 import { portfolioSummary } from '../domain/portfolio';
 import { monthlyReport } from '../domain/report';
+import { allCategories, categoryById } from '../domain/categories';
+import { type CategoryMove, categoryMoves } from '../domain/categorize';
 import { useToday } from './clock';
 import { type FinanceStore, useFinance } from './finance';
 
 const SLICES = [
-  'accounts', 'cards', 'paidInvoices', 'transactions', 'budgets', 'goals', 'investments', 'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory', 'rates',
+  'accounts', 'cards', 'paidInvoices', 'transactions', 'categories', 'rules', 'budgets', 'goals', 'investments', 'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory', 'rates',
 ] as const satisfies readonly (keyof FinanceData)[];
 
 let snapshot: FinanceStore | null = null;
@@ -72,6 +74,13 @@ export const useAccountBalances = (): Record<ID, Cents> => useDerived('balances'
 export const useNetWorthHistory = (months: number): NetWorthSnapshot[] =>
   useDerived('history', [months], (d, today) => netWorthHistory(d, months, today));
 export const useNetWorthBreakdown = () => useDerived('breakdown', [], netWorthBreakdown);
+/** As do app e as criadas pela pessoa, na ordem de exibição. */
+export const useCategories = (kind?: CategoryKind): readonly Category[] => useDerived('catalog', [kind], () => allCategories(kind));
+/** Acompanha a mudança de nome ou de cor; `categoryById` sozinho, dentro de uma tela, não. */
+export const useCategory = (id: string): Category => useCategories().find((c) => c.id === id) ?? categoryById(id);
+/** Dia do lançamento mais antigo: antes dele não há período para mostrar. */
+export const useFirstDate = (): DateISO => useDerived('first', [], (d, today) => d.transactions.reduce((m, t) => (t.date < m ? t.date : m), today));
+export const useCategoryMoves = (): CategoryMove[] => useDerived('moves', [], categoryMoves);
 export const useBudget = (month: MonthISO): BudgetSummary => useDerived('budget', [month], (d, today) => budgetSummary(d, month, today));
 export const useGoals = (): GoalProgress[] => useDerived('goals', [], (d, today) => d.goals.map((g) => goalProgress(g, today)));
 /** Salário de um mês comum; null se nenhum foi registrado. */

@@ -45,6 +45,10 @@ Antes do primeiro envio, troque `com.patrimonio.app` em `app.json` por um identi
 
 O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
+## Categorias
+
+As que vêm no app estão em `src/core/domain/categories.ts`; as da pessoa têm id `cat-…`, ficam nos dados e sincronizam com o resto. Um id publicado não sai mais da lista, porque há movimentações que o usam. O mesmo vale para os desenhos de `CATEGORY_ICONS` (`src/ui/icons.ts`). As palavras que levam uma compra à categoria estão em `categorize.ts`.
+
 ## Publicar na web (Netlify)
 
 `npm run netlify` gera `patrimonio-netlify.zip`. Descompacte e arraste a pasta para o painel do Netlify. No iPhone, abra o endereço no Safari e use Compartilhar → Adicionar à Tela de Início. Os dados ficam só no navegador de cada aparelho.

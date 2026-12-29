@@ -7,7 +7,8 @@ import { Chip, Notice, Segmented } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
 import { confirm, toast } from '@/ui/components/Feedback';
-import { AmountInput, DateField, MoneyField, TextField } from '@/ui/components/Form';
+import { DateField } from '@/ui/components/Dates';
+import { AmountInput, MoneyField, TextField } from '@/ui/components/Form';
 import { goBack, ModalScreen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { GOAL_KIND } from '@/ui/domain/format';
@@ -63,7 +64,7 @@ export default function NovaMeta() {
       <Group>
         <TextField first label="Nome" value={name} onChange={setName} placeholder={GOAL_KIND[kind].label} maxLength={40} returnKeyType="done" />
         <MoneyField label="Já guardado" value={saved} onChange={setSaved} />
-        <DateField label="Prazo" value={deadline} min={today} onChange={(d) => d && setDeadline(d)} />
+        <DateField label="Prazo" quick="prazo" value={deadline} min={today} onChange={(d) => d && setDeadline(d)} />
         <MoneyField label="Aporte mensal" value={monthly} onChange={setMonthly} />
       </Group>
       <View style={{ gap: space.sm }}>

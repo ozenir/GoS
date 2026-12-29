@@ -1,5 +1,5 @@
 import type { BudgetLine, BudgetSummary, Cents, DateISO, FinanceData, MonthISO, Transaction } from '../types';
-import { CATEGORIES } from './categories';
+import { allCategories } from './categories';
 import { merchantKey } from './categorize';
 import { addDays, addMonthsToMonth, dayOf, diffMonthsOfMonth, monthEnd, monthLength, monthOf, monthStart } from './dates';
 import { findRecurring, median } from './insights';
@@ -74,7 +74,7 @@ export function recurringAmounts(transactions: readonly Transaction[], today: Da
 export function budgetSummary(data: Pick<FinanceData, 'budgets' | 'transactions'>, month: MonthISO, today: DateISO): BudgetSummary {
   const recurring = recurringAmounts(data.transactions, today);
   const lines: BudgetLine[] = [];
-  for (const category of CATEGORIES) {
+  for (const category of allCategories('despesa')) {
     const b = data.budgets.find((x) => x.categoryId === category.id);
     if (!b || b.amount <= 0) continue;
     const { spent, projected } = projectCategory(data.transactions, category.id, month, today, recurring);

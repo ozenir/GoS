@@ -1,14 +1,15 @@
-import type { Account, FinanceData, Goal, Investment, ScheduledItem } from '../types';
+import type { Account, Category, FinanceData, Goal, Investment, ScheduledItem } from '../types';
+import { isCustomId } from '../domain/categories';
 import * as check from '../domain/validate';
 
 /** Os dados viram registros independentes, `tipo/identificador`: dois aparelhos só disputam o que os dois mudaram. */
 export type Records = Map<string, unknown>;
 export type Entry = [key: string, value: unknown];
 
-const LISTS = ['accounts', 'cards', 'transactions', 'rules', 'budgets', 'goals', 'investments', 'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory'] as const;
+const LISTS = ['accounts', 'cards', 'transactions', 'categories', 'rules', 'budgets', 'goals', 'investments', 'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory'] as const;
 type List = (typeof LISTS)[number];
 const CHECK: { [K in List]: (v: unknown) => FinanceData[K][number] } = {
-  accounts: check.account, cards: check.card, transactions: check.transaction, rules: check.rule, budgets: check.budget, goals: check.goal,
+  accounts: check.account, cards: check.card, transactions: check.transaction, categories: check.category, rules: check.rule, budgets: check.budget, goals: check.goal,
   investments: check.investment, assets: check.asset, debts: check.debt, scheduled: check.scheduled, connections: check.connection, netWorthHistory: check.snapshot,
 };
 const idOf = (kind: List, x: FinanceData[List][number]): string =>
@@ -153,7 +154,7 @@ export function merge(local: Records, seen: Readonly<Record<string, string>>, re
       out.set(k, theirs); // a mistura dos campos não faz sentido: vale o registro inteiro que já está no servidor
     }
   }
-  return keepAccounts(out, local, bases);
+  return keepCategories(keepAccounts(out, local, bases), local, bases);
 }
 
 /** Uma conta apagada em um aparelho e usada em outro volta como arquivada: movimentação sem conta não existe. */
@@ -167,6 +168,18 @@ function keepAccounts(out: Records, local: Records, bases: Readonly<Record<strin
       const old = (local.get(key) ?? bases[key]) as Account | undefined;
       out.set(key, { ...(old ?? { id, name: 'Conta removida', institutionId: 'outra', kind: 'corrente', openingBalance: 0, source: 'manual' }), archived: true });
     }
+  }
+  return out;
+}
+/** Da mesma forma, uma categoria apagada em um aparelho e usada em outro volta: o lançamento não perde o nome que a pessoa deu. */
+function keepCategories(out: Records, local: Records, bases: Readonly<Record<string, unknown>>): Records {
+  for (const [k, v] of out) {
+    if (!['transactions', 'budgets', 'rules'].includes(kindOf(k))) continue;
+    const { categoryId, type } = v as { categoryId: string; type?: string };
+    const key = `categories/${categoryId}`;
+    if (!isCustomId(categoryId) || out.has(key)) continue;
+    const old = (local.get(key) ?? bases[key]) as Category | undefined;
+    out.set(key, old ?? { id: categoryId, name: 'Categoria removida', kind: type === 'receita' ? 'receita' : 'despesa', icon: 'tag', colorSlot: 0 });
   }
   return out;
 }

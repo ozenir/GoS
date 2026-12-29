@@ -1,6 +1,6 @@
 import { View, type ColorValue } from 'react-native';
 
-import { movementKind, type Transaction } from '@/core';
+import { isCustomId, movementKind, type Transaction, useCategory } from '@/core';
 
 import { MovementIcon } from '../domain/movementArt';
 import { ICONS, type IconName } from '../icons';
@@ -39,7 +39,23 @@ export function Tile({ icon, color, size = 42, plain }: { icon: IconName; color:
   );
 }
 
-/** Ilustração da categoria; com a movimentação em mãos, a do tipo exato (padaria, pedágio, academia…). */
-export function CategoryTile({ categoryId, transaction, size }: { categoryId: string; transaction?: Pick<Transaction, 'type' | 'categoryId' | 'merchant' | 'description'>; size?: number }) {
+/**
+ * Ilustração da categoria; com a movimentação em mãos, a do tipo exato (padaria, pedágio, consórcio…).
+ * A que a pessoa criou tem o desenho e a cor que ela escolheu.
+ */
+export function CategoryTile({ categoryId, transaction, size = 42 }: { categoryId: string; transaction?: Pick<Transaction, 'type' | 'categoryId' | 'merchant' | 'description'>; size?: number }) {
+  const own = useCategory(categoryId);
+  if (isCustomId(own.id)) return <OwnTile icon={own.icon} slot={own.colorSlot} size={size} />;
   return <MovementIcon kind={movementKind(transaction ?? { type: 'despesa', categoryId, description: '' })} size={size} />;
+}
+
+export function OwnTile({ icon, slot, size = 42 }: { icon: string; slot: number; size?: number }) {
+  const { cat } = useTheme();
+  return (
+    <View style={{ width: size, height: size, padding: size / 32 }}>
+      <View style={{ flex: 1, borderRadius: size * 0.27, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: cat(slot) }}>
+        <Icon name={iconOr(icon, 'tag')} size={Math.round(size * 0.54)} color="#FFFFFF" strokeWidth={2} />
+      </View>
+    </View>
+  );
 }

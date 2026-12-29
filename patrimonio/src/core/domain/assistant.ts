@@ -3,7 +3,7 @@ import { smartAlerts } from './alerts';
 import { budgetSummary, recurringAmounts } from './budget';
 import { cashEvents } from './calendar';
 import { cardSummary, commitments } from './cards';
-import { CATEGORIES, categoryById, institutionById } from './categories';
+import { allCategories, categoryById, institutionById, isCustomId } from './categories';
 import { merchantKey } from './categorize';
 import {
   addDays, addMonths, addMonthsToMonth, dayOf, diffDays, isDateISO, makeDate, monthEnd, monthOf, monthRange, monthStart, MONTHS_LONG,
@@ -44,22 +44,37 @@ export const ASSISTANT_SUGGESTIONS: string[] = [
 // ───────────── Compreensão ─────────────
 
 const SYNONYMS: Record<string, string[]> = {
-  moradia: ['moradia', 'casa', 'habitacao', 'contas de casa'],
-  alimentacao: ['alimentacao', 'comida', 'mercado', 'supermercado', 'supermercados', 'restaurante', 'restaurantes', 'delivery', 'comer'],
+  moradia: ['moradia', 'casa', 'habitacao', 'aluguel'],
+  contas: ['contas da casa', 'contas de casa', 'luz', 'agua', 'energia', 'internet', 'gas'],
+  financiamentos: ['financiamentos', 'financiamento'],
+  emprestimos: ['emprestimos', 'emprestimo'],
+  mercado: ['mercado', 'mercados', 'supermercado', 'supermercados', 'feira', 'compras do mes'],
+  alimentacao: ['alimentacao', 'comida', 'restaurante', 'restaurantes', 'delivery', 'comer'],
   transporte: ['transporte', 'transportes', 'locomocao', 'carro', 'combustivel', 'gasolina'],
-  saude: ['saude', 'farmacia', 'remedio', 'remedios', 'medico'],
+  saude: ['saude', 'medico', 'medicos', 'dentista', 'consultas'],
+  farmacia: ['farmacia', 'farmacias', 'remedio', 'remedios'],
+  academia: ['academia', 'esporte', 'esportes'],
+  beleza: ['beleza', 'salao', 'barbeiro', 'cabeleireiro'],
+  pet: ['pet', 'pets', 'cachorro', 'gato', 'veterinario'],
+  filhos: ['filhos', 'filho', 'filha', 'criancas'],
   educacao: ['educacao', 'estudo', 'estudos', 'escola', 'curso', 'cursos'],
+  compras: ['compras', 'compras online'],
+  roupas: ['roupas', 'roupa', 'calcados', 'sapatos'],
   lazer: ['lazer', 'diversao', 'entretenimento'],
+  viagem: ['viagem', 'viagens'],
+  presentes: ['presentes', 'presente', 'doacoes'],
+  seguros: ['seguros', 'seguro'],
+  impostos: ['impostos', 'imposto', 'taxas'],
   assinaturas: ['assinaturas', 'assinatura', 'streaming'],
   outros: ['outros'],
   salario: ['salario'], servicos: ['servicos prestados', 'freelance', 'freelas', 'freela'], alugueis: ['alugueis'], rendimentos: ['rendimentos'], extras: ['receitas extras'],
+  aposentadoria: ['aposentadoria', 'beneficios'], vendas: ['vendas', 'venda'], reembolsos: ['reembolsos', 'reembolso'],
 };
 
 function findCategory(q: string, kind: 'despesa' | 'receita') {
   let best: { id: string; size: number } | null = null;
-  for (const c of CATEGORIES) {
-    if (c.kind !== kind) continue;
-    for (const term of SYNONYMS[c.id] ?? []) if (containsWords(q, term) && term.length > (best?.size ?? 0)) best = { id: c.id, size: term.length };
+  for (const c of allCategories(kind)) {
+    for (const term of isCustomId(c.id) ? [normalizeText(c.name)] : SYNONYMS[c.id] ?? []) if (containsWords(q, term) && term.length > (best?.size ?? 0)) best = { id: c.id, size: term.length };
   }
   return best ? categoryById(best.id) : null;
 }
@@ -496,7 +511,7 @@ function whereToSave({ data, today }: Ctx): AssistantAnswer {
   const steps: string[] = [];
   const over = budgetSummary(data, monthOf(today), today).lines.filter((l) => l.status === 'estourado')[0];
   if (over) steps.push(`**${over.category.name}** já passou do orçamento em ${money(over.spent - over.budget)} neste mês.`);
-  const flexible = spent.filter((c) => ['alimentacao', 'lazer', 'transporte', 'outros'].includes(c.id))[0];
+  const flexible = spent.filter((c) => ['mercado', 'alimentacao', 'lazer', 'transporte', 'compras', 'roupas', 'viagem', 'beleza', 'outros'].includes(c.id))[0];
   if (flexible) steps.push(`**${flexible.name}** leva ${money(flexible.month)} por mês. Reduzir 10% guarda ${money(Math.round(flexible.month * 1.2))} em um ano.`);
   const subs = findSubscriptions(data.transactions, today);
   if (subs.length) steps.push(`**Assinaturas** somam ${money(subs.reduce((s, x) => s + x.monthly, 0) * 12)} por ano, em ${plural(subs.length, 'serviço', 'serviços')}. Há alguma sem uso?`);

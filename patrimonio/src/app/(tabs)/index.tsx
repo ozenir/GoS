@@ -17,7 +17,8 @@ import { Avatar } from '@/ui/components/TabBar';
 import { Txt } from '@/ui/components/Txt';
 import { CategoryDonut } from '@/ui/domain/CategoryDonut';
 import { CardStack } from '@/ui/domain/CreditCard';
-import { PeriodPicker, periodText, usePeriodState, type PeriodState } from '@/ui/domain/PeriodPicker';
+import { useMode } from '@/ui/domain/Spaces';
+import { PeriodPicker, usePeriodState, type PeriodState } from '@/ui/domain/PeriodPicker';
 import { useOpenSpace } from '@/ui/domain/Spaces';
 import { SpendingChart } from '@/ui/domain/SpendingChart';
 import { TransactionRow } from '@/ui/domain/TransactionRow';
@@ -49,7 +50,7 @@ export default function Inicio() {
   );
   const summary = (
     <View style={{ gap: space.lg }}>
-      <SectionHeader title="Resumo" right={<Txt variant="sub" tone="secondary">{periodText(state.period)}</Txt>} />
+      <SectionHeader title="Resumo" />
       <Spot id="inicio.resumo" style={{ gap: space.lg }}>
         <PeriodPicker state={state} />
         <Kpis state={state} />
@@ -102,14 +103,15 @@ function Header() {
   const name = useFinance((s) => s.profile.name);
   const hidden = useFinance((s) => s.settings.hideValues);
   const setSettings = useFinance((s) => s.setSettings);
+  const mode = useMode();
   const { wide } = useLayout();
   const { c } = useTheme();
   const urgent = useAlerts().filter((a) => a.severity !== 'info').length;
   const search = () => router.navigate({ pathname: '/movimentacoes', params: { busca: '1' } });
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <Press accessibilityLabel={`${name}, abrir configurações`} onPress={() => router.push('/configuracoes')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flex: 1, minHeight: 48 }}>
-        {wide ? null : <Avatar name={name} />}
+      <Press accessibilityLabel={`${name}, abrir configurações${mode ? `. Conta no modo ${mode.name}` : ''}`} onPress={() => router.push('/configuracoes')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flex: 1, minHeight: 48 }}>
+        {wide ? null : <Avatar name={name} mode />}
         <View style={{ flex: 1 }}>
           <Txt variant="caption" tone="secondary" numberOfLines={1}>{greeting()}</Txt>
           <Txt variant={wide ? 'title' : 'headline'} numberOfLines={1}>{name}</Txt>

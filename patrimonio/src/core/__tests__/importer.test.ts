@@ -81,7 +81,7 @@ describe('CSV', () => {
     const p = parseStatement(csv, 'nubank-2026-01.csv', d);
     expect(p.cardId).toBe('c');
     expect(p.rows.map((r) => [r.transaction.type, r.transaction.amount, r.transaction.categoryId])).toEqual([
-      ['despesa', 2_590, 'transporte'], ['despesa', 10_000, 'outros'], ['transferencia', 30_000, 'transferencia'], ['receita', 2_590, 'transporte'],
+      ['despesa', 2_590, 'transporte'], ['despesa', 10_000, 'compras'], ['transferencia', 30_000, 'transferencia'], ['receita', 2_590, 'transporte'],
     ]);
     const done = commit(d, p);
     expect(done.count).toBe(4);

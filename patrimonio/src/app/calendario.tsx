@@ -8,7 +8,7 @@ import { EmptyState, Notice } from '@/ui/components/Bits';
 import { IconButton } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
-import { monthGrid, MonthNav, shiftMonth } from '@/ui/components/Form';
+import { monthGrid, MonthNav, MonthSwipe, shiftMonth } from '@/ui/components/Dates';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
@@ -41,6 +41,7 @@ export default function Calendario() {
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const selected = byDate.get(picked) ?? days[0];
   const change = (m: string) => { setMonth(m); setPicked(m === today.slice(0, 7) ? today : `${m}-01`); };
+  const limits = { min: shiftMonth(today.slice(0, 7), -14), max: shiftMonth(today.slice(0, 7), 12) };
   const lowest = days.filter((d) => d.date >= today).reduce<CalendarDay | null>((m, d) => (!m || d.projectedBalance < m.projectedBalance ? d : m), null);
 
   const mark = (e: CalendarEvent) => {
@@ -59,9 +60,12 @@ export default function Calendario() {
       {lowest && lowest.projectedBalance < 0 ? <Notice tone="warning" icon="triangle-alert">Em {formatDate(lowest.date, 'curta').slice(0, 5)} o saldo previsto é de {money(lowest.projectedBalance)}.</Notice> : null}
       <Spot id="calendario.mes">
       <Card style={{ padding: space.sm, paddingBottom: space.md }}>
-        <MonthNav month={month} onChange={change} min={shiftMonth(today.slice(0, 7), -14)} max={shiftMonth(today.slice(0, 7), 12)} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <MonthNav month={month} onChange={change} {...limits} />
+        <View style={{ flexDirection: 'row' }}>
           {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <View key={i} aria-hidden style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 6 }}><Txt variant="micro" tone="tertiary">{d}</Txt></View>)}
+        </View>
+        <MonthSwipe month={month} onChange={change} {...limits}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {monthGrid(month).map((d, i) => {
             if (!d) return <View key={`v${i}`} style={{ width: `${100 / 7}%`, height: 52 }} />;
             const day = byDate.get(d);
@@ -88,6 +92,7 @@ export default function Calendario() {
             );
           })}
         </View>
+        </MonthSwipe>
         <View style={{ flexDirection: 'row', gap: space.lg, justifyContent: 'center', marginTop: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.positive }} /><Txt variant="caption" tone="secondary">Entra</Txt></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 11, height: 4, borderRadius: 2, backgroundColor: c.negative }} /><Txt variant="caption" tone="secondary">Sai</Txt></View>

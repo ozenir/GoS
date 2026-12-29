@@ -2,7 +2,7 @@ import type {
   Cents, CategoryKind, CategoryTotal, DailyPoint, DateISO, FinanceData, ID, MonthISO, MonthlyFlow, Period, PeriodKey,
   Transaction,
 } from '../types';
-import { CATEGORIES, categoryById, INVESTMENT_CATEGORY } from './categories';
+import { allCategories, categoryById, categoryOf, INVESTMENT_CATEGORY } from './categories';
 import {
   addDays, addMonths, addMonthsToMonth, dayOf, diffDays, lastMonths, minDate, monthEnd, monthOf, monthStart,
   toDayNumber, fromDayNumber,
@@ -28,7 +28,7 @@ export function expenseOf(t: Transaction): Cents {
 }
 
 export const isRefund = (t: Transaction): boolean =>
-  t.type === 'receita' && (t.cardId !== undefined || categoryById(t.categoryId).kind === 'despesa');
+  t.type === 'receita' && (t.cardId !== undefined || categoryOf(t).kind === 'despesa');
 
 export const isInvoicePayment = (t: Transaction): boolean => t.type === 'transferencia' && t.cardId !== undefined;
 
@@ -142,12 +142,12 @@ export function categoryTotals(
     if (!inRange(t, from, to)) continue;
     const value = kind === 'despesa' ? expenseOf(t) : incomeOf(t);
     if (value === 0) continue;
-    let id = categoryById(t.categoryId).id;
+    let id = categoryOf(t).id;
     if (kind === 'receita' && categoryById(id).kind !== 'receita') id = 'outras_receitas';
     const cur = acc.get(id) ?? { total: 0, count: 0 };
     acc.set(id, { total: cur.total + value, count: cur.count + 1 });
   }
-  const rows = CATEGORIES.filter((c) => (acc.get(c.id)?.total ?? 0) > 0).map((category) => ({
+  const rows = allCategories().filter((c) => (acc.get(c.id)?.total ?? 0) > 0).map((category) => ({
     category, ...acc.get(category.id)!,
   }));
   const total = rows.reduce((s, r) => s + r.total, 0);

@@ -6,10 +6,11 @@ import { categoryById, formatMoney, suggestCategory, useFinance, useToday, type 
 import { Chip, Notice, Segmented } from '@/ui/components/Bits';
 import { MoreLink, Group } from '@/ui/components/Card';
 import { toast } from '@/ui/components/Feedback';
-import { AmountInput, DateField, SelectField, TextField } from '@/ui/components/Form';
+import { DateField } from '@/ui/components/Dates';
+import { AmountInput, SelectField, TextField } from '@/ui/components/Form';
 import { goBack, ModalScreen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
-import { CategoryGrid } from '@/ui/domain/CategoryPicker';
+import { CategoryField } from '@/ui/domain/CategoryPicker';
 import { METHOD, options, RECURRENCE } from '@/ui/domain/format';
 import { haptic } from '@/ui/haptics';
 import { linkedTo } from '@/ui/domain/linked';
@@ -106,7 +107,7 @@ export default function NovaTransacao() {
     return (
       <ModalScreen title="Editar movimentação" onSave={save} saveLabel="Salvar alterações">
         <Money value={existing.amount} variant="hero" align="center" style={{ marginVertical: space.xl }} />
-        <Notice icon="link">Ligado a {linked === 'investimento' ? 'um investimento' : `uma ${linked}`}: valor, data e categoria não mudam aqui. Para corrigir, exclua e registre de novo.</Notice>
+        <Notice icon="link">Ligado a {linked === 'investimento' ? 'um investimento' : `uma ${linked}`}: o valor e a data não mudam aqui. Para corrigir, exclua e registre de novo.</Notice>
         <Group>
           <TextField first label="Descrição" value={description} onChange={setDescription} maxLength={80} returnKeyType="done" />
           <TextField label="Observação" value={notes} onChange={setNotes} placeholder="Opcional" maxLength={200} />
@@ -144,7 +145,7 @@ export default function NovaTransacao() {
       ) : (
         <View style={{ gap: space.sm }}>
           <Txt variant="sub" tone="secondary">Categoria{!category && guess ? ' sugerida' : ''}</Txt>
-          <CategoryGrid kind={type} value={chosen} onChange={setCategory} />
+          <CategoryField key={type} kind={type} value={chosen} onChange={setCategory} />
         </View>
       )}
 
@@ -156,7 +157,7 @@ export default function NovaTransacao() {
 
       <Group>
         <TextField first label="Descrição" value={description} onChange={setDescription} placeholder="Opcional" maxLength={80} returnKeyType="done" />
-        <DateField label="Data" value={date} onChange={(d) => d && setDate(d)} />
+        <DateField label="Data" quick="passado" steps value={date} onChange={(d) => d && setDate(d)} />
         {isCard && !existing ? (
           <SelectField label="Parcelas" value={String(installments)} onChange={(v) => setInstallments(Number(v))} options={Array.from({ length: 24 }, (_, i) => ({ value: String(i + 1), label: i === 0 ? 'À vista' : `${i + 1}x de ${formatMoney(Math.floor(amount / (i + 1)))}` }))} />
         ) : null}

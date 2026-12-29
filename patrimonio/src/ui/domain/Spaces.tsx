@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -7,12 +7,9 @@ import { openSpace, type SpaceAccess, type SpaceRef, useAccount, useFinance } fr
 import { InlineError, Tag } from '../components/Bits';
 import { Group } from '../components/Card';
 import { toast } from '../components/Feedback';
-import { Icon } from '../components/Icon';
-import { Press } from '../components/Press';
 import { Row } from '../components/Rows';
-import { afterSheet, Sheet } from '../components/Sheet';
-import { Txt } from '../components/Txt';
-import { font, radius, space, useTheme } from '../theme';
+import { haptic } from '../haptics';
+import { space } from '../theme';
 import { capitalize } from './format';
 import { useAttempt } from './useAttempt';
 
@@ -40,48 +37,39 @@ export const useAuthor = (transactionId: string): string | undefined => useFinan
   return !by || by === s.link.user ? 'Você' : capitalize(by);
 });
 
-export function SpaceList({ onDone }: { onDone?: () => void }) {
+/** Troca o modo da conta: só a pessoa, ou um espaço compartilhado. */
+export function SpaceList({ title, footer, children }: { title?: string; footer?: string; children?: ReactNode }) {
   const spaces = useSpaces();
   const open = useOpenSpace();
   const { error, attempt } = useAttempt();
-  const go = (id: string | null) => attempt(async () => { await openSpace(id); onDone?.(); });
+  const go = (id: string | null, name: string) => attempt(async () => {
+    if ((open?.id ?? null) === id) return;
+    await openSpace(id);
+    haptic.success();
+    toast(`Conta no modo ${name}`);
+  });
   return (
     <View style={{ gap: space.md }}>
-      <Group>
-        <Row first icon="lock" title="Pessoal" sub="Só você vê" selected={!open} onPress={() => go(null)} />
-        {spaces.map((x) => <Row key={x.id} icon="house" title={x.name} sub={x.access === 'ver' ? 'Compartilhado, você só vê' : 'Compartilhado'} selected={open?.id === x.id} onPress={() => go(x.id)} />)}
+      <Group title={title} footer={footer}>
+        <Row first icon="lock" title="Pessoal" sub="Só você vê" selected={!open} onPress={() => go(null, 'Pessoal')} />
+        {spaces.map((x) => <Row key={x.id} icon="house" title={x.name} sub={x.access === 'ver' ? 'Compartilhado, você só vê' : 'Compartilhado'} selected={open?.id === x.id} onPress={() => go(x.id, x.name)} />)}
+        {children}
       </Group>
       <InlineError message={error} />
     </View>
   );
 }
 
-/** Onde a pessoa está e o caminho para trocar. Só aparece para quem participa de algum espaço. */
-export function SpaceSwitch() {
-  const { c } = useTheme();
+/** Qual modo está aberto. Nada para quem não participa de nenhum espaço: não há o que distinguir. */
+export function useMode(): { name: string; icon: 'house' | 'lock' } | null {
   const some = useSpaces().length > 0;
   const open = useOpenSpace();
-  const [picking, setPicking] = useState(false);
-  if (!some && !open) return null;
-  const name = open?.name ?? 'Pessoal';
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <Press
-        accessibilityLabel={`Espaço aberto: ${name}. Trocar`} feedback="select" onPress={() => setPicking(true)} hitSlop={{ top: 4, bottom: 4 }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 38, paddingLeft: 12, paddingRight: 10, borderRadius: radius.pill, backgroundColor: open ? c.accentSoft : c.surface }}>
-        <Icon name={open ? 'house' : 'lock'} size={15} color={open ? c.accent : c.textSecondary} strokeWidth={2} />
-        <Txt variant="sub" color={open ? c.accent : c.text} numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: font.semibold }}>{name}</Txt>
-        <Icon name="chevron-down" size={15} color={open ? c.accent : c.textSecondary} strokeWidth={2} />
-      </Press>
-      {open?.access === 'ver' ? <Tag label="Você só vê" icon="eye" style={{ alignSelf: 'center' }} /> : null}
-      <Sheet visible={picking} onClose={() => setPicking(false)} title="Abrir espaço">
-        <View style={{ gap: space.lg }}>
-          <SpaceList onDone={() => setPicking(false)} />
-          <Group><Row first icon="users" title="Pessoas e convites" chevron onPress={() => { setPicking(false); afterSheet(() => router.push('/espacos')); }} /></Group>
-        </View>
-      </Sheet>
-    </View>
-  );
+  return open ? { name: open.name, icon: 'house' } : some ? { name: 'Pessoal', icon: 'lock' } : null;
+}
+
+/** Sem o botão de adicionar, a pessoa precisa saber o porquê. */
+export function ViewOnlyTag() {
+  return useViewOnly() ? <Tag label="Você só vê" icon="eye" style={{ alignSelf: 'flex-start' }} /> : null;
 }
 
 /** Nas telas de dentro e nos formulários: em qual espaço isto vai ficar. */

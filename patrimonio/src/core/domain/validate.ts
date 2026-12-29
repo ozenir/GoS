@@ -1,8 +1,8 @@
 import type {
-  Account, AppSettings, Budget, CategoryRule, Connection, CreditCard, Debt, FinanceData, Goal, GoalPlan, Investment, NetWorthSnapshot, PhysicalAsset,
+  Account, AppSettings, Budget, Category, CategoryRule, Connection, CreditCard, Debt, FinanceData, Goal, GoalPlan, Investment, NetWorthSnapshot, PhysicalAsset,
   ScheduledItem, Transaction, UserProfile,
 } from '../types';
-import { categoryById, isCategoryId, TRANSFER_CATEGORY_ID } from './categories';
+import { categoryById, COLOR_SLOTS, isCategoryId, isCustomId, TRANSFER_CATEGORY_ID } from './categories';
 import { isDateISO, isMonthISO } from './dates';
 import { MAX_CENTS } from './money';
 import { OFFICIAL_RATES } from './rates-table';
@@ -179,6 +179,15 @@ export function budget(v: unknown): Budget {
   return { categoryId, amount: cents(o.amount, 'o orçamento') };
 }
 
+export function category(v: unknown): Category {
+  const o = obj(v, 'Categoria');
+  return {
+    id: typeof o.id === 'string' && isCustomId(o.id) ? id(o.id) : fail('Categoria: identificador inválido.'), name: text(o.name, 'o nome da categoria', 30),
+    kind: oneOf(o.kind, ['despesa', 'receita'], 'tipo de categoria'),
+    icon: typeof o.icon === 'string' && /^[a-z0-9-]{1,40}$/.test(o.icon) ? o.icon : 'tag', colorSlot: int(o.colorSlot, 0, COLOR_SLOTS - 1, 'a cor'),
+  };
+}
+
 export function rule(v: unknown): CategoryRule {
   const o = obj(v, 'Regra');
   const categoryId = typeof o.categoryId === 'string' && isCategoryId(o.categoryId) ? o.categoryId : fail('Regra: categoria inválida.');
@@ -238,7 +247,7 @@ export function financeData(v: unknown): FinanceData {
     schemaVersion: int(o.schemaVersion, 1, 1000, 'a versão'), demo: bool(o.demo, 'demonstração'), profile: profile(o.profile), settings: settings(o.settings),
     accounts: uniqueIds(list(o.accounts, 'contas', account), 'Contas'), cards: uniqueIds(list(o.cards, 'cartões', card), 'Cartões'),
     paidInvoices: list(o.paidInvoices, 'faturas pagas', (x) => (typeof x === 'string' && /^.+:\d{4}-\d{2}$/.test(x) ? x : fail('Faturas pagas: valor inválido.'))),
-    transactions: uniqueIds(list(o.transactions, 'transações', transaction), 'Transações'), rules: uniqueIds(list(o.rules, 'regras', rule), 'Regras'),
+    transactions: uniqueIds(list(o.transactions, 'transações', transaction), 'Transações'), categories: uniqueIds(list(o.categories ?? [], 'categorias', category), 'Categorias'), rules: uniqueIds(list(o.rules, 'regras', rule), 'Regras'),
     budgets: list(o.budgets, 'orçamentos', budget), goals: uniqueIds(list(o.goals, 'metas', goal), 'Metas'),
     investments: uniqueIds(list(o.investments, 'investimentos', investment), 'Investimentos'), assets: uniqueIds(list(o.assets, 'bens', asset), 'Bens'),
     debts: uniqueIds(list(o.debts, 'dívidas', debt), 'Dívidas'), scheduled: uniqueIds(list(o.scheduled, 'compromissos', scheduled), 'Compromissos'),

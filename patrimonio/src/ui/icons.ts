@@ -94,8 +94,97 @@ import Monitor from 'lucide-react-native/icons/monitor';
 import Users from 'lucide-react-native/icons/users';
 import Wallet from 'lucide-react-native/icons/wallet';
 import X from 'lucide-react-native/icons/x';
+// As próximas são as que a pessoa pode dar a uma categoria sua.
+import Utensils from 'lucide-react-native/icons/utensils';
+import Coffee from 'lucide-react-native/icons/coffee';
+import Wine from 'lucide-react-native/icons/wine';
+import Beer from 'lucide-react-native/icons/beer';
+import Pizza from 'lucide-react-native/icons/pizza';
+import Cake from 'lucide-react-native/icons/cake';
+import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
+import Gift from 'lucide-react-native/icons/gift';
+import Heart from 'lucide-react-native/icons/heart';
+import HeartPulse from 'lucide-react-native/icons/heart-pulse';
+import Baby from 'lucide-react-native/icons/baby';
+import PawPrint from 'lucide-react-native/icons/paw-print';
+import Bike from 'lucide-react-native/icons/bike';
+import Bus from 'lucide-react-native/icons/bus';
+import Fuel from 'lucide-react-native/icons/fuel';
+import Sofa from 'lucide-react-native/icons/sofa';
+import Hammer from 'lucide-react-native/icons/hammer';
+import Wrench from 'lucide-react-native/icons/wrench';
+import PlugZap from 'lucide-react-native/icons/plug-zap';
+import Droplets from 'lucide-react-native/icons/droplets';
+import Wifi from 'lucide-react-native/icons/wifi';
+import Tv from 'lucide-react-native/icons/tv';
+import Gamepad2 from 'lucide-react-native/icons/gamepad-2';
+import Music from 'lucide-react-native/icons/music';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Briefcase from 'lucide-react-native/icons/briefcase';
+import Laptop from 'lucide-react-native/icons/laptop';
+import Stethoscope from 'lucide-react-native/icons/stethoscope';
+import Pill from 'lucide-react-native/icons/pill';
+import Dumbbell from 'lucide-react-native/icons/dumbbell';
+import Scissors from 'lucide-react-native/icons/scissors';
+import Shirt from 'lucide-react-native/icons/shirt';
+import Church from 'lucide-react-native/icons/church';
+import Palette from 'lucide-react-native/icons/palette';
+import Flower from 'lucide-react-native/icons/flower';
+import Trees from 'lucide-react-native/icons/trees';
+import Ticket from 'lucide-react-native/icons/ticket';
+import Trophy from 'lucide-react-native/icons/trophy';
+import Shapes from 'lucide-react-native/icons/shapes';
+import BedDouble from 'lucide-react-native/icons/bed-double';
+import Phone from 'lucide-react-native/icons/phone';
+import Globe from 'lucide-react-native/icons/globe';
+import Star from 'lucide-react-native/icons/star';
+import PartyPopper from 'lucide-react-native/icons/party-popper';
 
 export const ICONS = {
+  utensils: Utensils,
+  coffee: Coffee,
+  wine: Wine,
+  beer: Beer,
+  pizza: Pizza,
+  cake: Cake,
+  'shopping-bag': ShoppingBag,
+  gift: Gift,
+  heart: Heart,
+  'heart-pulse': HeartPulse,
+  baby: Baby,
+  'paw-print': PawPrint,
+  bike: Bike,
+  bus: Bus,
+  fuel: Fuel,
+  sofa: Sofa,
+  hammer: Hammer,
+  wrench: Wrench,
+  'plug-zap': PlugZap,
+  droplets: Droplets,
+  wifi: Wifi,
+  tv: Tv,
+  'gamepad-2': Gamepad2,
+  music: Music,
+  'book-open': BookOpen,
+  briefcase: Briefcase,
+  laptop: Laptop,
+  stethoscope: Stethoscope,
+  pill: Pill,
+  dumbbell: Dumbbell,
+  scissors: Scissors,
+  shirt: Shirt,
+  church: Church,
+  palette: Palette,
+  flower: Flower,
+  trees: Trees,
+  ticket: Ticket,
+  trophy: Trophy,
+  shapes: Shapes,
+  'bed-double': BedDouble,
+  phone: Phone,
+  globe: Globe,
+  star: Star,
+  'party-popper': PartyPopper,
   users: Users,
   monitor: Monitor,
   mail: Mail,
@@ -192,5 +281,12 @@ export const ICONS = {
   wallet: Wallet,
   x: X,
 } as const;
+
+/** Desenhos oferecidos ao criar uma categoria. Nenhum pode sair daqui: categorias já criadas guardam o nome dele. */
+export const CATEGORY_ICONS = [
+  'tag', 'star', 'heart', 'utensils', 'coffee', 'pizza', 'cake', 'wine', 'beer', 'shopping-cart', 'shopping-bag', 'gift', 'party-popper', 'shirt', 'scissors', 'gem', 'house', 'sofa', 'bed-double', 'hammer',
+  'wrench', 'plug-zap', 'droplets', 'wifi', 'phone', 'tv', 'car', 'bike', 'bus', 'fuel', 'plane', 'globe', 'baby', 'paw-print', 'sprout', 'flower', 'trees', 'dumbbell', 'trophy', 'stethoscope', 'pill',
+  'graduation-cap', 'book-open', 'briefcase', 'laptop', 'music', 'gamepad-2', 'ticket', 'palette', 'camera', 'church', 'umbrella', 'shield-check', 'landmark', 'piggy-bank', 'hand-coins', 'banknote',
+] as const satisfies readonly (keyof typeof ICONS)[];
 
 export type IconName = keyof typeof ICONS;

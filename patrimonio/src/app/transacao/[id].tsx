@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { categoryById, formatDate, useFinance, useTransactionFlags } from '@/core';
+import { formatDate, useCategory, useFinance, useTransactionFlags } from '@/core';
 import { EmptyState, InlineError, Notice, Tag } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -18,7 +18,7 @@ import { Txt } from '@/ui/components/Txt';
 import { pickReceipt, receiptHere, receiptUri, RECEIPTS_AVAILABLE } from '@/ui/attachments';
 import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
 import { METHOD, RECURRENCE } from '@/ui/domain/format';
-import { linkedTo } from '@/ui/domain/linked';
+import { fixedCategory, linkedTo } from '@/ui/domain/linked';
 import { askRemoval } from '@/ui/domain/removal';
 import { useAuthor, useViewOnly } from '@/ui/domain/Spaces';
 import { FLAG, TYPE_LABEL } from '@/ui/domain/TransactionRow';
@@ -36,6 +36,7 @@ export default function Detalhe() {
   const cards = useFinance((s) => s.cards);
   const update = useFinance((s) => s.updateTransaction);
   const remove = useFinance((s) => s.removeTransaction);
+  const { name: category } = useCategory(t?.categoryId ?? '');
   const flags = useTransactionFlags()[id] ?? [];
   const author = useAuthor(id);
   const viewOnly = useViewOnly();
@@ -52,6 +53,7 @@ export default function Detalhe() {
   }
 
   const linked = linkedTo(t);
+  const fixed = fixedCategory(t);
   const transfer = t.type === 'transferencia';
   const account = accounts.find((a) => a.id === t.accountId)?.name;
   const card = cards.find((a) => a.id === t.cardId);
@@ -104,7 +106,7 @@ export default function Detalhe() {
 
       <Group>
         {transfer ? null : (
-          <Row first title="Categoria" value={categoryById(t.categoryId).name} chevron={!linked && !viewOnly} onPress={linked || viewOnly ? undefined : () => setEditing(true)} a11y={`Categoria: ${categoryById(t.categoryId).name}${linked || viewOnly ? '' : '. Mudar'}`} />
+          <Row first title="Categoria" value={category} chevron={!fixed && !viewOnly} onPress={fixed || viewOnly ? undefined : () => setEditing(true)} a11y={`Categoria: ${category}${fixed || viewOnly ? '' : '. Mudar'}`} />
         )}
         {card ? <Row title="Cartão" value={card.name} href={`/cartoes/${card.id}`} /> : account ? <Row first={transfer} title={transfer ? 'De' : 'Conta'} value={account} /> : null}
         {to ? <Row title="Para" value={to} /> : null}

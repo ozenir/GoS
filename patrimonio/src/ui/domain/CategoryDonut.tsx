@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { useCategoryTotals, type Period } from '@/core';
+import { chartSlots, useCategoryTotals, type Period } from '@/core';
 
 import { Donut } from '../charts';
 import { Card, MoreLink, SectionHeader } from '../components/Card';
@@ -24,7 +24,8 @@ export function CategoryDonut({ period }: { period: Period }) {
   const total = totals.reduce((s, x) => s + x.total, 0);
   const head = totals.length > MAX + 1 ? totals.slice(0, MAX) : totals;
   const tail = totals.slice(head.length);
-  const parts = head.map((x) => ({ key: x.category.id, label: x.category.name, value: x.total, color: cat(x.category.colorSlot) }));
+  const slots = chartSlots(head.map((x) => x.category));
+  const parts = head.map((x) => ({ key: x.category.id, label: x.category.name, value: x.total, color: cat(slots.get(x.category.id)!) }));
   if (tail.length) parts.push({ key: '__resto', label: 'Demais', value: tail.reduce((s, x) => s + x.total, 0), color: c.muted });
   const current = parts.find((p) => p.key === active);
   const pick = (k: string) => { haptic.select(); setActive((a) => (a === k ? null : k)); };

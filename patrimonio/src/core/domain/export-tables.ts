@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import type { DateISO, FinanceData, Period } from '../types';
 import { budgetSummary } from './budget';
-import { ASSET_CLASS_LABELS, categoryById, institutionById } from './categories';
+import { ASSET_CLASS_LABELS, categoryOf, institutionById } from './categories';
 import { minDate, monthOf, monthRange, toDayNumber } from './dates';
 import { formatDateAt, formatMonth } from './format';
 import { categoryTotals, inRange, monthlyFlow, savingsRate, totals } from './ledger';
@@ -37,7 +37,7 @@ function transactionsTable(data: FinanceData, p: Period): Table {
   const account = new Map(data.accounts.map((a) => [a.id, a.name]));
   const card = new Map(data.cards.map((c) => [c.id, `Cartão ${c.name}`]));
   const rows = data.transactions.filter((t) => inRange(t, p.from, p.to)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((t): Cell[] => [
-    t.date, t.installment ? `${t.description} (${t.installment.number}/${t.installment.total})` : t.description, TYPES[t.type], categoryById(t.categoryId).name,
+    t.date, t.installment ? `${t.description} (${t.installment.number}/${t.installment.total})` : t.description, TYPES[t.type], categoryOf(t).name,
     t.type === 'transferencia'
       ? `${account.get(t.accountId ?? '') ?? 'Externa'} → ${t.cardId ? card.get(t.cardId) ?? 'Cartão' : account.get(t.toAccountId ?? '') ?? 'Externa'}`
       : t.cardId ? card.get(t.cardId) ?? 'Cartão removido' : account.get(t.accountId ?? '') ?? '',

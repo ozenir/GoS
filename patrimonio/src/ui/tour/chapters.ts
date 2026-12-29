@@ -101,7 +101,7 @@ export const CHAPTERS: Chapter[] = [
       {
         path: '/', target: 'inicio.resumo', when: mov, pose: 'moeda',
         title: 'O resumo do período',
-        body: 'Escolha o **período** nos botões e os quadros se ajustam: quanto entrou, quanto saiu e quanto rendeu. A **taxa de poupança** é a parte da sua renda que sobrou.',
+        body: 'As setas mudam o **mês**; tocando no nome dele você escolhe outro período. Os quadros se ajustam: quanto entrou, quanto saiu e quanto rendeu. A **taxa de poupança** é a parte da sua renda que sobrou.',
         tip: 'Se você recebeu R$ 1.000 e gastou R$ 800, sua taxa de poupança é de 20%.',
       },
       {

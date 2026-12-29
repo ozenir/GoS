@@ -5,7 +5,7 @@ import { type Link, roll, type Shelved, type SpaceData, useFinance } from './fin
 export type SpaceId = string | null;
 export const spaceOf = (l: Link | null): SpaceId => l?.space?.id ?? null;
 
-const LISTS = ['accounts', 'cards', 'paidInvoices', 'transactions', 'rules', 'budgets', 'goals', 'investments', 'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory'] as const satisfies readonly (keyof SpaceData)[];
+const LISTS = ['accounts', 'cards', 'paidInvoices', 'transactions', 'categories', 'rules', 'budgets', 'goals', 'investments', 'assets', 'debts', 'scheduled', 'connections', 'netWorthHistory'] as const satisfies readonly (keyof SpaceData)[];
 const keep = (d: FinanceData): SpaceData => Object.fromEntries(LISTS.map((k) => [k, d[k]])) as unknown as SpaceData;
 
 export interface Slot { data: FinanceData; link: Link }
