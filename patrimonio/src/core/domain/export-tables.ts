@@ -8,6 +8,7 @@ import { categoryTotals, inRange, monthlyFlow, savingsRate, totals } from './led
 import { formatMoney, formatPct } from './money';
 import { netWorthBreakdown, netWorthHistory } from './networth';
 import { portfolioSummary } from './portfolio';
+import { liveInvestments } from './yield';
 
 export type ReportKind = 'mensal' | 'transacoes' | 'categorias' | 'patrimonio' | 'investimentos' | 'orcamento';
 export type ReportFormat = 'pdf' | 'xlsx' | 'csv';
@@ -62,12 +63,12 @@ function investmentsTables(data: FinanceData, today: DateISO): Table[] {
     {
       title: 'Posição', columns: [text('Ativo'), text('Classe'), text('Instituição'), money('Aplicado'), money('Valor atual'), money('Resultado'), pct('Rentabilidade'), text('Taxa'), { label: 'Vencimento', type: 'date' }], total: data.investments.length > 0,
       rows: [
-        ...data.investments.map((i): Cell[] => [i.name, ASSET_CLASS_LABELS[i.assetClass], institutionById(i.institutionId).name, i.invested, i.currentValue, i.currentValue - i.invested, i.invested > 0 ? (i.currentValue - i.invested) / i.invested : null, i.rateLabel ?? null, i.maturity ?? null]),
+        ...liveInvestments(data.investments, data.rates, today).map((i): Cell[] => [i.name, ASSET_CLASS_LABELS[i.assetClass], institutionById(i.institutionId).name, i.invested, i.currentValue, i.currentValue - i.invested, i.invested > 0 ? (i.currentValue - i.invested) / i.invested : null, i.rateLabel ?? null, i.maturity ?? null]),
         ...(data.investments.length ? [['Total', null, null, p.invested, p.current, p.gain, p.returnTotal, null, null] as Cell[]] : []),
       ],
     },
     {
-      title: 'Crescimento em 12 meses', columns: [text('Origem'), money('Valor')],
+      title: p.span ? `Crescimento ${p.span}` : 'Crescimento', columns: [text('Origem'), money('Valor')],
       rows: [['Aportes realizados', p.growth.contributions], ['Rendimentos obtidos', p.growth.income], ['Variação de preços', p.growth.priceChange]],
     },
   ];

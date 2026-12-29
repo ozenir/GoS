@@ -3,7 +3,7 @@ import { addMonthsToMonth, isDateISO, monthOf } from './dates';
 import { OFFICIAL_RATES } from './rates-table';
 
 /** Séries do SGS, do Banco Central: CDI (% ao dia), IPCA (% ao mês, calculado pelo IBGE) e meta da Selic (% ao ano). */
-export const SERIES = { cdi: 12, ipca: 433, selic: 432 } as const;
+export const SERIES = { cdi: 12, ipca: 433, selic: 432, savings: 195 } as const;
 export type SeriesRows = { date: DateISO; value: number }[];
 
 /** Primeiro dia da janela que o app guarda: 24 meses inteiros antes do atual. */

@@ -114,26 +114,37 @@ export function CategorySheet({ visible, onClose, kind, value, onPick, without, 
   );
 }
 
-/** A categoria e a escolha de aprender ficam acima da grade; o botão, sempre à vista no rodapé. */
-export function RecategorizeSheet({ transaction, onClose }: { transaction: Transaction | null; onClose: () => void }) {
+/** O que vai mudar de categoria e o que fazer com a escolha. `save` devolve quantas movimentações mudaram. */
+export interface CategoryTarget {
+  id: string;
+  kind: CategoryKind;
+  categoryId: string;
+  /** Com ela, a pessoa pode pedir para repetir a escolha no que tem o mesmo nome. */
+  learnAs?: string;
+  note?: string;
+  without?: ReadonlySet<string>;
+  save: (categoryId: string, learn: boolean) => number | void;
+}
+
+/** A escolha de aprender fica acima da grade; o botão, sempre à vista no rodapé. */
+export function ChangeCategorySheet({ target, onClose }: { target: CategoryTarget | null; onClose: () => void }) {
   const { c } = useTheme();
-  const recategorize = useFinance((s) => s.recategorize);
   // Mantém o conteúdo durante a animação de saída.
-  const [last, setLast] = useState(transaction);
-  const [was, setWas] = useState(transaction);
-  const [category, setCategory] = useState(transaction?.categoryId ?? '');
+  const [last, setLast] = useState(target);
+  const [was, setWas] = useState(target?.id);
+  const [category, setCategory] = useState(target?.categoryId ?? '');
   const [creating, setCreating] = useState(false);
   const [learn, setLearn] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { name: chosen } = useCategory(category);
-  if (transaction !== was) {
-    setWas(transaction);
-    if (transaction) { setLast(transaction); setCategory(transaction.categoryId); setCreating(false); setLearn(true); setError(null); }
+  if (target?.id !== was) {
+    setWas(target?.id);
+    if (target) { setLast(target); setCategory(target.categoryId); setCreating(false); setLearn(true); setError(null); }
   }
   const save = () => {
     if (!last) return;
     try {
-      const n = recategorize(last.id, category, { learn });
+      const n = last.save(category, learn) ?? 1;
       haptic.success();
       toast(n > 1 ? `${n} movimentações agora são ${chosen}` : `Agora é ${chosen}`);
       onClose();
@@ -143,24 +154,29 @@ export function RecategorizeSheet({ transaction, onClose }: { transaction: Trans
   };
   return (
     <Sheet
-      visible={!!transaction}
+      visible={!!target}
       onClose={onClose}
       title={creating ? 'Nova categoria' : 'Mudar categoria'}
       footer={creating ? undefined : <View style={{ gap: space.md }}><InlineError message={error} /><Button label="Salvar categoria" disabled={category === last?.categoryId} onPress={save} /></View>}>
       {last ? (
         <View style={{ gap: space.lg }}>
-          {creating ? null : (
+          {creating ? null : last.learnAs ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: c.surface, borderRadius: radius.lg, padding: space.lg }}>
               <View style={{ flex: 1 }}>
                 <Txt variant="body">Aprender para as próximas</Txt>
-                <Txt variant="caption" tone="secondary">Aplica a mesma categoria a “{last.merchant || last.description}”.</Txt>
+                <Txt variant="caption" tone="secondary">Aplica a mesma categoria a “{last.learnAs}”.</Txt>
               </View>
               <Toggle label="Aprender para as próximas" value={learn} onChange={setLearn} />
             </View>
-          )}
-          <Chooser key={last.id} kind={last.type === 'receita' ? 'receita' : 'despesa'} value={category} onChange={setCategory} creating={creating} onCreating={setCreating} />
+          ) : last.note ? <Txt variant="callout" tone="secondary">{last.note}</Txt> : null}
+          <Chooser key={last.id} kind={last.kind} value={category} onChange={setCategory} creating={creating} onCreating={setCreating} without={last.without} />
         </View>
       ) : null}
     </Sheet>
   );
+}
+
+export function RecategorizeSheet({ transaction: t, onClose }: { transaction: Transaction | null; onClose: () => void }) {
+  const recategorize = useFinance((s) => s.recategorize);
+  return <ChangeCategorySheet target={t && { id: t.id, kind: t.type === 'receita' ? 'receita' : 'despesa', categoryId: t.categoryId, learnAs: t.merchant || t.description, save: (id, learn) => recategorize(t.id, id, { learn }) }} onClose={onClose} />;
 }

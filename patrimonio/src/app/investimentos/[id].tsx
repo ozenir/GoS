@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { ASSET_CLASS_LABELS, formatDate, formatMonth, institutionById, useFinance, useToday } from '@/core';
+import { ASSET_CLASS_LABELS, estimatedTax, formatDate, formatMonth, formatPct, institutionById, portfolioSummary, useFinance, useInvestments, useToday, yieldOf } from '@/core';
 import { AreaChart } from '@/ui/charts';
 import { EmptyState, InlineError, Tag } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
@@ -23,17 +23,22 @@ import { font, space } from '@/ui/theme';
 export default function Investimento() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const today = useToday();
-  const x = useFinance((s) => s.investments.find((i) => i.id === id));
+  const x = useInvestments().find((i) => i.id === id);
+  const rates = useFinance((s) => s.rates);
   const { money, axis, say } = useMoney();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'aporte' | 'resgate' | null>(null);
   if (!x) return <Screen title="Investimento"><EmptyState icon="chart-line" title="Investimento não encontrado" body="Ele pode ter sido removido." action="Voltar" onAction={goBack} /></Screen>;
   const gain = x.currentValue - x.invested;
   const pct = x.invested > 0 ? gain / x.invested : 0;
   const last = x.history.slice(-12);
   const matured = x.maturity !== undefined && x.maturity < today;
+  const contract = yieldOf(x);
+  const p = portfolioSummary([x], rates, today);
+  const tax = x.taxes > 0 ? null : estimatedTax(x, today);
+  const net = x.currentValue - (tax?.amount ?? x.taxes);
   const edit = () => router.push({ pathname: '/nova/investimento', params: { id: x.id } });
   return (
-    <Screen title={x.name} right={<IconButton icon="pencil" label="Editar investimento" onPress={edit} />} footer={<Button label="Aportar" icon="plus" onPress={() => setAdding(true)} />}>
+    <Screen title={x.name} right={<IconButton icon="pencil" label="Editar investimento" onPress={edit} />} footer={<View style={{ flexDirection: 'row', gap: space.md }}><Button kind="secondary" label="Resgatar" style={{ flex: 1 }} onPress={() => setAdding('resgate')} /><Button label="Aportar" icon="plus" style={{ flex: 1.4 }} onPress={() => setAdding('aporte')} /></View>}>
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <BankBadge institutionId={x.institutionId} />
@@ -61,44 +66,53 @@ export default function Investimento() {
         </Card>
       ) : null}
 
+      {p.since ? (
+        <Group>
+          <Row first title={`Rendeu ${p.span}`} value={signedPct(p.returnYear)} />
+          <Row title="CDI nos mesmos dias" value={signedPct(p.cdiYear)} />
+          <Row title="Inflação (IPCA)" value={signedPct(p.ipcaYear)} />
+          <Row title={p.realReturnYear < 0 ? 'Abaixo da inflação' : 'Acima da inflação'} value={signedPct(p.realReturnYear)} />
+        </Group>
+      ) : null}
+
       <Group>
         <Row first title="Valor aplicado" value={money(x.invested)} />
-        <Row title="Impostos e taxas" value={money(x.taxes)} />
-        <Row title="Valor líquido estimado" value={money(x.currentValue - x.taxes)} />
+        <Row title={tax ? `Imposto se resgatar hoje (IR ${formatPct(tax.rate)})` : 'Impostos e taxas'} value={money(tax?.amount ?? x.taxes)} />
+        <Row title="Valor líquido estimado" value={money(net)} />
         <Row title="Aplicado em" value={formatDate(x.startDate, 'curta')} />
         {x.rateLabel ? <Row title="Taxa contratada" value={x.rateLabel} /> : null}
         {x.maturity ? <Row title="Vencimento" value={formatDate(x.maturity, 'curta')} /> : null}
         <Row title="Liquidez" value={LIQUIDITY[x.liquidity]} />
       </Group>
       <Button kind="secondary" icon="refresh-cw" label="Atualizar valor" onPress={edit} />
-      <Txt variant="caption" tone="tertiary" align="center">O valor é informado por você. Atualize quando quiser para manter a rentabilidade em dia.</Txt>
-      <Sheet visible={adding} onClose={() => setAdding(false)} title="Novo aporte">
-        {adding ? <Contribute id={x.id} onDone={() => setAdding(false)} /> : <View style={{ height: 320 }} />}
+      <Txt variant="caption" tone="tertiary" align="center">{contract ? `${matured ? 'Parou de render no vencimento. ' : ''}Calculado pela taxa contratada, com os dados do Banco Central até ${formatDate(rates.asOf, 'curta')}. O valor do banco pode variar alguns centavos.` : 'O valor é informado por você. Atualize quando quiser para manter a rentabilidade em dia.'}</Txt>
+      <Sheet visible={adding !== null} onClose={() => setAdding(null)} title={adding === 'resgate' ? 'Resgatar' : 'Novo aporte'}>
+        {adding ? <Contribute key={adding} id={x.id} out={adding === 'resgate'} onDone={() => setAdding(null)} /> : <View style={{ height: 320 }} />}
       </Sheet>
     </Screen>
   );
 }
 
-function Contribute({ id, onDone }: { id: string; onDone: () => void }) {
-  const contribute = useFinance((s) => s.contributeToInvestment);
+function Contribute({ id, out, onDone }: { id: string; /** Resgate. */ out: boolean; onDone: () => void }) {
+  const contribute = useFinance((s) => (out ? s.withdrawFromInvestment : s.contributeToInvestment));
   const accounts = useFinance((s) => s.accounts).filter((a) => !a.archived);
   const [amount, setAmount] = useState(0);
   const [account, setAccount] = useState<string | undefined>(accounts[0]?.id);
   const [error, setError] = useState<string | null>(null);
   return (
     <View style={{ gap: space.xl }}>
-      <AmountInput value={amount} onChange={setAmount} autoFocus label="Valor do aporte" />
-      <AccountChips label="Sai de" value={account} onChange={setAccount} />
+      <AmountInput value={amount} onChange={setAmount} autoFocus label={out ? 'Valor do resgate' : 'Valor do aporte'} />
+      <AccountChips label={out ? 'Vai para' : 'Sai de'} value={account} onChange={setAccount} />
       <InlineError message={error} />
       <Button
-        label="Aportar"
+        label={out ? 'Resgatar' : 'Aportar'}
         disabled={amount <= 0 || !account}
         onPress={() => {
           try {
             contribute(id, amount, account!);
             haptic.success();
             onDone();
-            toast('Aporte registrado');
+            toast(out ? 'Resgate registrado' : 'Aporte registrado');
           } catch (e) {
             setError(errorMessage(e));
           }

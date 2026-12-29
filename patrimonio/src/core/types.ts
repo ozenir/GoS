@@ -128,6 +128,7 @@ export type AssetClass =
   | 'cdb' | 'tesouro' | 'lci_lca' | 'fundos' | 'acoes' | 'etf' | 'fii' | 'cripto' | 'poupanca';
 export type Liquidity = 'diaria' | 'vencimento' | 'd1' | 'd2' | 'd30';
 
+export interface InvestmentFlow { id: ID; date: DateISO; amount: Cents; cost?: Cents }
 export interface Investment {
   id: ID;
   name: string;
@@ -142,8 +143,12 @@ export interface Investment {
   liquidity: Liquidity;
   taxes: Cents;
   currentValue: Cents;
-  /** Histórico mensal; ordenado por mês. `income` = juros/dividendos do mês. */
-  history: { month: MonthISO; value: Cents; contribution: Cents; income: Cents }[];
+  /** Dia em que `currentValue` valia. Sem ele, e com valor igual ao aplicado, o valor é o do dia da aplicação. */
+  valuedAt?: DateISO;
+  /** Aportes e resgates (negativos) depois desse dia, em ativos que o app faz render pela taxa. `cost` = quanto do resgate sai do total aplicado. */
+  flows?: InvestmentFlow[];
+  /** Histórico mensal; ordenado por mês. `income` = juros/dividendos do mês. `centDays` só existe no calculado: dinheiro novo × dias que ele rendeu. */
+  history: { month: MonthISO; value: Cents; contribution: Cents; income: Cents; centDays?: number }[];
 }
 
 export type AssetKind = 'imovel' | 'veiculo' | 'outro';
@@ -159,6 +164,8 @@ export interface Debt {
   monthlyRate: number;
   remainingInstallments: number;
   dueDay: number;
+  /** Categoria das parcelas, escolhida pela pessoa. Sem ela, vale a do tipo da dívida. */
+  categoryId?: string;
 }
 
 export interface ScheduledItem {
@@ -171,6 +178,10 @@ export interface ScheduledItem {
   accountId?: ID;
   /** Ocorrências já concluídas. */
   doneDates: DateISO[];
+  /** Ocorrências que a pessoa excluiu sem encerrar a série. */
+  skipDates?: DateISO[];
+  /** Escolhida pela pessoa. Sem ela, vale a sugerida pelo título. */
+  categoryId?: string;
 }
 
 export type ConnectionStatus = 'ativa' | 'sincronizando' | 'expirada' | 'erro';
@@ -332,9 +343,15 @@ export interface PortfolioSummary {
   realReturnYear: number;
   byClass: { assetClass: AssetClass; label: string; total: Cents; share: number }[];
   byInstitution: { institution: Institution; total: Cents; share: number }[];
-  /** Decomposição do crescimento em 12 meses. */
+  /** Primeiro dia da comparação com CDI e IPCA, no máximo 12 meses atrás; nulo se ainda não há o que comparar. */
+  since: DateISO | null;
+  /** 'em 12 meses', 'em 3 meses' ou 'desde 20/12/2026'. */
+  span: string;
+  /** Ativos sem taxa e nunca atualizados: ficam fora da rentabilidade. */
+  unknown: string[];
+  /** Decomposição do crescimento na mesma janela. */
   growth: { contributions: Cents; income: Cents; priceChange: Cents };
-  /** Índices base 100 dos últimos 12 meses. */
+  /** Índices base 100 na mesma janela. */
   benchmark: { month: MonthISO; portfolio: number; cdi: number; ipca: number }[];
 }
 
@@ -347,6 +364,12 @@ export interface CalendarEvent {
   done: boolean;
   /** Preenchido quando o usuário pode marcar como concluído. */
   scheduledId?: ID;
+  /** De onde veio, quando não é um compromisso. */
+  transactionId?: ID;
+  debtId?: ID;
+  cardId?: ID;
+  /** Só em `calendarMonth`; a fatura reúne várias e não tem uma. */
+  categoryId?: string;
 }
 export interface CalendarDay { date: DateISO; events: CalendarEvent[]; projectedBalance: Cents }
 

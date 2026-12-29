@@ -31,9 +31,9 @@ describe('taxas oficiais', () => {
     expect(r.monthly).toEqual([{ month: '2026-11', cdi: expect.closeTo(1.00050788 ** 2 - 1, 10), ipca: expect.closeTo(0.0014, 10) }]);
     expect(r.current).toEqual({ month: '2026-12', cdi: expect.closeTo(1.00050788 ** 2 - 1, 10) });
     expect(r).toMatchObject({ asOf: '2026-12-02', ipcaUntil: '2026-10', cdiYear: 0.1365, selic: 0.1375 });
-    expect(rateFor(r, '2026-12', T).cdi).toBe(r.current!.cdi);
-    // Virou o mês sem internet: repete o último fechado, não o pedaço.
-    expect(rateFor(r, '2026-12', '2027-01-10').cdi).toBe(r.monthly[0].cdi);
+    // Publicado até o dia 2; os dias úteis seguintes, até ontem, seguem a taxa do dia. Sem internet na virada do mês, também.
+    expect(rateFor(r, '2026-12', T).cdi).toBeCloseTo(1.00050788 ** 20 - 1, 6);
+    expect(rateFor(r, '2026-12', '2027-01-10').cdi).toBeCloseTo(1.00050788 ** 23 - 1, 6);
     expect(windowStart(T)).toBe('2024-12-01');
   });
   it('recusa resposta estranha', () => {

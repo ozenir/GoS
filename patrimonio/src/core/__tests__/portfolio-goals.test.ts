@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Investment, MarketRates } from '../types';
 import { goalProgress, monthlySalary } from '../domain/goals';
 import { openInvestment, reviseInvestment } from '../domain/investments';
-import { monthReturn, portfolioSummary, realReturn } from '../domain/portfolio';
+import { monthReturn, portfolioSummary, rateFor, realReturn } from '../domain/portfolio';
 
 const inv = (p: Partial<Investment>): Investment => ({
   id: 'i', name: 'CDB', assetClass: 'cdb', institutionId: 'inter', invested: 0, startDate: '2025-01-10', liquidity: 'diaria', taxes: 0, currentValue: 0, history: [], ...p,
@@ -18,9 +18,9 @@ describe('carteira', () => {
     ],
   });
   it('não confunde aporte com rentabilidade', () => {
-    expect(monthReturn([a], '2026-01')).toBe(0);
-    expect(monthReturn([a], '2026-02')).toBeCloseTo(1_050 / 105_000, 12); // capital = 100.000 + metade do aporte
-    expect(monthReturn([a], '2026-03')).toBeCloseTo(1_400 / 111_050, 12);
+    expect(monthReturn([a], '2026-01', rates, '2026-04-01')).toBe(0);
+    expect(monthReturn([a], '2026-02', rates, '2026-04-01')).toBeCloseTo(1_050 / 105_000, 12); // capital = 100.000 + metade do aporte
+    expect(monthReturn([a], '2026-03', rates, '2026-04-01')).toBeCloseTo(1_400 / 111_050, 12);
   });
   it('decompõe o crescimento e fecha com a variação do valor', () => {
     const p = portfolioSummary([a], rates, '2026-03-31');
@@ -29,10 +29,11 @@ describe('carteira', () => {
     expect(p.returnYear).toBeCloseTo(1.01 * (1 + 1_400 / 111_050) - 1, 12);
     expect(p.returnMonth).toBeCloseTo(1_400 / 111_050, 12);
     expect(p.gain).toBe(7_450);
-    // Mesma janela de três meses para os índices.
-    expect(p.cdiYear).toBeCloseTo(1.01 ** 3 - 1, 12);
-    expect(p.benchmark).toHaveLength(4);
-    expect(p.benchmark[0]).toMatchObject({ month: '2025-12', portfolio: 100, cdi: 100, ipca: 100 });
+    // O rendimento só é conhecido depois da abertura: os índices contam os mesmos dois meses (março até ontem, 21 de 22 dias úteis).
+    expect(p.cdiYear).toBeCloseTo(1.01 * 1.01 ** (21 / 22) - 1, 12);
+    expect(p).toMatchObject({ since: '2026-02-01', span: 'em 2 meses' });
+    expect(p.benchmark).toHaveLength(3);
+    expect(p.benchmark[0]).toMatchObject({ month: '2026-01', portfolio: 100, cdi: 100, ipca: 100 });
   });
   it('proventos pagos em conta entram como rendimento, não como prejuízo', () => {
     const fii = inv({
@@ -41,16 +42,15 @@ describe('carteira', () => {
       ],
     });
     expect(portfolioSummary([fii], rates, '2026-03-31').growth).toEqual({ contributions: -800, income: 800, priceChange: 0 });
-    expect(monthReturn([fii], '2026-03')).toBeCloseTo(800 / 99_600, 12);
+    expect(monthReturn([fii], '2026-03', rates, '2026-04-01')).toBeCloseTo(800 / 99_600, 12);
   });
   it('aplicação nova no meio da janela é aporte', () => {
     const b = inv({ startDate: '2026-03-02', currentValue: 50_250, history: [{ month: '2026-03', value: 50_250, contribution: 50_000, income: 250 }] });
     expect(portfolioSummary([a, b], rates, '2026-03-31').growth.contributions).toBe(60_000);
-    expect(monthReturn([b], '2026-03')).toBeCloseTo(0.01, 12);
+    expect(monthReturn([b], '2026-03', rates, '2026-04-01')).toBeCloseTo(0.01, 12);
   });
   it('usa CDI proporcional no mês corrente', () => {
-    const p = portfolioSummary([inv({ currentValue: 1, history: [{ month: '2026-04', value: 1, contribution: 0, income: 0 }] })], rates, '2026-04-15');
-    expect(p.cdiYear).toBeCloseTo(1.01 ** 0.5 - 1, 12);
+    expect(rateFor(rates, '2026-04', '2026-04-15').cdi).toBeCloseTo(1.01 ** (10 / 22) - 1, 12);
   });
   it('desconta a inflação corretamente', () => {
     expect(realReturn(0.1, 0.05)).toBeCloseTo(0.047619, 6); // e não 5%
@@ -70,7 +70,7 @@ describe('cadastro de investimento', () => {
   const base = inv({ startDate: '2024-05-10', invested: 100_000, currentValue: 120_000 });
   it('posição antiga não vira rentabilidade do mês', () => {
     const i = openInvestment({ ...base, history: [] }, '2026-03-10');
-    expect(monthReturn([i], '2026-03')).toBe(0);
+    expect(monthReturn([i], '2026-03', rates, '2026-04-01')).toBe(0);
     const p = portfolioSummary([i], rates, '2026-03-10');
     expect(p.returnTotal).toBeCloseTo(0.2, 12);
     expect(p.growth).toEqual({ contributions: 0, income: 0, priceChange: 0 });

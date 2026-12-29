@@ -5,6 +5,7 @@ vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove()
 
 import type { Category, Debt } from '../types';
 import { migrate, parseBackup, serializeBackup } from '../domain/backup';
+import { SCHEMA_VERSION } from '../domain/empty';
 import { allCategories, CATEGORIES, categoryById, chartSlots, setCustomCategories } from '../domain/categories';
 import { categoryMoves, debtCategory, suggestCategoryWith } from '../domain/categorize';
 import { systemToday } from '../store/clock';
@@ -70,9 +71,23 @@ describe('categorias da pessoa', () => {
     const d = data({ categories: [own], transactions: [tx({ categoryId: own.id })] });
     expect(parseBackup(serializeBackup(d, 'x')).categories).toEqual([own]);
     const { categories: _c, ...old } = data({ transactions: [tx({ categoryId: 'alimentacao' })] });
-    expect(parseBackup(JSON.stringify({ app: 'patrimonio', schemaVersion: 1, data: { ...old, schemaVersion: 1 } }))).toMatchObject({ schemaVersion: 2, categories: [] });
+    expect(parseBackup(JSON.stringify({ app: 'patrimonio', schemaVersion: 1, data: { ...old, schemaVersion: 1 } }))).toMatchObject({ schemaVersion: SCHEMA_VERSION, categories: [] });
     // O backup sai com a versão que está nos dados: sem isto, um aparelho atualizado geraria backups marcados como antigos.
-    expect(migrate({ ...old, schemaVersion: 1 }, 1)).toMatchObject({ schemaVersion: 2, categories: [] });
+    expect(migrate({ ...old, schemaVersion: 1 }, 1)).toMatchObject({ schemaVersion: SCHEMA_VERSION, categories: [] });
+  });
+  it('excluída, leva os compromissos e as dívidas para a categoria escolhida', () => {
+    start();
+    const id = s().addCategory(NEW);
+    s().addScheduled({ title: 'Jardineiro', type: 'pagar', amount: 5_000, date: systemToday(), recurrence: 'mensal', categoryId: id });
+    s().removeCategory(id, 'moradia');
+    expect(s().scheduled[0].categoryId).toBe('moradia');
+  });
+  it('datas excluídas de um compromisso em dois aparelhos se somam', () => {
+    const item = { id: 'c', title: 'Aluguel', type: 'pagar' as const, amount: 100, date: '2026-01-10', recurrence: 'mensal' as const, doneDates: [] };
+    const base = split(data({ scheduled: [item] }));
+    const here = split(data({ scheduled: [{ ...item, skipDates: ['2026-02-10'] }] }));
+    const out = merge(here, remember({}, [...base] as Entry[]), [['scheduled/c', { ...item, skipDates: ['2026-03-10'], categoryId: own.id }]], { 'scheduled/c': item });
+    expect(join(out, data())).toMatchObject({ scheduled: [{ skipDates: ['2026-02-10', '2026-03-10'], categoryId: own.id }], categories: [{ id: own.id }] });
   });
   it('apagada em um aparelho e usada em outro: volta com o nome que tinha', () => {
     const base = split(data({ categories: [own] }));

@@ -8,7 +8,7 @@ import type {
 import { migrate, parseBackup, pickData } from '../domain/backup';
 import { occurrences, scheduledTransactionId } from '../domain/calendar';
 import { cardInvoices, invoiceKey, invoicePaymentId } from '../domain/cards';
-import { applyRecategorize, type CategoryMove, debtCategory, suggestCategoryWith } from '../domain/categorize';
+import { applyRecategorize, type CategoryMove, debtCategory, scheduledCategory, suggestCategoryWith } from '../domain/categorize';
 import {
   allCategories, categoryById, CUSTOM_PREFIX, INSTITUTIONS, INVESTMENT_CATEGORY, isCategoryId, MAX_CUSTOM_CATEGORIES, setCustomCategories, TRANSFER_CATEGORY_ID,
 } from '../domain/categories';
@@ -18,12 +18,13 @@ import { emptyData, SCHEMA_VERSION } from '../domain/empty';
 import { newestRates } from '../domain/rates';
 import { formatDateAt } from '../domain/format';
 import { applyImport } from '../domain/importer';
-import { openInvestment, reviseInvestment } from '../domain/investments';
-import { contributionId, debtPaidIn, debtPaymentId, hasFixedCategory, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks } from '../domain/links';
+import { correctInvestment, openInvestment, reviseInvestment } from '../domain/investments';
+import { contributionId, debtPaidIn, debtPaymentId, hasFixedCategory, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks, withdrawalId } from '../domain/links';
 import { splitInstallments } from '../domain/money';
 import { rollSnapshots } from '../domain/networth';
+import { liveInvestments, stampValues, yieldOf } from '../domain/yield';
 import { connectionAccountId, createDemoProvider, type OpenFinanceProvider, syncStart } from '../domain/openfinance';
-import { normalizeText } from '../domain/text';
+import { normalizeMerchant, normalizeText } from '../domain/text';
 import * as check from '../domain/validate';
 import { subscribeToday, systemToday } from './clock';
 import { newId } from './ids';
@@ -31,7 +32,7 @@ import { createChunkedStorage } from './storage';
 
 export type NewTransaction = Omit<Transaction, 'id' | 'source'>;
 /** `history` é montado pelo store quando ausente ou vazio. */
-export type NewInvestment = Omit<Investment, 'id' | 'history'> & { history?: Investment['history'] };
+export type NewInvestment = Omit<Investment, 'id' | 'history' | 'currentValue' | 'flows'> & { history?: Investment['history']; /** Sem ele, vale o total aplicado, que rende pela taxa desde a data da aplicação. */ currentValue?: Cents };
 export type NewScheduled = Omit<ScheduledItem, 'id' | 'doneDates'> & { doneDates?: DateISO[] };
 type Patch<T> = Partial<Omit<T, 'id'>>;
 
@@ -66,9 +67,13 @@ export interface FinanceActions {
   addInvestment(i: NewInvestment): ID;
   /** Mudar `invested`/`currentValue` atualiza o histórico do mês corrente. */
   updateInvestment(id: ID, patch: Patch<Investment>): void;
+  /** Esquece o valor informado: volta a calcular pela taxa, como se tudo tivesse sido aplicado em `startDate`. */
+  recalculateInvestment(id: ID): void;
   removeInvestment(id: ID): void;
   /** Aporte: tira da conta e soma ao investimento na mesma operação, sem alterar o patrimônio. */
   contributeToInvestment(id: ID, amount: Cents, accountId: ID): ID;
+  /** Resgate: tira do investimento e põe na conta. Não é prejuízo nem receita. */
+  withdrawFromInvestment(id: ID, amount: Cents, accountId: ID): ID;
   addAsset(a: Omit<PhysicalAsset, 'id'>): ID;
   updateAsset(id: ID, patch: Patch<PhysicalAsset>): void;
   removeAsset(id: ID): void;
@@ -80,6 +85,8 @@ export interface FinanceActions {
   addScheduled(s: NewScheduled): ID;
   updateScheduled(id: ID, patch: Patch<ScheduledItem>): void;
   removeScheduled(id: ID): void;
+  /** Tira só esta ocorrência; as outras da série continuam. */
+  skipScheduled(id: ID, date: DateISO): void;
   /** Concluir lança a transação na conta do compromisso (se ela ainda não existir); desfazer a remove. */
   toggleScheduledDone(id: ID, date: DateISO): void;
   removeRule(id: ID): void;
@@ -240,7 +247,11 @@ export const useFinance = create<FinanceStore>()(
           if (hasFixedCategory(find(s.transactions, id, 'Transação'))) check.fail('A categoria deste lançamento é definida pela fatura ou pelo investimento a que ele pertence.');
           const r = applyRecategorize(s.transactions, s.rules, id, categoryId, learn, newId);
           check.transaction(r.transactions.find((t) => t.id === id));
-          set({ transactions: r.transactions, rules: r.rules });
+          // O que ainda vai vencer com o mesmo nome acompanha a escolha.
+          const t = find(s.transactions, id, 'Transação');
+          const key = normalizeMerchant(t.merchant || t.description);
+          const scheduled = learn && key ? s.scheduled.map((x) => (x.categoryId && (x.type === 'receber') === (t.type === 'receita') && normalizeMerchant(x.title) === key ? { ...x, categoryId } : x)) : s.scheduled;
+          set({ transactions: r.transactions, rules: r.rules, scheduled });
           return r.changed;
         },
 
@@ -340,14 +351,26 @@ export const useFinance = create<FinanceStore>()(
         },
 
         addInvestment(i) {
-          const next = check.investment(openInvestment({ ...i, id: newId() }, systemToday()));
+          const today = systemToday();
+          const currentValue = i.currentValue ?? i.invested;
+          const next = check.investment(openInvestment({ ...i, currentValue, ...(currentValue !== i.invested && !i.history ? { valuedAt: today } : {}), id: newId() }, today));
           set((s) => ({ investments: [...s.investments, next] }));
           return next.id;
         },
         updateInvestment(id, patch) {
           const before = find(get().investments, id, 'Investimento');
+          const today = systemToday();
+          const now = liveInvestments([before], get().rates, today)[0];
           const history = patch.history ?? before.history;
-          const after = reviseInvestment(before, { ...before, ...patch, id, history }, systemToday());
+          let after: Investment = { ...before, ...patch, id, history };
+          if (patch.currentValue !== undefined && patch.currentValue !== now.currentValue) {
+            // Outro valor informado hoje: o que foi calculado até aqui vira histórico, e a conta recomeça dele.
+            const at = check.investment({ ...now, history: patch.history ?? now.history });
+            after = { ...reviseInvestment(at, { ...at, ...patch, history: at.history, id }, today), flows: undefined, valuedAt: today };
+          } else {
+            after.currentValue = before.currentValue;
+            if (after.invested !== before.invested || after.startDate !== before.startDate) after = correctInvestment(before, after, today);
+          }
           set((s) => ({ investments: replace(s.investments, check.investment(after)) }));
         },
         contributeToInvestment(id, amount, accountId) {
@@ -355,13 +378,39 @@ export const useFinance = create<FinanceStore>()(
           const today = systemToday();
           const target = find(s.investments, id, 'Investimento');
           if (!Number.isSafeInteger(amount) || amount <= 0) check.fail('Informe o valor do aporte.');
+          const flow = newId();
           accountExists(accountId);
           const t = check.transaction({
             id: newId(), type: 'despesa', amount, date: today, description: `Aporte em ${target.name}`.slice(0, 120), categoryId: INVESTMENT_CATEGORY,
-            accountId, method: 'pix', recurrence: 'nenhuma', source: 'manual', externalId: contributionId(id, newId()),
+            accountId, method: 'pix', recurrence: 'nenhuma', source: 'manual', externalId: contributionId(id, flow),
           });
-          set({ transactions: [...s.transactions, t], investments: replace(s.investments, check.investment(moveInvestment(target, amount, today))) });
+          const next = yieldOf(target) ? { ...stampValues([target], today)[0], invested: target.invested + amount, flows: [...target.flows ?? [], { id: flow, date: today, amount }] } : moveInvestment(target, amount, today);
+          set({ transactions: [...s.transactions, t], investments: replace(s.investments, check.investment(next)) });
           return t.id;
+        },
+        withdrawFromInvestment(id, amount, accountId) {
+          const s = get();
+          const today = systemToday();
+          const target = find(s.investments, id, 'Investimento');
+          const { currentValue } = liveInvestments([target], s.rates, today)[0];
+          if (!Number.isSafeInteger(amount) || amount <= 0) check.fail('Informe o valor do resgate.');
+          if (amount > currentValue) check.fail('O resgate é maior que o valor do investimento.');
+          accountExists(accountId);
+          const flow = newId();
+          // Sai na mesma proporção o que foi aplicado e o que rendeu.
+          const cost = Math.round(target.invested * (amount / currentValue));
+          const t = check.transaction({
+            id: newId(), type: 'receita', amount, date: today, description: `Resgate de ${target.name}`.slice(0, 120), categoryId: INVESTMENT_CATEGORY,
+            accountId, method: 'pix', recurrence: 'nenhuma', source: 'manual', externalId: withdrawalId(id, flow, cost),
+          });
+          const next = yieldOf(target) ? { ...stampValues([target], today)[0], invested: target.invested - cost, flows: [...target.flows ?? [], { id: flow, date: today, amount: -amount, cost }] } : moveInvestment(target, -amount, today, -cost);
+          set({ transactions: [...s.transactions, t], investments: replace(s.investments, check.investment(next)) });
+          return t.id;
+        },
+        recalculateInvestment(id) {
+          const { valuedAt: _, flows: _f, history: _h, ...item } = find(get().investments, id, 'Investimento');
+          const next = check.investment(openInvestment({ ...item, currentValue: item.invested }, systemToday()));
+          set((s) => ({ investments: replace(s.investments, next) }));
         },
         removeInvestment(id) { set((s) => ({ investments: without(s.investments, find(s.investments, id, 'Investimento').id) })); },
 
@@ -409,6 +458,13 @@ export const useFinance = create<FinanceStore>()(
           set((s) => ({ scheduled: replace(s.scheduled, next) }));
         },
         removeScheduled(id) { set((s) => ({ scheduled: without(s.scheduled, find(s.scheduled, id, 'Compromisso').id) })); },
+        skipScheduled(id, date) {
+          const item = find(get().scheduled, id, 'Compromisso');
+          if (item.recurrence === 'nenhuma') { get().removeScheduled(id); return; }
+          if (!occurrences(item, date, date).length) check.fail('O compromisso não ocorre nessa data.');
+          if (item.doneDates.includes(date)) check.fail('Este já foi concluído. Desmarque antes de excluir.');
+          set((s) => ({ scheduled: replace(s.scheduled, { ...item, skipDates: [...item.skipDates ?? [], date].sort() }) }));
+        },
         toggleScheduledDone(id, date) {
           const s = get();
           const today = systemToday();
@@ -429,7 +485,7 @@ export const useFinance = create<FinanceStore>()(
           const exists = s.transactions.some((t) => t.type === type && t.amount === item.amount && t.accountId === accountId && Math.abs(diffDays(t.date, date)) <= 5);
           const created = accountId && !exists ? [check.transaction({
             id: newId(), type, amount: item.amount, date: paidOn, description: item.title, accountId, method: 'outro', recurrence: 'nenhuma', source: 'manual', externalId, autoCategorized: true,
-            categoryId: item.type === 'aplicacao' ? INVESTMENT_CATEGORY : suggestCategoryWith(item.title, type, s.rules).categoryId,
+            categoryId: scheduledCategory(item, s.rules),
           })] : [];
           set({ scheduled: replace(s.scheduled, { ...item, doneDates: [...item.doneDates, date].sort() }), transactions: [...s.transactions, ...created] });
         },
@@ -455,6 +511,7 @@ export const useFinance = create<FinanceStore>()(
           set({
             categories: without(s.categories, id), transactions: moved ? transactions : s.transactions,
             budgets: s.budgets.filter((b) => b.categoryId !== id), rules: s.rules.filter((r) => r.categoryId !== id),
+            scheduled: s.scheduled.map((x) => (x.categoryId === id ? { ...x, categoryId: to } : x)), debts: s.debts.map((x) => (x.categoryId === id ? { ...x, categoryId: to } : x)),
           });
           return moved;
         },
@@ -569,9 +626,12 @@ function followUps(t: Transaction, s: FinanceData): ScheduledItem[] {
   if (t.recurrence === 'nenhuma' || t.cardId || !t.accountId || t.type === 'transferencia') return [];
   const same = (title: string) => normalizeText(title) === normalizeText(t.description);
   if (s.scheduled.some((x) => same(x.title))) return [];
+  const type = t.type === 'receita' ? 'receber' : t.categoryId === INVESTMENT_CATEGORY ? 'aplicacao' : 'pagar';
+  // A categoria só fica gravada quando difere da sugerida: assim as regras aprendidas depois continuam valendo.
+  const categoryId = scheduledCategory({ title: t.description, type }, s.rules) === t.categoryId ? undefined : t.categoryId;
   // A série começa na data original, já concluída: dia 31 continua sendo dia 31 e este lançamento não conta de novo.
   return [check.scheduled({
-    id: newId(), title: t.description, type: t.type === 'receita' ? 'receber' : t.categoryId === INVESTMENT_CATEGORY ? 'aplicacao' : 'pagar',
+    id: newId(), title: t.description, type, categoryId,
     amount: t.amount, date: t.date, recurrence: t.recurrence, accountId: t.accountId, doneDates: [t.date],
   })];
 }
@@ -580,6 +640,8 @@ function followUps(t: Transaction, s: FinanceData): ScheduledItem[] {
 export function roll(): void {
   const s = useFinance.getState();
   if (s.link?.space?.access === 'ver') return;
+  const investments = stampValues(s.investments, systemToday());
+  if (investments !== s.investments) useFinance.setState({ investments });
   const next = rollSnapshots(s, systemToday());
   if (next !== s.netWorthHistory) useFinance.setState({ netWorthHistory: next });
 }

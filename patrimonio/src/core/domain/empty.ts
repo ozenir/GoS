@@ -1,7 +1,7 @@
 import type { DateISO, FinanceData } from '../types';
 import { OFFICIAL_RATES } from './rates-table';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function emptyData(today: DateISO): FinanceData {
   return {

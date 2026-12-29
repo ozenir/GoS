@@ -143,7 +143,11 @@ export function investment(v: unknown): Investment {
     institutionId: text(o.institutionId, 'a instituição', 60), invested: cents(o.invested, 'o valor aplicado'), startDate: date(o.startDate, 'a aplicação'),
     rateLabel: opt(o.rateLabel, (x) => text(x, 'a taxa', 80)), maturity: opt(o.maturity, (x) => date(x, 'o vencimento')),
     liquidity: oneOf(o.liquidity, ['diaria', 'vencimento', 'd1', 'd2', 'd30'], 'liquidez'), taxes: cents(o.taxes, 'os impostos'),
-    currentValue: cents(o.currentValue, 'o valor atualizado'), history,
+    currentValue: cents(o.currentValue, 'o valor atualizado'), history, valuedAt: opt(o.valuedAt, (x) => date(x, 'a atualização')),
+    flows: opt(o.flows, (v) => list(v, 'aportes', (x) => {
+      const f = obj(x, 'Aporte');
+      return clean({ id: id(f.id), date: date(f.date, 'o aporte'), amount: cents(f.amount, 'o aporte', { min: -MAX_CENTS }), cost: opt(f.cost, (c) => cents(c, 'o resgate')) });
+    })),
   });
 }
 
@@ -152,14 +156,16 @@ export function asset(v: unknown): PhysicalAsset {
   return { id: id(o.id), name: text(o.name, 'o nome do bem', 80), kind: oneOf(o.kind, ['imovel', 'veiculo', 'outro'], 'tipo de bem'), value: cents(o.value, 'o valor') };
 }
 
+const ownCategory = (v: unknown): string => (typeof v === 'string' && isCategoryId(v) && v !== TRANSFER_CATEGORY_ID ? v : fail('Escolha uma categoria.'));
+
 export function debt(v: unknown): Debt {
   const o = obj(v, 'Dívida');
-  return {
+  return clean({
     id: id(o.id), name: text(o.name, 'o nome da dívida', 80), kind: oneOf(o.kind, ['financiamento', 'emprestimo', 'consignado', 'outro'], 'tipo de dívida'),
     balance: cents(o.balance, 'o saldo devedor'), monthlyPayment: cents(o.monthlyPayment, 'a parcela'),
     monthlyRate: finite(o.monthlyRate, 0, 1, 'a taxa de juros'), remainingInstallments: int(o.remainingInstallments, 0, 600, 'as parcelas restantes'),
-    dueDay: int(o.dueDay, 1, 31, 'o dia de vencimento'),
-  };
+    dueDay: int(o.dueDay, 1, 31, 'o dia de vencimento'), categoryId: opt(o.categoryId, ownCategory),
+  });
 }
 
 export function scheduled(v: unknown): ScheduledItem {
@@ -168,6 +174,7 @@ export function scheduled(v: unknown): ScheduledItem {
     id: id(o.id), title: text(o.title, 'o título', 80), type: oneOf(o.type, ['pagar', 'receber', 'aplicacao'], 'tipo de compromisso'),
     amount: cents(o.amount, 'o valor', { min: 1 }), date: date(o.date, 'o compromisso'), recurrence: oneOf(o.recurrence, RECURRENCES, 'recorrência'),
     accountId: opt(o.accountId, id), doneDates: list(o.doneDates ?? [], 'datas concluídas', (x) => date(x, 'a conclusão')),
+    skipDates: opt(o.skipDates, (v) => list(v, 'datas excluídas', (x) => date(x, 'a exclusão'))), categoryId: opt(o.categoryId, ownCategory),
   });
 }
 

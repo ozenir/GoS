@@ -7,7 +7,9 @@ const APP = 'patrimonio';
 /** Leva dados de versões antigas do esquema à atual. Cada versão nova acrescenta um passo aqui. */
 export function migrate(raw: unknown, from: number): unknown {
   if (from > SCHEMA_VERSION) fail('Este backup foi criado por uma versão mais nova do aplicativo. Atualize o app e tente de novo.');
-  if (from >= 2 || typeof raw !== 'object' || raw === null) return raw;
+  if (from >= SCHEMA_VERSION || typeof raw !== 'object' || raw === null) return raw;
+  // 3: categoria e datas excluídas nos compromissos, categoria nas dívidas, data do valor e aportes nos investimentos. São opcionais: só a versão muda, para quem não os conhece não os apagar ao sincronizar.
+  if (from === 2) return { ...raw, schemaVersion: SCHEMA_VERSION };
   // 2: categorias criadas pela pessoa, inclusive nos espaços guardados neste aparelho.
   const old = raw as { shelf?: { data: object }[] };
   return { categories: [], ...old, schemaVersion: SCHEMA_VERSION, ...(old.shelf ? { shelf: old.shelf.map((x) => ({ ...x, data: { categories: [], ...x.data } })) } : {}) };

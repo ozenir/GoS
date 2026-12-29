@@ -5,7 +5,7 @@ export function linkedTo(t: Transaction): 'fatura' | 'dívida' | 'investimento' 
   if (t.source !== 'manual') return null;
   if (t.externalId?.startsWith('fatura:')) return 'fatura';
   if (t.externalId?.startsWith('divida:')) return 'dívida';
-  if (t.externalId?.startsWith('aporte:')) return 'investimento';
+  if (/^(aporte|resgate):/.test(t.externalId ?? '')) return 'investimento';
   return null;
 }
 export const fixedCategory = (t: Transaction): boolean => t.type === 'transferencia' || !['dívida', null].includes(linkedTo(t));

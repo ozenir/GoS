@@ -51,7 +51,7 @@ export function monthlyReport(data: FinanceData, month: MonthISO, today: DateISO
     month, income, expense, saved: income - expense, savingsRate: rate,
     netWorthChange: end && start ? end.net - start.net : null,
     risingCategories: rising, topCategories: now.slice(0, 5),
-    portfolioReturn: monthReturn(data.investments, month),
+    portfolioReturn: monthReturn(data.investments, month, data.rates, today),
     vsPrevious: { income: comparable ? change(income, before.income) : null, expense: comparable ? change(expense, before.expense) : null },
     recommendations,
   };

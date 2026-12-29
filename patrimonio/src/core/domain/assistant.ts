@@ -21,6 +21,7 @@ import {
 import { formatDecimal, formatMoney, formatPct } from './money';
 import { netWorthAt, netWorthBreakdown } from './networth';
 import { portfolioSummary } from './portfolio';
+import { liveInvestments } from './yield';
 import { ipcaYear } from './rates';
 import { containsWords, normalizeText } from './text';
 
@@ -265,12 +266,14 @@ function ratesNow({ q, data, today }: Ctx): AssistantAnswer {
   return { text, general: true, facts: list.map((x) => ({ label: x.label, value: formatPct(x.value, 2) })), note: ratesSource(data, today), href: '/investimentos' };
 }
 
+const NO_RETURN = 'Ainda não dá para calcular o rendimento: informe a taxa de cada investimento ou atualize o valor dele.';
+
 function realYield({ data, today }: Ctx): AssistantAnswer {
   if (!data.investments.length) return { text: 'Você ainda não registrou investimentos, então não há rendimento para calcular.', href: '/investimentos' };
   const p = portfolioSummary(data.investments, data.rates, today);
-  const n = Math.max(1, p.benchmark.length - 1);
+  if (!p.since) return { text: NO_RETURN, href: '/investimentos' };
   return {
-    text: `Seus investimentos renderam ${formatPct(p.returnYear)} em ${months(n)}. Descontando a inflação de ${formatPct(p.ipcaYear)}, o ganho real foi de ${formatPct(p.realReturnYear)}.`,
+    text: `Seus investimentos renderam ${formatPct(p.returnYear)} ${p.span}. Descontando a inflação de ${formatPct(p.ipcaYear)}, o ganho real foi de ${formatPct(p.realReturnYear)}.`,
     facts: [
       { label: 'Rentabilidade', value: formatPct(p.returnYear) }, { label: 'IPCA', value: formatPct(p.ipcaYear) }, { label: 'Ganho real', value: formatPct(p.realReturnYear) }, { label: 'CDI', value: formatPct(p.cdiYear) },
     ], note: ratesSource(data, today), href: '/investimentos',
@@ -393,9 +396,8 @@ function goals({ q, data, today }: Ctx): AssistantAnswer {
 function investments({ data, today }: Ctx): AssistantAnswer {
   if (!data.investments.length) return { text: 'Você ainda não registrou investimentos.', href: '/investimentos' };
   const p = portfolioSummary(data.investments, data.rates, today);
-  const n = Math.max(1, p.benchmark.length - 1);
   return {
-    text: `Você tem ${money(p.current)} investidos. Em ${months(n)}, a carteira rendeu ${formatPct(p.returnYear)}, contra ${formatPct(p.cdiYear)} do CDI.`,
+    text: `Você tem ${money(p.current)} investidos. ${p.since ? `A carteira rendeu ${formatPct(p.returnYear)} ${p.span}, contra ${formatPct(p.cdiYear)} do CDI.` : NO_RETURN}`,
     facts: p.byClass.slice(0, 6).map((c) => ({ label: c.label, value: formatPct(c.share, 0) })),
     series: p.byClass.map((c) => ({ label: c.label, value: c.total })), href: '/investimentos',
   };
@@ -555,7 +557,7 @@ const OWN: Record<string, (data: FinanceData, today: DateISO) => string | undefi
   cdi: (data, today) => {
     if (!data.investments.length) return undefined;
     const p = portfolioSummary(data.investments, data.rates, today);
-    return `Sua carteira rendeu ${formatPct(p.returnYear)} no período, contra ${formatPct(p.cdiYear)} do CDI.`;
+    return p.since === null ? undefined : `Sua carteira rendeu ${formatPct(p.returnYear)} ${p.span}, contra ${formatPct(p.cdiYear)} do CDI.`;
   },
   diversificar: (data, today) => {
     const top = data.investments.length ? portfolioSummary(data.investments, data.rates, today).byClass[0] : undefined;
@@ -671,6 +673,7 @@ function followUp(q: string, raw: string, previous: readonly string[], data: Fin
 const without = (list: readonly string[], ...drop: string[]): string[] => [...new Set(list)].filter((s) => !drop.includes(s));
 
 export function answerLocally(question: string, data: FinanceData, today: DateISO, previous: readonly string[] = []): AssistantAnswer {
+  data = { ...data, investments: [...liveInvestments(data.investments, data.rates, today)] };
   const q = expand(question);
   if (!q) return { text: 'Escreva uma pergunta sobre o app ou sobre o seu dinheiro.', suggestions: STARTERS };
   const greeting = /^(oi+|ola|opa|e ai|hey|hello|bom dia|boa tarde|boa noite|ajuda|help|socorro)\b/.exec(q)?.[0];

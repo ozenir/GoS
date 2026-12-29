@@ -14,6 +14,7 @@ import { findSubscriptions, type Subscription, type TransactionFlag, transaction
 import { accountBalances, categoryTotals, dailySpending, makePeriod, monthlyFlow } from '../domain/ledger';
 import { dashboard, netWorthBreakdown, netWorthHistory } from '../domain/networth';
 import { portfolioSummary } from '../domain/portfolio';
+import { type LiveInvestment, liveInvestments } from '../domain/yield';
 import { monthlyReport } from '../domain/report';
 import { allCategories, categoryById } from '../domain/categories';
 import { type CategoryMove, categoryMoves } from '../domain/categorize';
@@ -92,6 +93,8 @@ export const useInvoices = (cardId: ID): Invoice[] => useDerived('invoices', [ca
 export const useCommitments = (months: number): InstallmentCommitment[] =>
   useDerived('commitments', [months], (d, today) => commitments(d, months, today));
 export const usePortfolio = (): PortfolioSummary => useDerived('portfolio', [], (d, today) => portfolioSummary(d.investments, d.rates, today));
+/** Com o valor de hoje: o que rende por taxa já vem calculado. */
+export const useInvestments = (): readonly LiveInvestment[] => useDerived('investments', [], (d, today) => liveInvestments(d.investments, d.rates, today));
 export const useCalendar = (month: MonthISO): CalendarDay[] => useDerived('calendar', [month], (d, today) => calendarMonth(d, month, today));
 export const useAlerts = (): SmartAlert[] => useDerived('alerts', [], smartAlerts);
 export const useHealthScore = (): HealthScore => useDerived('health', [], (d, today) => healthScore(d, today));

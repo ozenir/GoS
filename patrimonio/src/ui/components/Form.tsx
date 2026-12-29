@@ -63,14 +63,14 @@ export function TextField({ label, value, onChange, first, error, ...rest }: { l
 const digits = (t: string) => Number(t.replace(/\D/g, '').slice(0, 13) || '0');
 
 /** Dinheiro digitado da direita para a esquerda, como no caixa eletrônico: nunca há centavos ambíguos. */
-export function MoneyField({ label, value, onChange, first, error }: { label: string; value: Cents; onChange: (v: Cents) => void; first?: boolean; error?: string }) {
+export function MoneyField({ label, value, onChange, first, error, placeholder }: { label: string; value: Cents; onChange: (v: Cents) => void; first?: boolean; error?: string; placeholder?: string }) {
   return (
     <TextField
       label={label}
       first={first}
       error={error}
       value={value ? formatMoney(value) : ''}
-      placeholder={formatMoney(0)}
+      placeholder={placeholder ?? formatMoney(0)}
       keyboardType="number-pad"
       onChange={(t) => onChange(digits(t))}
     />

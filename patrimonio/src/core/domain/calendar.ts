@@ -1,6 +1,7 @@
 import type { CalendarDay, CalendarEvent, Cents, DateISO, FinanceData, MonthISO, ScheduledItem } from '../types';
 import { cardInvoices } from './cards';
 import { INVESTMENT_CATEGORY } from './categories';
+import { debtCategory, scheduledCategory } from './categorize';
 import {
   addDays, addMonths, addMonthsToMonth, dayInMonth, diffDays, diffMonthsOfMonth, monthEnd, monthOf, monthRange, monthStart,
 } from './dates';
@@ -8,7 +9,11 @@ import { debtPaidIn } from './links';
 import { accountEffects, availableBalance } from './ledger';
 
 /** Ocorrências em [from, to], sempre contadas a partir da data original (31/jan → 28/fev → 31/mar). */
-export function occurrences(item: Pick<ScheduledItem, 'date' | 'recurrence'>, from: DateISO, to: DateISO): DateISO[] {
+export function occurrences(item: Pick<ScheduledItem, 'date' | 'recurrence' | 'skipDates'>, from: DateISO, to: DateISO): DateISO[] {
+  const all = everyDate(item, from, to);
+  return item.skipDates?.length ? all.filter((d) => !item.skipDates!.includes(d)) : all;
+}
+function everyDate(item: Pick<ScheduledItem, 'date' | 'recurrence'>, from: DateISO, to: DateISO): DateISO[] {
   if (to < from || item.date > to) return [];
   if (item.recurrence === 'nenhuma') return item.date >= from ? [item.date] : [];
   const out: DateISO[] = [];
@@ -45,7 +50,7 @@ export function cashEvents(data: FinanceData, from: DateISO, to: DateISO, today:
   for (const card of data.cards) {
     for (const inv of cardInvoices(data, card.id, today)) {
       if (inv.total <= 0 || inv.dueDate < from || inv.dueDate > to) continue;
-      events.push({ id: `fatura:${card.id}:${inv.month}`, date: inv.dueDate, title: `Fatura ${card.name}`, type: 'fatura', amount: inv.total, done: inv.status === 'paga' });
+      events.push({ id: `fatura:${card.id}:${inv.month}`, date: inv.dueDate, title: `Fatura ${card.name}`, type: 'fatura', amount: inv.total, done: inv.status === 'paga', cardId: card.id });
     }
   }
   const now = monthOf(today);
@@ -60,7 +65,7 @@ export function cashEvents(data: FinanceData, from: DateISO, to: DateISO, today:
       const paid = settled || date <= today && data.transactions.some((t) => t.type === 'despesa' && t.amount === debt.monthlyPayment && t.date === date);
       if (date < from || date > to || (k < 0 && !paid) || k >= debt.remainingInstallments) continue;
       if (events.some((e) => e.scheduledId && e.date === date && e.amount === debt.monthlyPayment)) continue;
-      events.push({ id: `divida:${debt.id}:${month}`, date, title: debt.name, type: 'parcela', amount: debt.monthlyPayment, done: paid });
+      events.push({ id: `divida:${debt.id}:${month}`, date, title: debt.name, type: 'parcela', amount: debt.monthlyPayment, done: paid, debtId: debt.id });
     }
   }
   return events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.title.localeCompare(b.title)));
@@ -106,8 +111,13 @@ export function calendarMonth(data: FinanceData, month: MonthISO, today: DateISO
   // Lançamentos já registrados com data futura também aparecem no dia.
   for (const t of data.transactions) {
     if (t.date <= today || t.date < from || t.date > to || t.type === 'transferencia' || t.cardId) continue;
-    events.push({ id: `lancamento:${t.id}`, date: t.date, title: t.description, type: t.type === 'receita' ? 'receber' : t.categoryId === INVESTMENT_CATEGORY ? 'aplicacao' : 'pagar', amount: t.amount, done: false });
+    events.push({ id: `lancamento:${t.id}`, date: t.date, title: t.description, type: t.type === 'receita' ? 'receber' : t.categoryId === INVESTMENT_CATEGORY ? 'aplicacao' : 'pagar', amount: t.amount, done: false, transactionId: t.id, categoryId: t.categoryId });
   }
+  // Calculadas uma vez por origem: a sugestão percorre todos os termos.
+  const categories = new Map([
+    ...data.scheduled.map((s) => [s.id, scheduledCategory(s, data.rules)] as const), ...data.debts.map((d) => [d.id, debtCategory(d, data.rules)] as const),
+  ]);
+  for (const e of events) e.categoryId ??= categories.get(e.scheduledId ?? e.debtId ?? '');
   const future = to >= today ? new Map(projectBalance(data, today, to).map((p) => [p.date, p.balance])) : new Map<DateISO, Cents>();
 
   const active = new Set(data.accounts.filter((a) => !a.archived).map((a) => a.id));

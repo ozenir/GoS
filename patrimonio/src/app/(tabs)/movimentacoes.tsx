@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatDate, periodName, useCategories, useCategory, useFinance, useToday, useTransactionFlags, useTransactions, type Period, type Transaction, type TransactionType } from '@/core';
@@ -12,10 +11,9 @@ import { Group } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
 import { SearchField, SelectField } from '@/ui/components/Form';
 import { Glow } from '@/ui/components/Glow';
-import { Icon, type IconName } from '@/ui/components/Icon';
-import { Press } from '@/ui/components/Press';
 import { LargeHeader, StatusStrip, TAB_BAR_SPACE } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
+import { SwipeRow } from '@/ui/components/SwipeRow';
 import { Txt } from '@/ui/components/Txt';
 import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
 import { PeriodPanel, usePeriodState } from '@/ui/domain/PeriodPicker';
@@ -23,7 +21,6 @@ import { useOpenSpace, ViewOnlyTag } from '@/ui/domain/Spaces';
 import { fixedCategory } from '@/ui/domain/linked';
 import { askRemoval } from '@/ui/domain/removal';
 import { FLAG, TransactionRow, TYPE_LABEL, type Flag } from '@/ui/domain/TransactionRow';
-import { haptic } from '@/ui/haptics';
 import { useMoney } from '@/ui/money';
 import { CONTENT_MAX, GUTTER, radius, space, useLayout, useTheme } from '@/ui/theme';
 import { ScrollHost, Spot, useScroller } from '@/ui/tour/Spot';
@@ -194,37 +191,6 @@ function Extrato() {
       <RecategorizeSheet transaction={editing} onClose={() => setEditing(null)} />
     </View>
   );
-}
-
-function SwipeRow({ children, onCategory, onDelete }: { children: React.ReactNode; onCategory?: () => void; onDelete: () => void }) {
-  const { c, isDark } = useTheme();
-  const action = (label: string, icon: IconName, bg: string, fg: string, run: () => void, m: SwipeableMethods) => (
-    <Press accessibilityLabel={label} to={1} dim={0.7} onPress={() => { m.close(); run(); }} style={{ width: 84, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: bg }}>
-      <Icon name={icon} size={20} color={fg} />
-      <Txt variant="micro" color={fg} maxFontSizeMultiplier={1.1}>{label}</Txt>
-    </Press>
-  );
-  return (
-    <ReanimatedSwipeable
-      friction={1.6}
-      rightThreshold={42}
-      overshootRight={false}
-      onSwipeableWillOpen={() => haptic.light()}
-      renderRightActions={(_p, shift, m) => (
-        <Actions shift={shift}>
-          {onCategory ? action('Categoria', 'tag', c.accentSoft, c.accent, onCategory, m) : null}
-          {action('Excluir', 'trash-2', isDark ? '#7A1230' : c.negative, '#FFFFFF', onDelete, m)}
-        </Actions>
-      )}>
-      {children}
-    </ReanimatedSwipeable>
-  );
-}
-
-/** Só aparece durante o gesto: em repouso, a cor não vaza pelas bordas arredondadas. */
-function Actions({ shift, children }: { shift: SharedValue<number>; children: React.ReactNode }) {
-  const style = useAnimatedStyle(() => ({ opacity: Math.abs(shift.get()) > 1 ? 1 : 0 }));
-  return <Animated.View style={[{ flexDirection: 'row' }, style]}>{children}</Animated.View>;
 }
 
 function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; onClose: () => void; value: Filters; onApply: (f: Filters) => void }) {

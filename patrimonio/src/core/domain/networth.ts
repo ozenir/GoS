@@ -5,6 +5,7 @@ import {
   accountBalances, availableBalance, change, hasHistorySince, inRange, incomeOf, previousPeriod, savingsRate, totals,
 } from './ledger';
 import { investmentValueAt } from './portfolio';
+import { liveInvestments } from './yield';
 
 /** Patrimônio = contas + investimentos + bens − dívidas − cartão em aberto (com parcelas futuras). */
 export function netWorthParts(data: FinanceData, at: DateISO, today: DateISO = at) {
@@ -16,7 +17,7 @@ export function netWorthParts(data: FinanceData, at: DateISO, today: DateISO = a
     if (balances[a.id] >= 0) cash += balances[a.id];
     else overdraft -= balances[a.id];
   }
-  const invested = data.investments.reduce((s, i) => s + investmentValueAt(i, monthOf(at), today), 0);
+  const invested = liveInvestments(data.investments, data.rates, today).reduce((s, i) => s + investmentValueAt(i, monthOf(at), today), 0);
   const card = totalCardDebt(data, at);
   return {
     cash, overdraft, invested,
@@ -87,7 +88,7 @@ export function dashboard(data: FinanceData, period: Period, today: DateISO): Da
   // Em 7 dias não há como fatiar o rendimento mensal dos ativos: vale só o que caiu em conta.
   const investmentIncome = period.key === '7d'
     ? data.transactions.filter((t) => t.categoryId === 'rendimentos' && inRange(t, period.from, period.to)).reduce((s, t) => s + incomeOf(t), 0)
-    : data.investments.reduce((s, inv) => s + inv.history
+    : liveInvestments(data.investments, data.rates, today).reduce((s, inv) => s + inv.history
       .filter((h) => h.month >= monthOf(period.from) && h.month <= monthOf(period.to))
       .reduce((x, h) => x + h.income, 0), 0);
   return {

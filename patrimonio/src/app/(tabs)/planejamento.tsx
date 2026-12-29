@@ -1,7 +1,8 @@
+import { Fragment } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { formatDate, formatPct, useBudget, useCalendar, useFinance, useGoals, useHealthScore, useToday } from '@/core';
+import { formatPct, useBudget, useCalendar, useFinance, useGoals, useHealthScore, useToday } from '@/core';
 import { Gauge } from '@/ui/charts';
 import { DemoNotice, EmptyState, ProgressBar, Tag } from '@/ui/components/Bits';
 import { Card, Group, MoreLink, SectionHeader } from '@/ui/components/Card';
@@ -10,10 +11,12 @@ import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { TabScreen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
+import { EventRow } from '@/ui/domain/EventRow';
+import { useEvents } from '@/ui/domain/events';
 import { GOAL_KIND } from '@/ui/domain/format';
 import { SIMULATORS } from '@/ui/domain/simulators';
 import { Money, useMoney } from '@/ui/money';
-import { font, space, useLayout, useTheme } from '@/ui/theme';
+import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
 
 export default function Planejamento() {
@@ -63,34 +66,25 @@ function BudgetCard() {
 }
 
 function UpcomingCard() {
-  const { c } = useTheme();
+  const { open, swipe, sheet } = useEvents();
   const today = useToday();
   const month = today.slice(0, 7);
   const [y, m] = month.split('-').map(Number);
   const nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
   const days = [...useCalendar(month), ...useCalendar(nextMonth)];
-  const { money, say } = useMoney();
   const events = days.flatMap((d) => d.events).filter((e) => e.date >= today && !e.done).slice(0, 4);
   return (
     <Card padded={false} style={{ paddingTop: space.xl, paddingBottom: space.md }}>
       <SectionHeader title="Próximos dias" right={<MoreLink label="Calendário" href="/calendario" />} style={{ paddingHorizontal: space.xl, marginBottom: space.sm }} />
-      {events.length ? events.map((e, i) => {
-        const income = e.type === 'receber';
-        return (
-          <Row
-            key={`${e.id}${e.date}`}
-            first={i === 0}
-            gutter={space.xl}
-            icon={income ? 'circle-arrow-down' : e.type === 'aplicacao' ? 'sprout' : e.type === 'fatura' ? 'credit-card' : 'circle-arrow-up'}
-            iconColor={income ? c.positive : c.textSecondary}
-            title={e.title}
-            sub={formatDate(e.date, 'relativa')}
-            value={`${income ? '+' : '-'}${money(e.amount)}`}
-            a11y={`${e.title}, ${formatDate(e.date, 'relativa')}, ${income ? 'a receber' : 'a pagar'} ${say(e.amount)}`}
-            onPress={() => router.push('/calendario')}
-          />
-        );
-      }) : <Txt variant="callout" tone="secondary" style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>Nada agendado. Cadastre contas fixas para prever seu saldo.</Txt>}
+      {events.length ? (
+        // As linhas têm fundo próprio para deslizar: o recorte acompanha o canto do cartão.
+        <View style={{ overflow: 'hidden', borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card, marginBottom: -space.md, paddingBottom: space.md }}>
+          {events.map((e, i) => (
+            <Fragment key={e.id}>{swipe(e, <EventRow e={e} first={i === 0} gutter={space.xl} dated onPress={open(e)} />)}</Fragment>
+          ))}
+        </View>
+      ) : <Txt variant="callout" tone="secondary" style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>Nada agendado. Cadastre contas fixas para prever seu saldo.</Txt>}
+      {sheet}
     </Card>
   );
 }

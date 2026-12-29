@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { formatDate, formatMonth, formatPct, institutionById, ipcaYear, useFinance, usePortfolio } from '@/core';
+import { formatDate, formatMonth, formatPct, institutionById, ipcaYear, useFinance, useInvestments, usePortfolio } from '@/core';
 import { Donut, LegendItem, MultiLine, StackedBar } from '@/ui/charts';
 import { EmptyState, Segmented } from '@/ui/components/Bits';
 import { Card, Group, MoreLink, SectionHeader } from '@/ui/components/Card';
@@ -24,7 +24,7 @@ export default function Investimentos() {
   const { cat, c } = useTheme();
   const { width, bigText } = useLayout();
   const p = usePortfolio();
-  const investments = useFinance((s) => s.investments);
+  const investments = useInvestments();
   const rates = useFinance((s) => s.rates);
   const { money, say } = useMoney();
   const [split, setSplit] = useState<'classe' | 'instituicao'>('classe');
@@ -40,9 +40,8 @@ export default function Investimentos() {
     { key: 'ipca' as const, label: 'IPCA', color: cat(4), values: p.benchmark.map((b) => b.ipca), dashed: true },
   ];
   const months = Math.max(0, p.benchmark.length - 1);
-  const span = months >= 12 ? '12 meses' : months === 1 ? '1 mês' : `${months} meses`;
   const ahead = p.returnYear - p.cdiYear;
-  const level = Math.abs(ahead) < 0.005;
+  const level = Math.abs(ahead) < 0.0005;
   const points = formatPct(Math.abs(ahead)).replace('%', '').replace(',0', '').trim();
   const parts = split === 'classe'
     ? p.byClass.map((x) => ({ key: x.assetClass as string, label: x.label, value: x.total, color: cat(CLASS_SLOT[x.assetClass]), share: x.share }))
@@ -68,28 +67,35 @@ export default function Investimentos() {
         <Txt variant="callout" tone="secondary">sobre {money(p.invested)} aplicados</Txt>
       </View>
 
+      {p.since ? (
       <Spot id="investimentos.retorno">
       <Card padded={false} style={{ flexDirection: 'row' }}>
-        {[{ l: 'No mês', v: p.returnMonth }, { l: `Em ${span}`, v: p.returnYear }, { l: 'Acima da inflação', v: p.realReturnYear }].map((x, i) => (
+        {[{ l: 'No mês', v: p.returnMonth }, { l: p.span.replace(/^./, (x) => x.toUpperCase()).replace(/\/\d\d(\d\d)$/, '/$1'), v: p.returnYear }, { l: p.realReturnYear < 0 ? 'Abaixo da inflação' : 'Acima da inflação', v: p.realReturnYear }].map((x, i) => (
           <View key={x.l} accessible accessibilityLabel={`${x.l}: ${signedPct(x.v)}`} style={{ flex: 1, alignItems: 'center', paddingVertical: space.lg, paddingHorizontal: 6, gap: 3, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.hairline }}>
-            <Txt variant="caption" tone="secondary" align="center" numberOfLines={bigText ? 2 : 1}>{x.l}</Txt>
+            <Txt variant="caption" tone="secondary" align="center" numberOfLines={stacked ? 2 : 1}>{x.l}</Txt>
             <Txt variant="headline" style={{ fontFamily: font.bold }} color={x.v < 0 ? c.negative : c.text}>{signedPct(x.v)}</Txt>
           </View>
         ))}
       </Card>
       </Spot>
+      ) : null}
+      {p.unknown.length || !p.since ? (
+        <Txt variant="sub" tone="secondary">{p.unknown.length
+          ? `${p.unknown.length > 2 ? `${p.unknown.length} investimentos ficam` : `${p.unknown.join(' e ')} ${p.unknown.length > 1 ? 'ficam' : 'fica'}`} fora da rentabilidade: informe a taxa ou atualize o valor para comparar com o CDI e a inflação.`
+          : 'A comparação com o CDI e a inflação começa no próximo dia de rendimento.'}</Txt>
+      ) : null}
 
       {months > 0 ? (
         <Spot id="investimentos.cdi">
         <Card style={{ gap: space.md }}>
-          <SectionHeader title={level ? 'Junto com o CDI' : ahead > 0 ? 'Acima do CDI' : 'Abaixo do CDI'} sub={level ? `Praticamente empatada em ${span}` : `${points} ${points === '1' ? 'ponto' : 'pontos'} ${ahead > 0 ? 'a mais' : 'a menos'} em ${span}`} />
+          <SectionHeader title={level ? 'Junto com o CDI' : ahead > 0 ? 'Acima do CDI' : 'Abaixo do CDI'} sub={level ? `Praticamente empatada ${p.span}` : `${points} ${points === '1' ? 'ponto' : 'pontos'} ${ahead > 0 ? 'a mais' : 'a menos'} ${p.span}`} />
           <MultiLine
             series={lines}
             ticks={p.benchmark.map((b) => formatMonth(b.month).slice(0, 3))}
             precision={100}
             formatAxis={(v) => signedPct((v - 100) / 100, 0)}
             axisWidth={42}
-            summary={`Rentabilidade em ${span}: carteira ${signedPct(p.returnYear)}, CDI ${signedPct(p.cdiYear)}, IPCA ${signedPct(p.ipcaYear)}.`}
+            summary={`Rentabilidade ${p.span}: carteira ${signedPct(p.returnYear)}, CDI ${signedPct(p.cdiYear)}, IPCA ${signedPct(p.ipcaYear)}.`}
             readout={(i) => (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 6 }}>
                 {lines.map((l) => <LegendItem key={l.key} line color={l.color} label={l.label} value={signedPct((l.values[i] - 100) / 100)} />)}
@@ -117,7 +123,7 @@ export default function Investimentos() {
       {months > 0 ? (
         <Spot id="investimentos.crescimento">
         <Card style={{ gap: space.lg }}>
-          <SectionHeader title="De onde veio o crescimento" sub={`${money(total, { signed: true })} em ${span}`} />
+          <SectionHeader title="De onde veio o crescimento" sub={`${money(total, { signed: true })} ${p.span}`} />
           <StackedBar height={16} label={growth.map((g) => `${g.label} ${say(g.value)}`).join(', ')} parts={growth} />
           <View style={{ gap: space.md }}>
             {growth.map((g) => (

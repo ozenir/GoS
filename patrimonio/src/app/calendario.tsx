@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -9,24 +9,17 @@ import { IconButton } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
 import { monthGrid, MonthNav, MonthSwipe, shiftMonth } from '@/ui/components/Dates';
-import { Icon, type IconName } from '@/ui/components/Icon';
+import { Icon } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
-import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
+import { EventRow } from '@/ui/domain/EventRow';
+import { useEvents } from '@/ui/domain/events';
 import { capitalize } from '@/ui/domain/format';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { font, space, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
-
-const EVENT: Record<CalendarEvent['type'], { icon: IconName; label: string }> = {
-  pagar: { icon: 'circle-arrow-up', label: 'A pagar' },
-  receber: { icon: 'circle-arrow-down', label: 'A receber' },
-  aplicacao: { icon: 'sprout', label: 'Aplicação' },
-  fatura: { icon: 'credit-card', label: 'Fatura' },
-  parcela: { icon: 'layers', label: 'Parcela' },
-};
 
 export default function Calendario() {
   const today = useToday();
@@ -34,7 +27,7 @@ export default function Calendario() {
   const [picked, setPicked] = useState(today);
   const days = useCalendar(month);
   const hasAccounts = useFinance((s) => s.accounts.some((a) => !a.archived));
-  const scheduled = useFinance((s) => s.scheduled);
+  const { open, swipe, sheet } = useEvents();
   const toggle = useFinance((s) => s.toggleScheduledDone);
   const { c } = useTheme();
   const { money, axis, say } = useMoney();
@@ -113,28 +106,22 @@ export default function Calendario() {
           </View>
           {selected.events.length ? (
             <Group>
-              {selected.events.map((e, i) => {
-                const income = e.type === 'receber';
-                const item = scheduled.find((s) => s.id === e.scheduledId);
-                return (
-                  <Row
-                    key={`${e.id}${e.date}`}
-                    first={i === 0}
-                    icon={EVENT[e.type].icon}
-                    iconColor={income ? c.positive : c.textSecondary}
-                    title={e.title}
-                    sub={e.done ? 'Concluído' : EVENT[e.type].label}
-                    value={`${income ? '+' : '-'}${money(e.amount)}`}
-                    a11y={`${e.title}, ${EVENT[e.type].label}, ${say(e.amount)}${e.done ? ', concluído' : ''}`}
-                    onPress={item ? () => router.push({ pathname: '/nova/compromisso', params: { id: item.id } }) : undefined}
-                    trailing={e.scheduledId ? (
-                      <Press accessibilityRole="checkbox" accessibilityLabel={`Concluir ${e.title}`} accessibilityState={{ checked: e.done }} onPress={() => mark(e)} hitSlop={10} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}>
-                        <Icon name={e.done ? 'circle-check' : 'circle'} size={25} color={e.done ? c.positive : c.muted} strokeWidth={e.done ? 2 : 1.6} />
-                      </Press>
-                    ) : undefined}
-                  />
-                );
-              })}
+              {selected.events.map((e, i) => (
+                <Fragment key={e.id}>
+                  {swipe(e, (
+                    <EventRow
+                      e={e}
+                      first={i === 0}
+                      onPress={open(e)}
+                      trailing={e.scheduledId ? (
+                        <Press accessibilityRole="checkbox" accessibilityLabel={`Concluir ${e.title}`} accessibilityState={{ checked: e.done }} onPress={() => mark(e)} hitSlop={10} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+                          <Icon name={e.done ? 'circle-check' : 'circle'} size={25} color={e.done ? c.positive : c.muted} strokeWidth={e.done ? 2 : 1.6} />
+                        </Press>
+                      ) : undefined}
+                    />
+                  ))}
+                </Fragment>
+              ))}
             </Group>
           ) : <Txt variant="callout" tone="secondary">Nada agendado para este dia.</Txt>}
         </View>
@@ -156,6 +143,7 @@ export default function Calendario() {
         </Card>
         </Spot>
       ) : <EmptyState compact icon="calendar-days" title="Preveja seu saldo" body="Cadastre uma conta e seus compromissos fixos para ver o saldo de cada dia." action="Cadastrar conta" onAction={() => router.push('/nova/conta')} />}
+      {sheet}
     </Screen>
   );
 }

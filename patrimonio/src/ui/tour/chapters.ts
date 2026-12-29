@@ -228,6 +228,7 @@ export const CHAPTERS: Chapter[] = [
         path: '/planejamento', target: 'planejar.proximos', pose: 'feliz',
         title: 'O que vem por aí',
         body: 'As próximas contas a pagar, faturas e valores a receber, em ordem de data. Nada de vencimento esquecido.',
+        tip: 'Deslize uma linha para a esquerda: aparecem **Categoria** e **Excluir**.',
       },
       {
         path: '/calendario', target: 'calendario.mes', pose: 'feliz',

@@ -108,12 +108,18 @@ function mergeRecord(kind: string, base: Obj, mine: Obj, theirs: Obj): Obj {
   for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) out[k] = same(mine[k], base[k]) ? theirs[k] : mine[k];
   const both = (k: string) => !same(mine[k], base[k]) && !same(theirs[k], base[k]) && !same(mine[k], theirs[k]);
   if (kind === 'goals' && both('saved')) out.saved = Math.max(0, add((base as unknown as Goal).saved, (mine as unknown as Goal).saved, (theirs as unknown as Goal).saved));
-  if (kind === 'scheduled' && both('doneDates')) {
-    const [b, m, t] = [base, mine, theirs].map((x) => (x as unknown as ScheduledItem).doneDates);
-    out.doneDates = [...new Set([...m, ...t])].filter((d) => !b.includes(d) || (m.includes(d) && t.includes(d))).sort();
+  if (kind === 'scheduled') for (const k of ['doneDates', 'skipDates'] as const) if (both(k)) {
+    const [b, m, t] = [base, mine, theirs].map((x) => (x as unknown as ScheduledItem)[k] ?? []);
+    out[k] = [...new Set([...m, ...t])].filter((d) => !b.includes(d) || (m.includes(d) && t.includes(d))).sort();
   }
   if (kind === 'investments') {
     const [b, m, t] = [base, mine, theirs] as unknown as Investment[];
+    if (both('flows')) out.flows = [...new Map([...(t.flows ?? []), ...(m.flows ?? [])].map((f) => [f.id, f])).values()].filter((f) => !b.flows?.some((x) => x.id === f.id) || [m, t].every((i) => i.flows?.some((x) => x.id === f.id)));
+    // Os dois informaram o valor de hoje: são duas leituras do mesmo saldo, não dois aportes. Vale a mais nova.
+    if (m.valuedAt && t.valuedAt && !same(m.valuedAt, b.valuedAt) && !same(t.valuedAt, b.valuedAt)) {
+      const { currentValue, valuedAt, invested, history, flows } = t.valuedAt > m.valuedAt ? t : m;
+      return { ...out, currentValue, valuedAt, invested, history, flows };
+    }
     // Dois aportes ao mesmo tempo: o dinheiro das duas contas saiu, então os dois precisam entrar aqui.
     for (const k of ['invested', 'currentValue'] as const) if (both(k)) out[k] = Math.max(0, add(b[k], m[k], t[k]));
     if (both('history')) {
@@ -174,12 +180,12 @@ function keepAccounts(out: Records, local: Records, bases: Readonly<Record<strin
 /** Da mesma forma, uma categoria apagada em um aparelho e usada em outro volta: o lançamento não perde o nome que a pessoa deu. */
 function keepCategories(out: Records, local: Records, bases: Readonly<Record<string, unknown>>): Records {
   for (const [k, v] of out) {
-    if (!['transactions', 'budgets', 'rules'].includes(kindOf(k))) continue;
-    const { categoryId, type } = v as { categoryId: string; type?: string };
+    if (!['transactions', 'budgets', 'rules', 'scheduled', 'debts'].includes(kindOf(k))) continue;
+    const { categoryId, type } = v as { categoryId?: string; type?: string };
     const key = `categories/${categoryId}`;
-    if (!isCustomId(categoryId) || out.has(key)) continue;
+    if (!categoryId || !isCustomId(categoryId) || out.has(key)) continue;
     const old = (local.get(key) ?? bases[key]) as Category | undefined;
-    out.set(key, old ?? { id: categoryId, name: 'Categoria removida', kind: type === 'receita' ? 'receita' : 'despesa', icon: 'tag', colorSlot: 0 });
+    out.set(key, old ?? { id: categoryId, name: 'Categoria removida', kind: type === 'receita' || type === 'receber' ? 'receita' : 'despesa', icon: 'tag', colorSlot: 0 });
   }
   return out;
 }

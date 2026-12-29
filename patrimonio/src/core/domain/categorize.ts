@@ -1,4 +1,4 @@
-import type { CategoryRule, Debt, FinanceData, ID, Transaction, TransactionType } from '../types';
+import type { CategoryRule, Debt, FinanceData, ID, ScheduledItem, Transaction, TransactionType } from '../types';
 import { allCategories, categoryById, INVESTMENT_CATEGORY, isCustomId, NEWER_CATEGORIES, TRANSFER_CATEGORY_ID } from './categories';
 import { normalizeMerchant, normalizeText } from './text';
 
@@ -135,12 +135,21 @@ export function suggestCategoryWith(
 }
 
 /** Categoria da parcela de uma dívida: o tipo da dívida diz mais que o nome dela, mas uma regra da pessoa vence. */
-export function debtCategory(debt: Pick<Debt, 'name' | 'kind'>, rules: readonly CategoryRule[] = []): string {
+export function debtCategory(debt: Pick<Debt, 'name' | 'kind' | 'categoryId'>, rules: readonly CategoryRule[] = []): string {
+  if (debt.categoryId && categoryById(debt.categoryId).kind === 'despesa') return debt.categoryId;
   const s = suggestCategoryWith(`Parcela ${debt.name}`, 'despesa', rules);
   if (s.byRule) return s.categoryId;
   if (debt.kind === 'financiamento') return 'financiamentos';
   if (debt.kind === 'outro' && s.matched && s.categoryId !== INVESTMENT_CATEGORY) return s.categoryId;
   return 'emprestimos';
+}
+
+/** Categoria em que um compromisso é lançado: a que a pessoa escolheu ou, sem ela, a sugerida pelo título. */
+export function scheduledCategory(item: Pick<ScheduledItem, 'title' | 'type' | 'categoryId'>, rules: readonly CategoryRule[] = []): string {
+  if (item.type === 'aplicacao') return INVESTMENT_CATEGORY;
+  const kind = item.type === 'receber' ? 'receita' : 'despesa';
+  if (item.categoryId && categoryById(item.categoryId).kind === kind) return item.categoryId;
+  return suggestCategoryWith(item.title, kind, rules).categoryId;
 }
 
 export interface CategoryMove { categoryId: string; ids: ID[]; examples: string[] }

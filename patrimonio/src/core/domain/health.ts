@@ -6,6 +6,7 @@ import { availableBalance, monthlyFlow } from './ledger';
 import { formatDecimal, formatMoney, formatPct } from './money';
 import { netWorthAt } from './networth';
 import { investmentValueAt } from './portfolio';
+import { liveInvestments } from './yield';
 
 export const HEALTH_WEIGHTS = {
   poupanca: 0.2, reserva: 0.2, comprometimento: 0.15, regularidade: 0.15, evolucao: 0.15, diversificacao: 0.15,
@@ -19,7 +20,7 @@ const firstMonth = (data: FinanceData): MonthISO | null =>
 
 /** Dinheiro sacável em até 1 dia sem risco relevante de preço. */
 export function liquidReserve(data: FinanceData, at: DateISO, today: DateISO): Cents {
-  return Math.max(0, availableBalance(data, at)) + data.investments
+  return Math.max(0, availableBalance(data, at)) + liveInvestments(data.investments, data.rates, today)
     .filter((i) => (i.liquidity === 'diaria' || i.liquidity === 'd1') && ACCRUAL_CLASSES.includes(i.assetClass))
     .reduce((s, i) => s + investmentValueAt(i, monthOf(at), today), 0);
 }
@@ -76,7 +77,7 @@ export function healthCriteria(data: FinanceData, month: MonthISO, today: DateIS
 
   // Nota cheia equivale a seis classes com pesos iguais.
   const classes = new Map<string, number>();
-  for (const i of data.investments) classes.set(i.assetClass, (classes.get(i.assetClass) ?? 0) + investmentValueAt(i, monthOf(at), today));
+  for (const i of liveInvestments(data.investments, data.rates, today)) classes.set(i.assetClass, (classes.get(i.assetClass) ?? 0) + investmentValueAt(i, monthOf(at), today));
   const invested = [...classes.values()].reduce((a, b) => a + b, 0);
   const effective = invested > 0 ? 1 / [...classes.values()].reduce((s, v) => s + (v / invested) ** 2, 0) : 0;
   const used = [...classes.values()].filter((v) => v > 0).length;

@@ -13,6 +13,8 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 vi.mock('react-native', () => ({ AppState: { addEventListener: (_: string, l: (s: string) => void) => { h.listeners.push(l); return { remove() {} }; } } }));
 
 import { accountBalances, totals } from '../domain/ledger';
+import { calendarMonth } from '../domain/calendar';
+import { liveInvestments } from '../domain/yield';
 import { cardInvoices } from '../domain/cards';
 import { parseStatement } from '../domain/importer';
 import { serializeBackup } from '../domain/backup';
@@ -116,6 +118,43 @@ describe('store', () => {
     s().toggleScheduledDone(id, '2026-01-14');
     expect(s().transactions).toHaveLength(1);
     expect(() => s().toggleScheduledDone(id, '2026-01-20')).toThrow('não ocorre');
+  });
+  it('compromisso: a categoria escolhida vale ao concluir, e dá para excluir só uma vez', () => {
+    const a = account();
+    const id = s().addScheduled({ title: 'Aluguel', type: 'pagar', amount: 90_000, date: '2026-01-14', recurrence: 'mensal', accountId: a });
+    s().updateScheduled(id, { categoryId: 'filhos' });
+    s().toggleScheduledDone(id, '2026-01-14');
+    expect(s().transactions[0].categoryId).toBe('filhos');
+    expect(() => s().skipScheduled(id, '2026-01-14')).toThrow('já foi concluído');
+    s().skipScheduled(id, '2026-02-14');
+    const in2 = (m: string) => calendarMonth(s(), m, T).flatMap((d) => d.events).map((e) => [e.date, e.categoryId]);
+    expect(in2('2026-02')).toEqual([]);
+    expect(in2('2026-03')).toEqual([['2026-03-14', 'filhos']]);
+    expect(() => s().toggleScheduledDone(id, '2026-02-14')).toThrow('não ocorre');
+    // Uma categoria de receita não serve para uma conta a pagar: volta a sugerida.
+    s().updateScheduled(id, { categoryId: 'salario' });
+    expect(in2('2026-03')).toEqual([['2026-03-14', 'moradia']]);
+    // Sem repetição, excluir uma vez é excluir.
+    const once = s().addScheduled({ title: 'IPVA', type: 'pagar', amount: 90_000, date: '2026-02-01', recurrence: 'nenhuma' });
+    s().skipScheduled(once, '2026-02-01');
+    expect(s().scheduled.map((x) => x.id)).toEqual([id]);
+  });
+  it('as próximas de um gasto recorrente mantêm a categoria dele e acompanham a mudança', () => {
+    const a = account();
+    const t = s().addTransaction({ ...spend, description: 'Mensalidade Bidu', categoryId: 'pet', accountId: a, date: '2026-01-10', recurrence: 'mensal' });
+    expect(s().scheduled[0].categoryId).toBe('pet');
+    s().recategorize(t, 'filhos', { learn: true });
+    expect(s().scheduled[0].categoryId).toBe('filhos');
+  });
+  it('a parcela de uma dívida entra na categoria escolhida para ela', () => {
+    const a = account();
+    const d = s().addDebt({ name: 'Carro', kind: 'financiamento', balance: 1_000_000, monthlyPayment: 50_000, monthlyRate: 0, remainingInstallments: 20, dueDay: 20 });
+    const parcela = () => calendarMonth(s(), '2026-02', T).flatMap((x) => x.events)[0];
+    expect(parcela()).toMatchObject({ debtId: d, categoryId: 'financiamentos' });
+    s().updateDebt(d, { categoryId: 'transporte' });
+    expect(parcela().categoryId).toBe('transporte');
+    s().payDebtInstallment(d, a);
+    expect(s().transactions[0].categoryId).toBe('transporte');
   });
   it('aporta em metas e investe com histórico', () => {
     const g = s().addGoal({ name: 'Viagem', kind: 'viagem', target: 100_000, saved: 0, deadline: '2026-12-01', monthlyContribution: 5_000 });
@@ -281,6 +320,47 @@ describe('lançamentos ligados a investimentos e dívidas', () => {
   const invest = () => s().addInvestment({ name: 'CDB', assetClass: 'cdb', institutionId: 'nubank', invested: 500_000, startDate: '2025-06-01', liquidity: 'diaria', taxes: 0, currentValue: 550_000 });
   const net = async () => (await import('../domain/networth')).netWorthAt(s(), T).net;
 
+  it('com taxa: aporte, resgate, correção e desfazer', async () => {
+    const acc = account();
+    const id = s().addInvestment({ name: 'CDB', assetClass: 'cdb', institutionId: 'nubank', invested: 500_000, startDate: '2025-06-02', rateLabel: '105% do CDI', liquidity: 'diaria', taxes: 0 });
+    const now = () => liveInvestments(s().investments, s().rates, T)[0];
+    const calculated = now().currentValue;
+    expect(calculated).toBeGreaterThan(530_000);
+    const before = await net();
+    const put = s().contributeToInvestment(id, 100_000, acc);
+    expect(now()).toMatchObject({ invested: 600_000, currentValue: calculated + 100_000 });
+    const got = s().withdrawFromInvestment(id, 60_000, acc);
+    expect(now().currentValue).toBe(calculated + 40_000);
+    expect(now().invested).toBe(600_000 - Math.round(600_000 * 60_000 / (calculated + 100_000)));
+    expect(now().history.every((h) => h.income >= 0)).toBe(true);
+    expect(await net()).toBe(before);
+    expect(() => s().withdrawFromInvestment(id, 9_000_000, acc)).toThrow('maior');
+    s().removeTransaction(got);
+    s().removeTransaction(put);
+    expect(now()).toMatchObject({ invested: 500_000, currentValue: calculated });
+    // Editar o nome não congela o valor; corrigir a data recalcula; informar outro valor recomeça dele.
+    s().updateInvestment(id, { name: 'Reserva', currentValue: calculated });
+    expect(s().investments[0].valuedAt).toBeUndefined();
+    s().updateInvestment(id, { startDate: '2025-09-01' });
+    expect(now().currentValue).toBeLessThan(calculated);
+    s().updateInvestment(id, { currentValue: 520_000 });
+    expect(s().investments[0]).toMatchObject({ currentValue: 520_000, valuedAt: T });
+    s().recalculateInvestment(id);
+    expect(now().currentValue).toBeLessThan(calculated);
+    expect(s().investments[0].valuedAt).toBeUndefined();
+  });
+  it('sem taxa: resgate não vira prejuízo, e corrigir o total aplicado não vira perda', () => {
+    const acc = account();
+    const id = s().addInvestment({ name: 'Ações', assetClass: 'acoes', institutionId: 'nubank', invested: 500_000, startDate: '2025-06-01', liquidity: 'd2', taxes: 0, currentValue: 600_000 });
+    const t = s().withdrawFromInvestment(id, 300_000, acc);
+    expect(s().investments[0]).toMatchObject({ invested: 250_000, currentValue: 300_000 });
+    expect(s().investments[0].history.at(-1)).toMatchObject({ contribution: -300_000, income: 0 });
+    s().removeTransaction(t);
+    expect(s().investments[0]).toMatchObject({ invested: 500_000, currentValue: 600_000 });
+    s().updateInvestment(id, { invested: 450_000 });
+    expect(s().investments[0]).toMatchObject({ invested: 450_000, currentValue: 600_000 });
+    expect(s().investments[0].history.at(-1)).toMatchObject({ contribution: 0, income: 0 });
+  });
   it('aporte tira da conta, soma ao investimento e não muda o patrimônio', async () => {
     const acc = s().addAccount({ name: 'Conta', institutionId: 'itau', kind: 'corrente', openingBalance: 300_000 });
     const id = invest();
