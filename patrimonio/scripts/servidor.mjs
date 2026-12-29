@@ -1,0 +1,21 @@
+// Gera patrimonio-servidor-windows.zip: programa, instalador e instruções. O Node é baixado pelo instalador, com o SHA-256 conferido.
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { zipSync } from 'fflate';
+
+const out = {};
+const add = (as, bytes) => { out[`Servidor do Patrimonio/${as}`] = new Uint8Array(bytes); };
+const tree = (from, to) => { for (const f of readdirSync(from, { recursive: true })) if (statSync(join(from, f)).isFile()) add(`${to}/${f.split('\\').join('/')}`, readFileSync(join(from, f))); };
+// O Windows lê .bat com CRLF e o PowerShell 5 só entende acentos em UTF-8 com BOM.
+const text = (f, bom) => Buffer.from((bom ? '\uFEFF' : '') + readFileSync(f, 'utf8').replace(/\r?\n/g, '\r\n'));
+
+for (const f of ['instalar.bat', 'desinstalar.bat']) add(f, text(`servidor/windows/${f}`, false));
+add('LEIA-ME.txt', text('servidor/windows/LEIA-ME.txt', true));
+for (const f of ['instalar.ps1', 'desinstalar.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
+tree('servidor/src', 'arquivos/src');
+add('arquivos/package.json', readFileSync('servidor/package.json'));
+for (const f of ['package.json', 'README.md', 'dist/qrcode.mjs']) add(`arquivos/node_modules/qrcode-generator/${f}`, readFileSync(`node_modules/qrcode-generator/${f}`));
+
+const zip = zipSync(out);
+writeFileSync('patrimonio-servidor-windows.zip', zip);
+console.log(`patrimonio-servidor-windows.zip: ${Object.keys(out).length} arquivos, ${(zip.length / 1e3).toFixed(0)} KB`);

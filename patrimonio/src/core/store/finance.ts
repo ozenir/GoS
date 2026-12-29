@@ -95,7 +95,19 @@ export interface FinanceActions {
   /** Apaga também as cópias de recuperação guardadas no aparelho. */
   eraseAll(): void;
 }
-export type FinanceStore = FinanceData & FinanceActions;
+/** Vínculo com o servidor. Fica junto dos dados para os dois serem gravados na mesma operação. */
+export interface Link {
+  url: string;
+  user: string;
+  /** Muda quando o servidor é restaurado de um backup. */
+  epoch: string;
+  /** Última versão do servidor que este aparelho já tem. */
+  rev: number;
+  /** Impressão digital de cada registro nessa versão: o que difere dela mudou aqui. */
+  seen: Record<string, string>;
+}
+type Saved = FinanceData & { link: Link | null };
+export type FinanceStore = Saved & FinanceActions;
 
 let provider: OpenFinanceProvider = createDemoProvider();
 /** Ponto de troca para um provedor real de Open Finance. */
@@ -103,7 +115,7 @@ export const setOpenFinanceProvider = (p: OpenFinanceProvider): void => { provid
 
 const STORAGE_KEY = 'patrimonio:dados';
 let storageError: unknown = null;
-export const financeStorage = createChunkedStorage<FinanceData>((e) => { storageError = e; });
+export const financeStorage = createChunkedStorage<Saved>((e) => { storageError = e; });
 /** Último erro de leitura/gravação local, ou null. */
 export const lastStorageError = (): unknown => storageError;
 
@@ -112,7 +124,7 @@ const replace = <T extends { id: ID }>(items: readonly T[], next: T): T[] => ite
 const without = <T extends { id: ID }>(items: readonly T[], id: ID): T[] => items.filter((x) => x.id !== id);
 
 export const useFinance = create<FinanceStore>()(
-  persist<FinanceStore, [], [], FinanceData>(
+  persist<FinanceStore, [], [], Saved>(
     (set, get) => {
       const uses = (t: Transaction, accountId: ID) => t.accountId === accountId || t.toAccountId === accountId;
       const accountExists = (id: ID) => (get().accounts.some((a) => a.id === id) ? id : check.fail('A conta escolhida não existe mais.'));
@@ -148,7 +160,7 @@ export const useFinance = create<FinanceStore>()(
         set((s) => ({ connections: s.connections.map((c) => (c.id === id ? { ...c, status } : c)) }));
 
       return {
-        ...emptyData(systemToday()),
+        ...emptyData(systemToday()), link: null,
 
         addTransaction(input, opts = {}) {
           const count = opts.installments ?? 1;
@@ -445,16 +457,16 @@ export const useFinance = create<FinanceStore>()(
           return r.count;
         },
 
-        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
-        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), rates: s.rates, settings: s.settings })); },
+        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), link: null, rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
+        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), link: null, rates: s.rates, settings: s.settings })); },
         restoreBackup(json) {
           const data = parseBackup(json);
           // O bloqueio vale para este aparelho: um backup não pode desligá-lo nem ligá-lo.
           // O tutorial também: restaurar não é motivo para começar de novo.
-          set((s) => ({ ...data, rates: s.rates, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
+          set((s) => ({ ...data, link: data.demo ? null : s.link, rates: s.rates, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
         },
         eraseAll() {
-          set((s) => ({ ...emptyData(systemToday()), rates: s.rates }));
+          set((s) => ({ ...emptyData(systemToday()), link: null, rates: s.rates }));
           void financeStorage.purge(STORAGE_KEY);
         },
       };
@@ -463,7 +475,7 @@ export const useFinance = create<FinanceStore>()(
       name: STORAGE_KEY,
       version: SCHEMA_VERSION,
       storage: financeStorage,
-      partialize: pickData,
+      partialize: (s) => ({ ...pickData(s), link: s.link }),
       migrate: (state, from) => migrate(state, from) as FinanceStore,
       merge: (saved, current) => ({ ...current, ...(saved as Partial<FinanceData> | undefined), rates: newestRates((saved as Partial<FinanceData> | undefined)?.rates) }),
       onRehydrateStorage: () => (state) => { if (state) roll(); },

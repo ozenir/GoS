@@ -1,0 +1,72 @@
+import type { Db } from './db.ts';
+import { fail } from './errors.ts';
+
+const KINDS = 'accounts|cards|transactions|rules|budgets|goals|investments|assets|debts|scheduled|connections|netWorthHistory|paidInvoices|profile|tutorial';
+const KEY = new RegExp(`^(${KINDS})/.{1,200}$`, 's');
+const MAX_VALUE = 600_000;
+const MAX_RECORDS = 300_000;
+const KEEP_HISTORY = 90 * 86_400_000;
+
+/** [chave, valor]; valor null = apagado. */
+export type Entry = [string, unknown];
+export type SyncReply =
+  /** Gravado. Nada mudou no servidor desde `desde`. */
+  | { situacao: 'em-dia'; epoca: string; rev: number }
+  /** Nada foi gravado: o aparelho junta `registros` e envia de novo. `bases` traz como estava em `desde` o que ele tentou mudar. */
+  | { situacao: 'juntar'; epoca: string; rev: number; registros: Entry[]; bases: Record<string, unknown> }
+  /** O banco foi restaurado: a contagem de versões do aparelho não vale mais. */
+  | { situacao: 'restaurado'; epoca: string; rev: number };
+
+export const spaceRev = (db: Db, spaceId: number): number => Number(db.get('SELECT rev FROM espacos WHERE id = ?', spaceId)?.rev ?? 0);
+
+/** O servidor não junta nada: recusa quem está atrasado, e quem conhece os dados (o app) resolve. */
+export function sync(db: Db, spaceId: number, b: Record<string, unknown>, now: number): SyncReply {
+  const since = b.desde;
+  const schema = b.esquema;
+  if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0 || typeof schema !== 'number' || !Number.isSafeInteger(schema) || !Array.isArray(b.registros)) {
+    return fail(400, 'pedido', 'Pedido inválido.');
+  }
+  const seen = new Set<string>();
+  const entries = b.registros.map((e: unknown): [string, string | null] => {
+    if (!Array.isArray(e) || typeof e[0] !== 'string' || !KEY.test(e[0]) || seen.has(e[0])) return fail(400, 'pedido', 'Registro inválido.');
+    seen.add(e[0]);
+    const v = e[1] === null || e[1] === undefined ? null : JSON.stringify(e[1]);
+    return v !== null && v.length > MAX_VALUE ? fail(413, 'tamanho', 'Um dos registros é grande demais.') : [e[0], v];
+  });
+
+  return db.atomic((): SyncReply => {
+    const epoca = db.epoch();
+    const rev = spaceRev(db, spaceId);
+    if (b.epoca !== epoca || since > rev) return { situacao: 'restaurado', epoca, rev };
+    const known = Number(db.get('SELECT valor FROM meta WHERE chave = ?', `esquema:${spaceId}`)?.valor ?? 0);
+    if (schema < known) return fail(426, 'atualizar', 'Outro aparelho já usa uma versão mais nova do app. Atualize este para continuar.');
+
+    if (since < rev) {
+      const registros = db.all(`SELECT chave, valor FROM registros WHERE espaco_id = ? AND rev > ? ${since === 0 ? 'AND valor IS NOT NULL' : ''} ORDER BY rowid`, spaceId, since)
+        .map((r): Entry => [String(r.chave), r.valor === null ? null : JSON.parse(String(r.valor))]);
+      const bases: Record<string, unknown> = {};
+      if (since > 0) {
+        for (const [k] of entries) {
+          const base = db.get('SELECT valor FROM historico WHERE espaco_id = ? AND chave = ? AND rev <= ? ORDER BY rev DESC LIMIT 1', spaceId, k, since)?.valor;
+          if (typeof base === 'string') bases[k] = JSON.parse(base);
+        }
+      }
+      return { situacao: 'juntar', epoca, rev, registros, bases };
+    }
+
+    if (!entries.length) return { situacao: 'em-dia', epoca, rev };
+    const next = rev + 1;
+    for (const [k, v] of entries) {
+      db.run('INSERT INTO registros VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET rev = excluded.rev, valor = excluded.valor', spaceId, k, next, v);
+      db.run('INSERT INTO historico VALUES (?, ?, ?, ?, ?)', spaceId, k, next, v, now);
+    }
+    if (Number(db.get('SELECT COUNT(*) AS n FROM registros WHERE espaco_id = ?', spaceId)?.n) > MAX_RECORDS) fail(413, 'tamanho', 'O limite de registros foi atingido.');
+    db.run('UPDATE espacos SET rev = ? WHERE id = ?', next, spaceId);
+    if (schema > known) db.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', `esquema:${spaceId}`, String(schema));
+    return { situacao: 'em-dia', epoca, rev: next };
+  });
+}
+
+/** Descarta versões substituídas há mais de 90 dias. A atual fica sempre. */
+export const pruneHistory = (db: Db, now: number): number => db.run(
+  'DELETE FROM historico AS h WHERE EXISTS (SELECT 1 FROM historico n WHERE n.espaco_id = h.espaco_id AND n.chave = h.chave AND n.rev > h.rev AND n.quando < ?)', now - KEEP_HISTORY);

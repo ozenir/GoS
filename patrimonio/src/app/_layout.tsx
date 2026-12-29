@@ -12,7 +12,7 @@ import * as SystemUI from 'expo-system-ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useFinance, useHydrated, watchRates } from '@/core';
+import { useFinance, useHydrated, watchRates, watchSync } from '@/core';
 import { watchReceipts } from '@/ui/attachments';
 import { FeedbackHost } from '@/ui/components/Feedback';
 import { LockGate } from '@/ui/components/LockGate';
@@ -49,6 +49,7 @@ export default function RootLayout() {
   useEffect(watchReceipts, []);
   useEffect(startWebApp, []);
   useEffect(watchRates, []);
+  useEffect(watchSync, []);
 
   if (!fonts) return null;
   return (

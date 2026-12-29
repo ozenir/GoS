@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { categoryById, clearExports, type Exported, exportBackup, lastStorageError, lock, pickStatement, useFinance } from '@/core';
+import { categoryById, clearExports, type Exported, exportBackup, lastStorageError, lock, pickStatement, useFinance, useSync } from '@/core';
 import { DemoTag, InlineError, Notice, Segmented, Toggle } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -16,6 +16,7 @@ import { Txt } from '@/ui/components/Txt';
 import { capitalize } from '@/ui/domain/format';
 import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
+import { SYNC } from '@/ui/domain/syncLabel';
 import { ExportResult } from '@/ui/domain/ExportResult';
 import { Spot } from '@/ui/tour/Spot';
 
@@ -31,6 +32,8 @@ export default function Configuracoes() {
   const restore = useFinance((s) => s.restoreBackup);
   const erase = useFinance((s) => s.eraseAll);
   const startEmpty = useFinance((s) => s.startEmpty);
+  const linked = useFinance((s) => !!s.link);
+  const sync = useSync((s) => s.status);
   const [name, setName] = useState(profile.name);
   const [error, setError] = useState<string | null>(null);
   const [canLock, setCanLock] = useState(false);
@@ -89,6 +92,9 @@ export default function Configuracoes() {
       <Group title="Categorias">
         <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
+      <Group title="Servidor" footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
+        <Row first icon="refresh-cw" title="Sincronização" value={linked ? SYNC[sync].short : 'Desligada'} chevron href="/servidor" />
+      </Group>
       <Spot id="config.backup" style={{ gap: space.md }}>
       <Group title="Seus dados" footer="O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.">
         <Row first icon="upload" title="Exportar backup" onPress={() => attempt(async () => { setOut(null); setOut(await exportBackup()); })} chevron />
@@ -99,7 +105,7 @@ export default function Configuracoes() {
           onPress={() => attempt(async () => {
             const file = await pickStatement();
             if (!file) return;
-            if (!(await confirm({ title: 'Restaurar este backup?', message: `Os dados atuais serão substituídos por “${file.name}”.`, confirmLabel: 'Restaurar', destructive: true }))) return;
+            if (!(await confirm({ title: 'Restaurar este backup?', message: `Os dados atuais serão substituídos por “${file.name}”${linked ? ', aqui, no servidor e nos outros aparelhos' : ''}.`, confirmLabel: 'Restaurar', destructive: true }))) return;
             restore(file.text);
             setName(useFinance.getState().profile.name);
             toast('Backup restaurado');
@@ -120,10 +126,10 @@ export default function Configuracoes() {
         icon="trash-2"
         label="Apagar todos os dados"
         onPress={() => attempt(async () => {
-          if (await confirm({ title: 'Apagar tudo?', message: 'Contas, movimentações, metas e ajustes são apagados deste aparelho. Não dá para desfazer.', confirmLabel: 'Apagar tudo', destructive: true })) { clearExports(); erase(); }
+          if (await confirm({ title: 'Apagar tudo?', message: `Contas, movimentações, metas e ajustes são apagados deste aparelho. ${linked ? 'O que está no servidor continua lá, e este aparelho deixa de sincronizar.' : 'Não dá para desfazer.'}`, confirmLabel: 'Apagar tudo', destructive: true })) { clearExports(); erase(); }
         })}
       />
-      <Notice icon="shield-check">Seus dados ficam neste aparelho e não são enviados. O app só consulta as taxas públicas do Banco Central.</Notice>
+      <Notice icon="shield-check">{linked ? 'Seus dados ficam nos seus aparelhos e no seu servidor. Fora isso, o app só consulta as taxas públicas do Banco Central.' : 'Seus dados ficam neste aparelho e não são enviados. O app só consulta as taxas públicas do Banco Central.'}</Notice>
 
       <Sheet visible={showRules} onClose={() => setShowRules(false)} title="Regras aprendidas">
         {rules.length ? (

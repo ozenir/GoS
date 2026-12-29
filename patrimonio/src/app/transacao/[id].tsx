@@ -15,7 +15,7 @@ import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { goBack, Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
-import { pickReceipt, receiptUri, RECEIPTS_AVAILABLE } from '@/ui/attachments';
+import { pickReceipt, receiptHere, receiptUri, RECEIPTS_AVAILABLE } from '@/ui/attachments';
 import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
 import { METHOD, RECURRENCE } from '@/ui/domain/format';
 import { linkedTo } from '@/ui/domain/linked';
@@ -115,7 +115,9 @@ export default function Detalhe() {
 
       <Card style={{ gap: space.md }}>
         <Txt variant="headline" accessibilityRole="header">Comprovante</Txt>
-        {t.attachmentUri ? (
+        {t.attachmentUri && !receiptHere(t.attachmentUri) ? (
+          <Txt variant="callout" tone="secondary">A foto está no aparelho em que foi anexada. Os comprovantes não são sincronizados.</Txt>
+        ) : t.attachmentUri ? (
           <>
             <Press accessibilityLabel="Ampliar comprovante" onPress={() => setViewing(true)}>
               <Image source={t.attachmentUri ? { uri: receiptUri(t.attachmentUri) } : null} accessibilityLabel="Comprovante anexado" contentFit="cover" style={{ width: '100%', height: 220, borderRadius: radius.lg, backgroundColor: c.fill }} />

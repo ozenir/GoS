@@ -1,0 +1,50 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { gzipSync } from 'node:zlib';
+import { ApiError, fail } from './errors.ts';
+
+export async function readJson(req: IncomingMessage, limit: number): Promise<Record<string, unknown>> {
+  if (Number(req.headers['content-length'] ?? 0) > limit) fail(413, 'tamanho', 'O envio é grande demais.');
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const p of req as AsyncIterable<Buffer>) {
+    size += p.length;
+    if (size > limit) fail(413, 'tamanho', 'O envio é grande demais.');
+    parts.push(p);
+  }
+  let v: unknown;
+  try { v = size ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; } catch { return fail(400, 'pedido', 'Pedido inválido.'); }
+  return typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : fail(400, 'pedido', 'Pedido inválido.');
+}
+
+export function sendJson(req: IncomingMessage, res: ServerResponse, status: number, body: unknown): void {
+  let data = Buffer.from(JSON.stringify(body));
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  if (data.length > 1400 && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+    data = gzipSync(data);
+    res.setHeader('Content-Encoding', 'gzip');
+  }
+  res.setHeader('Content-Length', data.length);
+  res.writeHead(status).end(data);
+}
+
+export function sendError(req: IncomingMessage, res: ServerResponse, e: unknown, log: (m: string) => void): void {
+  if (res.headersSent) { res.destroy(); return; }
+  if (e instanceof ApiError) {
+    if (e.status === 413) res.setHeader('Connection', 'close');
+    sendJson(req, res, e.status, { erro: e.code, mensagem: e.message });
+    return;
+  }
+  // Só o tipo e o lugar do erro: o registro nunca leva dados da pessoa.
+  if (!req.destroyed) log(`erro interno: ${(e as Error)?.name} ${(e as { code?: string })?.code ?? ''} ${String((e as Error)?.stack).split('\n').find((l) => l.includes(' at '))?.trim() ?? ''}`);
+  sendJson(req, res, 500, { erro: 'interno', mensagem: 'O servidor teve um problema. Tente de novo em instantes.' });
+}
+
+/** Páginas próprias: nada de fora, nada embutido por terceiros. */
+export function sendPage(res: ServerResponse, html: string, nonce: string): void {
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
+    'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  }).end(html);
+}
+export const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

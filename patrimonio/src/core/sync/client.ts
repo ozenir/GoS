@@ -1,0 +1,204 @@
+import { AppState } from 'react-native';
+import { create } from 'zustand';
+import { emptyData, SCHEMA_VERSION } from '../domain/empty';
+import { token } from '../platform/token';
+import { systemToday } from '../store/clock';
+import { financeStorage, type FinanceStore, type Link, useFinance } from '../store/finance';
+import { call, type Device, ServerError, serverUrl, type SignedIn, type SyncReply } from './api';
+import { changes, type Entry, join, merge, type Records, remember, split } from './records';
+
+export type SyncStatus =
+  | 'aguardando' | 'sincronizando' | 'em-dia'
+  | 'sem-conexao'
+  /** A sessão acabou: precisa da senha de novo. */
+  | 'entrar'
+  /** O servidor voltou de um backup: a pessoa escolhe de onde continuar. */
+  | 'escolher'
+  | 'erro';
+interface SyncState { status: SyncStatus; lastSync: number | null; message: string | null }
+export const useSync = create<SyncState>()(() => ({ status: 'aguardando', lastSync: null, message: null }));
+
+const finance = () => useFinance.getState();
+const show = (status: SyncStatus, message: string | null = null) => {
+  const s = useSync.getState();
+  if (s.status !== status || s.message !== message) useSync.setState({ status, message });
+};
+
+// ───────────── Sincronização ─────────────
+
+const sameLink = (a: Link | null, b: Link | null) => !!a && !!b && a.url === b.url && a.user === b.user && a.epoch === b.epoch;
+const send = (link: Link, key: string, registros: Entry[]) =>
+  call<SyncReply>(link.url, '/v1/sincronizar', key, { epoca: link.epoch, desde: link.rev, esquema: SCHEMA_VERSION, registros });
+
+/** Uma rodada: envia o que mudou aqui; se o servidor andou, junta e envia de novo. */
+async function round(): Promise<void> {
+  const key = await token.read();
+  for (let turn = 0; turn < 8; turn++) {
+    const { link } = finance();
+    if (!link) return;
+    if (!key) { show('entrar'); return; }
+    const out = changes(split(finance()), link.seen);
+    if (out.length) show('sincronizando');
+    const r = await send(link, key, out);
+    // A espera pode ter durado: a pessoa pode ter saído ou apagado tudo no meio.
+    const now = finance();
+    if (!sameLink(now.link, link)) return;
+    if (r.situacao === 'restaurado') { show('escolher'); return; }
+    if (r.situacao === 'em-dia') {
+      if (out.length) useFinance.setState({ link: { ...link, rev: r.rev, seen: remember(link.seen, out) } });
+      useSync.setState({ status: 'em-dia', message: null, lastSync: Date.now() });
+      return;
+    }
+    // Relê os dados: o que a pessoa mudou durante a espera também entra na junção.
+    const joined = join(merge(split(now), link.seen, r.registros, r.bases), now);
+    useFinance.setState({ ...joined, link: { ...link, rev: r.rev, seen: remember(link.seen, r.registros) } });
+  }
+  throw new ServerError(0, 'Outro aparelho está enviando muitas mudanças. Tentamos de novo em instantes.');
+}
+
+let running: Promise<void> | null = null;
+let again = false;
+let failures = 0;
+
+/** Uma rodada por vez. Um pedido durante a rodada faz outra em seguida. */
+export function syncNow(): Promise<void> {
+  if (running) { again = true; return running; }
+  if (!useFinance.persist.hasHydrated() || !finance().link || useSync.getState().status === 'escolher') return Promise.resolve();
+  running = round().then(() => { failures = 0; }, (e: unknown) => {
+    failures++;
+    const status = e instanceof ServerError ? e.status : -1;
+    if (status === 401) { void token.clear(); show('entrar'); }
+    else if (status === 0 || status === 429 || status >= 500) show('sem-conexao', (e as Error).message);
+    else show('erro', status > 0 ? (e as Error).message : 'Os dados do servidor não puderam ser lidos neste aparelho. Atualize o app e tente de novo.');
+  }).finally(() => {
+    running = null;
+    if (again) { again = false; void syncNow(); }
+  });
+  return running;
+}
+
+const POLL = 20_000;
+/** Ao abrir, ao voltar ao app, logo depois de cada mudança e, com o app aberto, a cada 20 s. */
+export function watchSync(): () => void {
+  let soon: ReturnType<typeof setTimeout> | undefined;
+  let last = 0;
+  const go = () => { last = Date.now(); void syncNow(); };
+  const offHydrate = useFinance.persist.onFinishHydration(go);
+  const offStore = useFinance.subscribe((now: FinanceStore, before: FinanceStore) => {
+    // "Apagar tudo" e a demonstração desfazem o vínculo sem mexer no que está no servidor.
+    if (before.link && !now.link) { void forget(before.link); return; }
+    if (!now.link || now.link !== before.link) return;
+    clearTimeout(soon);
+    soon = setTimeout(go, 1500);
+  });
+  const app = AppState.addEventListener('change', (s) => { if (s === 'active' || s === 'background') { clearTimeout(soon); go(); } });
+  const timer = setInterval(() => {
+    // Sem resposta, espaça as tentativas até uma por minuto.
+    if (AppState.currentState === 'active' && Date.now() - last >= Math.min(POLL * (failures + 1), 60_000) - 500) go();
+  }, POLL);
+  go();
+  return () => { offHydrate(); offStore(); app.remove(); clearInterval(timer); clearTimeout(soon); };
+}
+
+// ───────────── Entrar e sair ─────────────
+
+export interface Credentials { url: string; user: string; password: string; device: string; code?: string }
+export type SignInMode = 'entrar' | 'conta' | 'recuperar';
+/** De onde continuar quando os dois lados têm dados. */
+export type Choice = 'servidor' | 'juntar';
+
+let pending: { link: Link; key: string } | null = null;
+
+const hasData = () => {
+  const s = finance();
+  return s.profile.onboarded && !s.demo && [...split(s).keys()].some((k) => !k.startsWith('profile/') && !k.startsWith('tutorial/'));
+};
+
+async function start(link: Link, key: string, choice: Choice | null): Promise<void> {
+  const s = finance();
+  const fresh = { ...link, rev: 0, seen: {} };
+  if (choice === 'juntar' || (link.rev === 0 && hasData())) {
+    await token.write(key);
+    useFinance.setState({ link: fresh });
+  } else if (link.rev === 0) {
+    await token.write(key);
+    // Demonstração não vai para o servidor: a conta nova começa limpa.
+    if (s.demo || !s.profile.onboarded) s.startEmpty(s.profile.name || link.user);
+    useFinance.setState({ link: fresh });
+  } else {
+    const r = await send(fresh, key, []);
+    if (r.situacao !== 'juntar') throw new ServerError(0, 'O servidor mudou durante a entrada. Tente de novo.');
+    const records: Records = new Map(r.registros);
+    const joined = join(records, { ...emptyData(systemToday()), rates: s.rates, settings: { ...s.settings, tutorial: undefined } });
+    await token.write(key);
+    useFinance.setState({ ...joined, link: { ...link, rev: r.rev, seen: remember({}, r.registros) } });
+  }
+  await financeStorage.flush();
+  useSync.setState({ status: 'aguardando', message: null, lastSync: null });
+  await syncNow();
+}
+
+/** 'escolher' quando há dados aqui e no servidor: nada muda até `choose`. */
+export async function signIn(mode: SignInMode, c: Credentials): Promise<'pronto' | 'escolher'> {
+  const url = serverUrl(c.url);
+  if (!c.password || (mode !== 'recuperar' && !c.user.trim())) throw new ServerError(400, 'Preencha o usuário e a senha.');
+  if (mode !== 'entrar' && !c.code?.trim()) throw new ServerError(400, 'Informe o código gerado no painel do servidor.');
+  const path = { entrar: '/v1/entrar', conta: '/v1/conta', recuperar: '/v1/recuperar' }[mode];
+  const r = await call<SignedIn>(url, path, null, { usuario: c.user, senha: c.password, codigo: c.code, aparelho: c.device });
+  const old = finance().link;
+  const link: Link = { url, user: r.usuario, epoch: r.epoca, rev: r.rev, seen: {} };
+  // Mesma conta, sessão vencida: continua de onde parou, sem perguntar nada.
+  if (sameLink(old, link)) {
+    await token.write(r.chave);
+    show('aguardando');
+    await syncNow();
+    return 'pronto';
+  }
+  if (r.rev > 0 && hasData()) { pending = { link, key: r.chave }; return 'escolher'; }
+  await start(link, r.chave, null);
+  return 'pronto';
+}
+
+export async function choose(choice: Choice): Promise<void> {
+  if (pending) {
+    const p = pending;
+    await start(p.link, p.key, choice);
+    pending = null;
+    return;
+  }
+  // O servidor foi restaurado: mesma sessão, contagem nova.
+  const { link } = finance();
+  const key = await token.read();
+  if (!link || !key) { show('entrar'); return; }
+  const r = await send({ ...link, epoch: '-', rev: 0 }, key, []);
+  await start({ ...link, epoch: r.epoca, rev: r.rev }, key, choice);
+}
+/** Desiste de entrar: encerra a sessão que ficou aberta à espera da escolha. */
+export function cancelChoice(): void {
+  if (pending) void call(pending.link.url, '/v1/sair', pending.key, {}).catch(() => {});
+  pending = null;
+}
+
+async function forget(link: Link): Promise<void> {
+  const key = await token.read();
+  await token.clear();
+  useSync.setState({ status: 'aguardando', message: null, lastSync: null });
+  if (key) await call(link.url, '/v1/sair', key, {}).catch(() => {});
+}
+/** Os dados continuam neste aparelho e no servidor; só param de conversar. */
+export const signOut = (): void => { useFinance.setState({ link: null }); };
+
+async function authed<T>(path: string, body?: unknown): Promise<T> {
+  const { link } = finance();
+  const key = await token.read();
+  if (!link || !key) throw new ServerError(401, 'Entre novamente para continuar.');
+  return call<T>(link.url, path, key, body);
+}
+export const listDevices = async (): Promise<Device[]> => (await authed<{ aparelhos: Device[] }>('/v1/aparelhos')).aparelhos;
+export const removeDevice = (id: string): Promise<unknown> => authed('/v1/aparelhos/remover', { id });
+export const changePassword = (atual: string, nova: string): Promise<unknown> => authed('/v1/senha', { atual, nova });
+/** Apaga a conta e os dados do servidor. O que está neste aparelho fica. */
+export async function removeServerAccount(senha: string): Promise<void> {
+  await authed('/v1/conta/apagar', { senha });
+  signOut();
+}

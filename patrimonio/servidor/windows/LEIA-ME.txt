@@ -1,0 +1,38 @@
+SERVIDOR DO PATRIMÔNIO
+
+Guarda seus dados neste PC, faz backup todo dia e mantém celular e
+computador iguais.
+
+INSTALAR
+1. Descompacte esta pasta inteira.
+2. Dê dois cliques em "instalar.bat". Se o Windows mostrar um aviso
+   azul, clique em "Mais informações" e em "Executar assim mesmo".
+3. Escolha Sim quando ele pedir permissão de administrador.
+4. Entre no Tailscale na página que abrir. Ele é gratuito para uso
+   pessoal e cria o endereço seguro do servidor.
+5. No fim, abre o painel. Ele também fica na área de trabalho.
+
+CONECTAR O APP
+1. No painel, clique em "Gerar código para criar conta".
+2. No app: Configurações > Sincronização > Criar conta.
+3. Nos outros aparelhos: Configurações > Sincronização > Já tenho conta.
+
+GUARDE A CHAVE DE RECUPERAÇÃO
+No painel, clique em "Mostrar chave de recuperação" e anote em um
+papel. Sem ela, os backups não abrem em outro computador.
+
+PARA NÃO PARAR DE FUNCIONAR
+- Deixe o PC ligado e sem suspensão automática.
+- A autorização do PC no Tailscale vence de tempos em tempos (180 dias,
+  por padrão). Para não vencer: login.tailscale.com > Machines > menu
+  deste PC > Disable key expiry.
+
+TROCAR DE PC
+1. Instale o servidor no PC novo.
+2. Copie um arquivo ".backup" para C:\ProgramData\Patrimonio\dados\backups.
+3. No painel, clique em Restaurar e informe a chave do PC antigo.
+4. No app, entre de novo com o endereço novo.
+
+ATUALIZAR: rode o "instalar.bat" da versão nova. Nada se perde.
+REMOVER: rode o "desinstalar.bat". Os dados ficam até você apagar
+C:\ProgramData\Patrimonio.

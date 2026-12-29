@@ -6,11 +6,14 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useFinance } from '@/core';
 
 import { InlineError } from '../components/Bits';
+import { Button } from '../components/Button';
+import { ServerSignIn } from '../domain/ServerSignIn';
 import { Icon, type IconName } from '../components/Icon';
 import { errorMessage } from '../components/Feedback';
 import { Glow } from '../components/Glow';
 import { Logo } from '../components/Logo';
 import { Press } from '../components/Press';
+import { Sheet } from '../components/Sheet';
 import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
 import { KeyboardForm } from '../keyboard';
@@ -24,6 +27,7 @@ export function Onboarding() {
   const startEmpty = useFinance((s) => s.startEmpty);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [server, setServer] = useState(false);
 
   const begin = (demo: boolean) => {
     setError(null);
@@ -80,6 +84,7 @@ export function Onboarding() {
           <Animated.View entering={enter(2)} style={{ gap: space.md }}>
             <Choice primary icon="sprout" title="Começar do zero" body="Cadastre suas contas e veja tudo ganhar forma." onPress={() => begin(false)} />
             <Choice icon="sparkles" title="Explorar com dados de demonstração" body="Um ano de movimentações fictícias, sempre identificadas. Apague quando quiser." onPress={() => begin(true)} />
+            <Button kind="plain" label="Já uso em outro aparelho" onPress={() => setServer(true)} />
           </Animated.View>
 
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -90,6 +95,9 @@ export function Onboarding() {
           </View>
         </View>
       </KeyboardForm>
+      <Sheet visible={server} onClose={() => setServer(false)} title="Conectar ao meu servidor">
+        <ServerSignIn onDone={() => setServer(false)} />
+      </Sheet>
     </View>
   );
 }

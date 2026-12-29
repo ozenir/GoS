@@ -13,6 +13,12 @@ const OWN = /^comprovante-[\w-]+\.jpg$/;
 /** Guarda-se só o nome: no iOS, o caminho da pasta do app muda a cada atualização. */
 export const receiptUri = (stored: string): string => (OWN.test(stored) && RECEIPTS_AVAILABLE ? new File(Paths.document, stored).uri : stored);
 
+/** A foto não é sincronizada: em outro aparelho fica só a indicação de que ela existe. */
+export function receiptHere(stored: string): boolean {
+  if (!OWN.test(stored)) return true;
+  try { return RECEIPTS_AVAILABLE && new File(Paths.document, stored).exists; } catch { return false; }
+}
+
 /** Escolhe um comprovante e guarda uma cópia do app: o arquivo do seletor é temporário. */
 export async function pickReceipt(from: 'camera' | 'galeria'): Promise<string | null> {
   if (from === 'camera') {

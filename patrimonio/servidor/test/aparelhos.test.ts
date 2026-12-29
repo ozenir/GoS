@@ -1,0 +1,263 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApi } from '../src/api.ts';
+import { createCode, resetFailures } from '../src/auth.ts';
+import { openState, type State } from '../src/state.ts';
+import type { FinanceStore, NewTransaction } from '@/core/store/finance';
+
+const SENHA = 'cavalo-bateria-9';
+const URL_APP = 'https://pc.teste.ts.net';
+const real = globalThis.fetch;
+let dir: string, st: State, api: Server, port: number, online = true, stops: (() => void)[] = [];
+
+beforeEach(async () => {
+  resetFailures();
+  online = true;
+  dir = mkdtempSync(join(tmpdir(), 'patrimonio-'));
+  st = openState(dir, 'teste');
+  api = createApi(st);
+  port = await new Promise((ok) => { api.listen(0, '127.0.0.1', () => ok((api.address() as AddressInfo).port)); });
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('fetch', (u: string, init: RequestInit) => (online ? real(u.replace(URL_APP, `http://127.0.0.1:${port}`), init) : Promise.reject(new TypeError('sem rede'))));
+});
+afterEach(() => { stops.forEach((f) => f()); stops = []; api.close(); api.closeAllConnections(); st.close(); rmSync(dir, { recursive: true, force: true }); vi.unstubAllGlobals(); });
+
+/** Um aparelho: cópia própria do app, com armazenamento e cofre próprios. */
+async function aparelho(disk = new Map<string, string>(), vault: { v: string | null } = { v: null }) {
+  vi.resetModules();
+  vi.doMock('@react-native-async-storage/async-storage', () => ({ default: {
+    getItem: async (k: string) => disk.get(k) ?? null, setItem: async (k: string, v: string) => { disk.set(k, v); }, removeItem: async (k: string) => { disk.delete(k); },
+    getAllKeys: async () => [...disk.keys()], multiRemove: async (ks: string[]) => { ks.forEach((k) => disk.delete(k)); },
+  } }));
+  vi.doMock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } }));
+  vi.doMock('expo-secure-store', () => ({ WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6, getItemAsync: async () => vault.v, setItemAsync: async (_: string, v: string) => { vault.v = v; }, deleteItemAsync: async () => { vault.v = null; } }));
+  const store = await import('@/core/store/finance');
+  const sync = await import('@/core/sync/client');
+  const { hash, split } = await import('@/core/sync/records');
+  await vi.waitFor(() => { if (!store.useFinance.persist.hasHydrated()) throw new Error('aguarde'); });
+  const s = (): FinanceStore => store.useFinance.getState();
+  return {
+    s, sync, disk, vault, store,
+    status: () => sync.useSync.getState().status,
+    entrar: (user = 'ana') => sync.signIn('entrar', { url: 'pc.teste.ts.net/', user, password: SENHA, device: 'x' }),
+    criar: (user = 'ana') => sync.signIn('conta', { url: URL_APP, user, password: SENHA, device: 'x', code: createCode(st.db, null, Date.now()) }),
+    /** Impressão do conjunto, sem depender da ordem. */
+    tudo: () => [...split(s())].map(([k, v]) => `${k}=${hash(v)}`).sort(),
+  };
+}
+type A = Awaited<ReturnType<typeof aparelho>>;
+const conta = (a: A, name = 'Conta') => a.s().addAccount({ name, institutionId: 'itau', kind: 'corrente', openingBalance: 500_000 });
+const gasto = (accountId: string, description: string, p: Partial<NewTransaction> = {}): NewTransaction =>
+  ({ type: 'despesa', amount: 1_000, date: '2026-01-10', description, categoryId: 'lazer', method: 'pix', recurrence: 'nenhuma', accountId, ...p });
+const nomes = (a: A) => a.s().transactions.map((t) => t.description).sort();
+
+/** Dois aparelhos já com a mesma conta e os mesmos dados. */
+async function dupla() {
+  const a = await aparelho();
+  a.s().startEmpty('Ana');
+  const id = conta(a);
+  await a.criar();
+  const b = await aparelho();
+  expect(await b.entrar()).toBe('pronto');
+  expect(b.tudo()).toEqual(a.tudo());
+  return { a, b, id };
+}
+const ambos = async (...x: A[]) => { for (const d of [...x, ...x]) await d.sync.syncNow(); };
+
+describe('dois aparelhos', () => {
+  it('o que se lança em um aparece no outro, e apagar também', async () => {
+    const { a, b, id } = await dupla();
+    expect(b.s().profile).toMatchObject({ name: 'Ana', onboarded: true });
+    const t = a.s().addTransaction(gasto(id, 'Café'));
+    await ambos(a, b);
+    expect(nomes(b)).toEqual(['Café']);
+    b.s().removeTransaction(t);
+    await ambos(b, a);
+    expect(nomes(a)).toEqual([]);
+    expect(a.tudo()).toEqual(b.tudo());
+  });
+  it('sem internet cada um segue sozinho; depois tudo se junta', async () => {
+    const { a, b, id } = await dupla();
+    online = false;
+    a.s().addTransaction(gasto(id, 'No A'));
+    b.s().addTransaction(gasto(id, 'No B'));
+    await a.sync.syncNow();
+    expect(a.status()).toBe('sem-conexao');
+    online = true;
+    await ambos(a, b);
+    expect(nomes(a)).toEqual(['No A', 'No B']);
+    expect(a.tudo()).toEqual(b.tudo());
+    expect([a.status(), b.status()]).toEqual(['em-dia', 'em-dia']);
+  });
+  it('mudanças no mesmo registro: junta campos diferentes e soma aportes', async () => {
+    const { a, b, id } = await dupla();
+    const t = a.s().addTransaction(gasto(id, 'Mercado'));
+    const g = a.s().addGoal({ name: 'Viagem', kind: 'viagem', target: 900_000, saved: 10_000, deadline: '2028-01-01', monthlyContribution: 5_000 });
+    const i = a.s().addInvestment({ name: 'CDB', assetClass: 'cdb', institutionId: 'itau', invested: 100_000, currentValue: 100_000, startDate: '2026-01-01', liquidity: 'diaria', taxes: 0 } as never);
+    await ambos(a, b);
+    const antes = a.s().investments[0].history.at(-1)!.contribution;
+    a.s().updateTransaction(t, { amount: 7_777 });
+    b.s().updateTransaction(t, { notes: 'com a família' });
+    a.s().contributeToGoal(g, 1_000);
+    b.s().contributeToGoal(g, 2_000);
+    a.s().contributeToInvestment(i, 30_000, id);
+    b.s().contributeToInvestment(i, 50_000, id);
+    await ambos(a, b);
+    expect(a.tudo()).toEqual(b.tudo());
+    expect(b.s().transactions.find((x) => x.id === t)).toMatchObject({ amount: 7_777, notes: 'com a família' });
+    expect(a.s().goals[0].saved).toBe(13_000);
+    expect(a.s().investments[0]).toMatchObject({ invested: 180_000, currentValue: 180_000 });
+    expect(a.s().investments[0].history.at(-1)!.contribution - antes).toBe(80_000);
+    expect(a.s().transactions.filter((x) => x.categoryId === 'investimentos')).toHaveLength(2);
+  });
+  it('editar vence apagar, e conta apagada em uso volta arquivada', async () => {
+    const { a, b, id } = await dupla();
+    const t = a.s().addTransaction(gasto(id, 'Aluguel'));
+    const outra = conta(a, 'Poupança');
+    await ambos(a, b);
+    a.s().removeTransaction(t);
+    b.s().updateTransaction(t, { amount: 5 });
+    a.s().removeAccount(outra);
+    b.s().addTransaction(gasto(outra, 'Saque'));
+    await ambos(a, b);
+    expect(a.tudo()).toEqual(b.tudo());
+    expect(nomes(a)).toEqual(['Aluguel', 'Saque']);
+    expect(a.s().accounts.find((x) => x.id === outra)).toMatchObject({ name: 'Poupança', archived: true });
+  });
+  it('muda durante o envio: nada se perde', async () => {
+    const { a, b, id } = await dupla();
+    b.s().addTransaction(gasto(id, 'Do B'));
+    await b.sync.syncNow();
+    a.s().addTransaction(gasto(id, 'Antes'));
+    const p = a.sync.syncNow();
+    a.s().addTransaction(gasto(id, 'Durante'));
+    await p;
+    await ambos(a, b);
+    expect(nomes(b)).toEqual(['Antes', 'Do B', 'Durante']);
+    expect(a.tudo()).toEqual(b.tudo());
+  });
+  it('sequência longa e aleatória sempre termina igual nos dois', async () => {
+    const { a, b, id } = await dupla();
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    for (let step = 0; step < 150; step++) {
+      const d = rnd(2) ? a : b;
+      const s = d.s();
+      const t = s.transactions[rnd(Math.max(1, s.transactions.length))];
+      const op = rnd(8);
+      if (op < 3 || !t) s.addTransaction(gasto(s.accounts[rnd(s.accounts.length)].id, `t${step}`));
+      else if (op === 3) s.updateTransaction(t.id, { amount: 1 + rnd(9_999) });
+      else if (op === 4) s.removeTransaction(t.id);
+      else if (op === 5) conta(d, `c${step}`);
+      else if (op === 6 && s.accounts.length > 1) s.removeAccount(s.accounts.filter((x) => x.id !== id)[0].id);
+      else s.setBudget('lazer', 100 * (1 + rnd(50)));
+      if (!rnd(3)) await d.sync.syncNow();
+    }
+    await ambos(a, b);
+    expect(a.tudo()).toEqual(b.tudo());
+    const s = a.s();
+    expect(s.transactions.length).toBeGreaterThan(20);
+    expect(s.transactions.every((t) => s.accounts.some((c) => c.id === t.accountId))).toBe(true);
+  });
+});
+
+describe('entrar e sair', () => {
+  it('dados dos dois lados: pergunta, e cada escolha faz o que diz', async () => {
+    const { a } = await dupla();
+    const c = await aparelho();
+    c.s().startEmpty('Outro');
+    conta(c, 'Só no C');
+    expect(await c.entrar()).toBe('escolher');
+    expect([c.s().link, c.s().accounts.length]).toEqual([null, 1]);
+    await c.sync.choose('servidor');
+    expect(c.tudo()).toEqual(a.tudo());
+
+    const d = await aparelho();
+    d.s().startEmpty('Outro');
+    conta(d, 'Só no D');
+    await d.entrar();
+    await d.sync.choose('juntar');
+    await ambos(d, a);
+    expect(a.s().accounts.map((x) => x.name).sort()).toEqual(['Conta', 'Só no D']);
+    expect(a.tudo()).toEqual(d.tudo());
+  });
+  it('a demonstração nunca vai para o servidor', async () => {
+    const a = await aparelho();
+    a.s().loadDemo('Marina');
+    await a.criar();
+    expect([a.s().demo, a.s().transactions.length, a.s().profile.name]).toEqual([false, 0, 'Marina']);
+    conta(a);
+    await a.sync.syncNow();
+    const stop = a.sync.watchSync();
+    stops.push(stop);
+    a.s().loadDemo('Marina');
+    expect(a.s().link).toBeNull();
+    await vi.waitFor(() => expect(a.vault.v).toBeNull());
+    const b = await aparelho();
+    await b.entrar();
+    expect(b.s().accounts.map((x) => x.name)).toEqual(['Conta']);
+  });
+  it('apagar tudo em um aparelho não apaga o servidor', async () => {
+    const { a, b } = await dupla();
+    stops.push(a.sync.watchSync());
+    a.s().eraseAll();
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    expect(b.s().accounts).toHaveLength(1);
+    expect(await a.entrar()).toBe('pronto');
+    expect(a.tudo()).toEqual(b.tudo());
+  });
+  it('fecha e abre o app: continua de onde parou, com o que mudou sem internet', async () => {
+    const { a, b, id } = await dupla();
+    online = false;
+    a.s().addTransaction(gasto(id, 'Offline'));
+    await a.store.financeStorage.flush();
+    online = true;
+    const a2 = await aparelho(a.disk, a.vault);
+    await ambos(a2, b);
+    expect(nomes(b)).toEqual(['Offline']);
+  });
+  it('sessão removida pede a senha e retoma sem perguntas nem perdas', async () => {
+    const { a, b, id } = await dupla();
+    const other = (await a.sync.listDevices()).find((d) => !d.este)!;
+    await a.sync.removeDevice(other.id);
+    b.s().addTransaction(gasto(id, 'Pendente'));
+    await b.sync.syncNow();
+    expect(b.status()).toBe('entrar');
+    expect(await b.entrar()).toBe('pronto');
+    await a.sync.syncNow();
+    expect(nomes(a)).toEqual(['Pendente']);
+  });
+  it('servidor restaurado de um backup: a pessoa escolhe de onde continuar', async () => {
+    const { a, b, id } = await dupla();
+    const file = join(st.backupDir, st.backupNow(Date.now()));
+    a.s().addTransaction(gasto(id, 'Depois do backup'));
+    await ambos(a, b);
+    st.restore(file, '', Date.now());
+    await a.sync.syncNow();
+    expect(a.status()).toBe('entrar');
+    expect(await a.entrar()).toBe('escolher');
+    expect(nomes(a)).toEqual(['Depois do backup']);
+    await a.sync.choose('juntar');
+    expect(await b.entrar()).toBe('escolher');
+    await b.sync.choose('servidor');
+    expect(nomes(b)).toEqual(['Depois do backup']);
+    expect(a.tudo()).toEqual(b.tudo());
+  });
+  it('senha errada, endereço errado e servidor fora do ar têm mensagem própria', async () => {
+    const { a } = await dupla();
+    const c = await aparelho();
+    await expect(c.sync.signIn('entrar', { url: 'pc.teste.ts.net', user: 'ana', password: 'x', device: 'x' })).rejects.toThrow('incorretos');
+    await expect(c.sync.signIn('entrar', { url: 'http://pc', user: 'ana', password: SENHA, device: 'x' })).rejects.toThrow('Confira o endereço');
+    online = false;
+    await expect(c.entrar()).rejects.toThrow('PC está ligado');
+    online = true;
+    await expect(a.sync.removeServerAccount('errada')).rejects.toThrow('incorretos');
+    await a.sync.removeServerAccount(SENHA);
+    expect([a.s().link, a.s().accounts.length]).toEqual([null, 1]);
+  });
+});

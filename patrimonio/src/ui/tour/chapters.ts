@@ -407,7 +407,7 @@ export const CHAPTERS: Chapter[] = [
       {
         path: '/configuracoes', target: 'config.backup', pose: 'moeda',
         title: 'Faça backup de vez em quando',
-        body: 'Seus dados ficam **só neste aparelho**. Se ele se perder, eles vão junto. **Exportar backup** gera um arquivo com tudo, e **Restaurar** traz de volta em outro aparelho.',
+        body: 'Seus dados ficam **neste aparelho**. Se ele se perder, eles vão junto. **Exportar backup** gera um arquivo com tudo. Com um **servidor** seu, o backup é automático e os aparelhos conversam entre si.',
         tip: 'O arquivo não tem senha. Guarde em um lugar só seu.',
       },
       {

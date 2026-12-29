@@ -49,9 +49,18 @@ O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
 `npm run netlify` gera `patrimonio-netlify.zip`. Descompacte e arraste a pasta para o painel do Netlify. No iPhone, abra o endereço no Safari e use Compartilhar → Adicionar à Tela de Início. Os dados ficam só no navegador de cada aparelho.
 
+## Servidor
+
+`servidor/` é o servidor que a pessoa instala no próprio PC: contas, sincronização e backup diário criptografado, em Node com SQLite embutido. Sem ele o app funciona igual, só que com os dados em um aparelho.
+
+- `npm run servidor` abre a API em `127.0.0.1:8787` e o painel em `127.0.0.1:8788`. Só a primeira porta é publicada, pelo Tailscale Funnel, em um endereço `*.ts.net`. Em outro domínio, libere-o na `Content-Security-Policy` de `public/_headers`.
+- `npm run servidor:pacote` gera `patrimonio-servidor-windows.zip`, com instalador, desinstalador e instruções.
+- Os dados viram registros `tipo/id` (`src/core/sync/records.ts`). O servidor só aceita quem está na versão mais nova; quem está atrasado recebe as mudanças, junta no aparelho e envia de novo. Campos diferentes do mesmo registro se somam, e entre apagar e editar vale a edição.
+- `servidor/test/aparelhos.test.ts` põe duas cópias do app contra o servidor de verdade.
+
 ## O que ainda é demonstração
 
 - **Open Finance**: as conexões são simuladas. Um provedor real entra por `setOpenFinanceProvider`.
 - **Assistente**: o Patrick responde com cálculos feitos no aparelho, sem modelo de linguagem. As dúvidas sobre o app e sobre dinheiro ficam em `src/core/domain/guide`; o reconhecimento da pergunta (gíria, erro de digitação, sinônimos) está em `match.ts` e é conferido com as frases de `src/core/__tests__/perguntas.ts`. Tópicos com `law` dependem de regras de dezembro de 2026 e precisam de revisão quando a lei mudar. Um provedor com IA entra por `setAssistantProvider`, sempre por meio de um servidor próprio, para a chave não ficar no app.
 - **Selic, CDI e IPCA**: séries 432, 12 e 433 do Banco Central, consultadas ao abrir o app, no máximo uma vez por dia enquanto ele segue aberto (`src/core/platform/bcb.ts`). Em outra hospedagem, libere `api.bcb.gov.br` na `Content-Security-Policy`, como em `public/_headers`. `npm run taxas` renova a tabela que vai dentro do app para a primeira abertura sem internet.
-- **Conta de usuário e sincronização entre aparelhos**: dependem de um servidor, que ainda não existe.
+- **Um espaço por conta**: cada usuário do servidor tem os próprios dados. Compartilhar com a família ainda não existe, mas o banco já separa espaço e conta. Fotos de comprovante não são sincronizadas.

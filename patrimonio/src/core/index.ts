@@ -66,3 +66,7 @@ export { watchRates } from './platform/bcb';
 export { clearExports, deliverAgain, exportBackup, type Exported, exportReport } from './platform/exporter';
 export { pickStatement } from './platform/pick';
 export { lock } from './platform/lock';
+
+// Servidor da pessoa: contas e sincronização entre aparelhos
+export { cancelChoice, changePassword, choose as chooseData, type Choice, listDevices, removeDevice, removeServerAccount, signIn, type SignInMode, signOut, syncNow, type SyncStatus, useSync, watchSync } from './sync/client';
+export type { Device } from './sync/api';

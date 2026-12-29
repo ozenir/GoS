@@ -49,7 +49,7 @@ export function ProfilePhoto({ attempt }: { attempt: (f: () => Promise<unknown>)
         <View style={{ minHeight: 32, justifyContent: 'center' }}><Txt variant="callout" tone="link">{label}</Txt></View>
       </Press>
       <Sheet visible={open} onClose={() => setOpen(false)} title="Foto do perfil">
-        <Group footer="A foto fica só neste aparelho e no backup que você exportar.">
+        <Group footer="A foto fica nos seus dados: neste aparelho, no backup e, se você usar um, no seu servidor.">
           {Platform.OS === 'web' ? null : <Row first icon="camera" title="Tirar foto" onPress={() => choose('camera')} />}
           <Row first={Platform.OS === 'web'} icon="image" title="Escolher da galeria" onPress={() => choose('galeria')} />
           {photo ? <Row icon="trash-2" iconColor={c.negative} tone="negative" title="Remover foto" onPress={() => { setOpen(false); setProfile({ photo: undefined }); toast('Foto removida'); }} /> : null}
