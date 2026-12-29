@@ -68,6 +68,8 @@ Link com 256 bits aleatórios, guardado como hash, uma vez só, 30 minutos, no m
 
 A conferência é no servidor, a cada pedido, pela função atual no banco. Gerente não age sobre gerente nem administrador. Conta de outra organização responde como inexistente. O último administrador não pode sair. Nenhuma função lê as finanças de outra pessoa.
 
+Acima das famílias está a [Central de Administração](CENTRAL.md), com cadastro, sessão e auditoria próprios. Nem ela lê finanças.
+
 ### Espaços compartilhados
 
 | | Só vê | Vê e lança | Responsável |
@@ -121,7 +123,7 @@ A conferência é no servidor, a cada pedido, pela função atual no banco. Gere
 
 ## Limites conhecidos
 
-- **Não há segundo fator.** É a próxima proteção a acrescentar (chaves de acesso ou códigos temporários).
+- **As contas do app não têm segundo fator.** Só a [Central de Administração](CENTRAL.md) exige.
 - **Quem administra o Windows alcança a chave-mestra**, que fica no mesmo PC que o banco. A criptografia protege cópias do banco e backups, não o PC ligado. O BitLocker cobre o roubo do disco.
 - Os dados no aparelho e no navegador dependem do bloqueio do aparelho.
 - Um processo e um SQLite: serve bem a uma família ou equipe pequena. Para muitos clientes, o caminho é um servidor alugado com PostgreSQL. A separação por organização e o contrato da API continuam valendo.

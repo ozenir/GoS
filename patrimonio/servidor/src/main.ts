@@ -3,19 +3,25 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { createApi } from './api.ts';
+import { createCentral } from './central/server.ts';
 import { createPanel } from './panel.ts';
 import { openState } from './state.ts';
+import { CENTRAL_CSP, openSite } from './web.ts';
 
 const port = Number(process.env.PATRIMONIO_PORTA ?? 8787);
 const panelPort = Number(process.env.PATRIMONIO_PAINEL ?? 8788);
+const centralPort = Number(process.env.PATRIMONIO_CENTRAL ?? 8789);
 const dir = resolve(process.argv[2] ?? 'dados');
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 
 // Instalado, o app fica em ../web; no repositório, na saída de `npm run netlify`.
-const site = ['../web', '../../dist'].map((p) => fileURLToPath(new URL(p, import.meta.url))).find((p) => existsSync(resolve(p, 'index.html')));
+const pages = (...places: string[]) => places.map((p) => fileURLToPath(new URL(p, import.meta.url))).find((p) => existsSync(resolve(p, 'index.html')));
+const site = pages('../web', '../../dist');
+const centralSite = pages('../central', '../../admin/dist');
 if (typeof crypto.argon2 !== 'function') throw new Error('O servidor precisa do Node 24.7 ou mais novo.');
 const state = openState(dir, version, site);
-const servers = [createApi(state).listen(port, '127.0.0.1'), createPanel(state, panelPort).listen(panelPort, '127.0.0.1')];
+const servers = [createApi(state).listen(port, '127.0.0.1'), createPanel(state, panelPort, centralPort).listen(panelPort, '127.0.0.1'),
+  createCentral(state, centralSite ? openSite(centralSite, CENTRAL_CSP) : null).listen(centralPort, '127.0.0.1')];
 for (const s of servers) {
   s.on('error', (e: NodeJS.ErrnoException) => {
     state.log(e.code === 'EADDRINUSE' ? 'a porta já está em uso: há outro servidor aberto' : `erro ao abrir a porta: ${e.code}`);

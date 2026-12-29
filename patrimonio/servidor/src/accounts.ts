@@ -9,6 +9,7 @@ import { passwordProblem } from './password.ts';
 import { can, LOCK, PERMISSIONS, type Role, SESSION, TICKET } from './policy.ts';
 import { type Client, closeAll, confirmSession, isOpen, listSessions, newToken, openSession, type Session, sha } from './sessions.ts';
 import { type Access, eraseSpace, handOver, joinWith, mySpaces, openShared } from './spaces.ts';
+import { barred } from './standing.ts';
 import type { State } from './state.ts';
 import { exportSpace, spaceRev } from './sync.ts';
 
@@ -34,11 +35,11 @@ const ownWords = (user: string, email?: unknown) => [user, ...(typeof email === 
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // sem letras que se confundem
 /** Curto, para digitar. Vale uma vez, por um dia, e as tentativas são limitadas. */
-function shortCode(): { shown: string; raw: string } {
+export function shortCode(): { shown: string; raw: string } {
   const raw = Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
   return { raw, shown: raw.match(/.{4}/g)!.join('-') };
 }
-const clean = (v: unknown) => (typeof v !== 'string' ? '' : /^[\w-]{43}$/.test(v) ? v : v.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+export const clean = (v: unknown) => (typeof v !== 'string' ? '' : /^[\w-]{43}$/.test(v) ? v : v.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const ticket = (db: Db, kind: 'convite' | 'senha' | 'email', v: unknown, now: number) =>
   db.get('SELECT * FROM fichas WHERE chave = ? AND tipo = ? AND expira >= ?', sha(clean(v)), kind, now);
 const burn = (db: Db, key: unknown) => { if (!db.run('DELETE FROM fichas WHERE chave = ?', String(key))) fail(403, 'codigo', 'Este código já foi usado.'); };
@@ -53,9 +54,10 @@ export function createInvite(db: Db, org: number, role: Role | null, now: number
 /** Um convite de espaço vale enquanto quem o criou for dono e, para criar conta, puder convidar. */
 export function inviteTicket(db: Db, code: unknown, now: number, newAccount = false) {
   const t = ticket(db, 'convite', code, now);
-  if (!t || t.espaco_id === null) return t;
+  if (!t || (db.get('SELECT suspensa FROM central_familias WHERE organizacao_id = ?', Number(t.organizacao_id))?.suspensa ?? null) !== null) return undefined;
+  if (t.espaco_id === null) return t;
   const by = db.get("SELECT c.papel FROM membros m JOIN contas c ON c.id = m.conta_id WHERE m.espaco_id = ? AND m.conta_id = ? AND m.acesso = 'dono' AND c.bloqueada IS NULL", Number(t.espaco_id), Number(t.conta_id));
-  return by && (!newAccount || (t.papel !== null && can(String(by.papel) as Role, 'usuarios:convidar'))) ? t : undefined;
+  return by && !barred(db, Number(t.conta_id), now) && (!newAccount || (t.papel !== null && can(String(by.papel) as Role, 'usuarios:convidar'))) ? t : undefined;
 }
 /** Pedir outro cancela o anterior. */
 export function createResetCode(db: Db, accountId: number, now: number): string {
@@ -71,9 +73,9 @@ function resetTicket(db: Db, accountId: number, raw: string, expires: number): v
 /** Depois do "#": o navegador não envia essa parte ao servidor, então ela não cai em registros nem em cabeçalhos. */
 const link = (ctx: State, path: string, token: string) => `${ctx.address()}/${path}#${token}`;
 
-const canMail = (ctx: State) => ctx.mail.ready() && ctx.address() !== '';
+export const canMail = (ctx: State) => ctx.mail.ready() && ctx.address() !== '';
 /** Avisa a pessoa no e-mail confirmado dela, se houver. */
-function notify(ctx: State, accountId: number, subject: string, lines: string[]): void {
+export function notify(ctx: State, accountId: number, subject: string, lines: string[]): void {
   const email = ctx.db.get('SELECT email FROM contas WHERE id = ? AND email_em IS NOT NULL', accountId)?.email;
   if (email) ctx.mail.send({ to: String(email), subject, lines });
 }
@@ -90,7 +92,7 @@ function askEmailConfirmation(ctx: State, accountId: number, email: string, now:
 // ───────────── Entrar ─────────────
 
 const WRONG = 'E-mail, usuário ou senha incorretos.';
-const network = (ip: string) => (ip.includes(':') ? `${ip.split(':').slice(0, 4).join(':')}::` : ip);
+export const network = (ip: string) => (ip.includes(':') ? `${ip.split(':').slice(0, 4).join(':')}::` : ip);
 
 /** Confere a senha. A resposta e o tempo são os mesmos para conta que não existe. */
 async function check(ctx: State, ident: string, password: unknown, c: Client, now: number, wrong = WRONG) {
@@ -102,7 +104,7 @@ async function check(ctx: State, ident: string, password: unknown, c: Client, no
   const refused = (detail: string) => audit(db, 'entrada', now, { org: row ? Number(row.organizacao_id) : null, account: row ? Number(row.id) : null, ip: c.ip, device: c.device, ok: false, detail });
   try { reserve(db, guards, now); } catch (e) { refused('tentativas demais'); throw e; }
   const text = typeof password === 'string' && password.length <= 500 ? password : '';
-  const right = await verifyPassword(text, row ? String(row.senha) : DECOY);
+  const right = await verifyPassword(text, row ? String(row.senha) : DECOY, { lane: 'app', from: network(c.ip) });
   // A senha pode ter mudado, ou a conta ter sido apagada, enquanto o cálculo rodava.
   const same = row && db.get('SELECT senha FROM contas WHERE id = ?', Number(row.id))?.senha === row.senha;
   if (!row || !right || !same) { refused(row ? 'senha incorreta' : 'conta inexistente'); return fail(401, 'senha', wrong); }
@@ -128,10 +130,13 @@ export async function login(ctx: State, b: Body, c: Client, now: number): Promis
   const entry = { org: Number(row.organizacao_id), account: id, ip: c.ip, device: c.device };
   // Só quem acertou a senha fica sabendo do bloqueio.
   if (row.bloqueada !== null) { audit(ctx.db, 'entrada', now, { ...entry, ok: false, detail: 'conta bloqueada' }); return fail(403, 'bloqueada', 'Esta conta está bloqueada. Fale com quem administra o servidor.'); }
-  const known = !!ctx.db.get('SELECT 1 FROM sessoes WHERE conta_id = ? AND aparelho = ?', id, c.device);
+  const stop = barred(ctx.db, id, now);
+  if (stop) { audit(ctx.db, 'entrada', now, { ...entry, ok: false, detail: `conta ${stop.why === 'familia' ? 'de família suspensa' : stop.why}` }); return fail(403, 'bloqueada', stop.text); }
+  // O nome do aparelho é ele mesmo quem diz: só conta como conhecido se já esteve nesta rede.
+  const known = ctx.db.all('SELECT ip FROM sessoes WHERE conta_id = ? AND aparelho = ?', id, c.device).some((r) => network(String(r.ip)) === network(c.ip));
   audit(ctx.db, 'entrada', now, entry);
   const s = ctx.db.atomic(() => openSession(ctx.db, id, c, now));
-  if (!known) notify(ctx, id, 'Novo acesso à sua conta', [`Sua conta foi aberta em um aparelho novo. ${at(now, c)}`, NOT_YOU]);
+  if (!known) notify(ctx, id, 'Novo acesso à sua conta', [`Sua conta foi aberta em um aparelho ou em uma rede que ela ainda não tinha usado. ${at(now, c)}`, NOT_YOU]);
   return s;
 }
 
@@ -192,6 +197,12 @@ function setPassword(db: Db, accountId: number, hash: string, now: number): void
   db.run("DELETE FROM fichas WHERE conta_id = ? AND tipo = 'senha'", accountId);
 }
 
+/** O link vai só para o e-mail confirmado da pessoa: quem administra pede, mas nunca vê o código. */
+export function sendReset(ctx: State, db: Db, accountId: number, email: string, reason: string, now: number): void {
+  const token = newToken();
+  resetTicket(db, accountId, token, now + TICKET.senha);
+  ctx.mail.send({ to: email, subject: 'Escolha uma nova senha', lines: [reason, 'O link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore: sua senha continua a mesma.'], button: { label: 'Escolher nova senha', url: link(ctx, 'redefinir', token) } });
+}
 /** Responde igual para qualquer texto. O trabalho acontece depois da resposta. */
 export function forgotPassword(ctx: State, b: Body, c: Client, now: number): void {
   const ident = identifier(b.usuario);
@@ -200,14 +211,12 @@ export function forgotPassword(ctx: State, b: Body, c: Client, now: number): voi
   setImmediate(() => {
     try {
       const a = findAccount(db, ident);
-      if (!a || a.email_em === null || a.bloqueada !== null || !canMail(ctx) || !take(db, `esqueci:${ctx.vault.tag(`conta:${a.id}`)}`, 3, HOUR, now)) {
+      if (!a || a.email_em === null || a.bloqueada !== null || barred(db, Number(a.id), now) || !canMail(ctx) || !take(db, `esqueci:${ctx.vault.tag(`conta:${a.id}`)}`, 3, HOUR, now)) {
         audit(db, 'senha.pedida', now, { org: a ? Number(a.organizacao_id) : null, account: a ? Number(a.id) : null, ip: c.ip, device: c.device, ok: false });
         return;
       }
-      const token = newToken();
-      resetTicket(db, Number(a.id), token, now + TICKET.senha);
       audit(db, 'senha.pedida', now, { org: Number(a.organizacao_id), account: Number(a.id), ip: c.ip, device: c.device });
-      ctx.mail.send({ to: String(a.email), subject: 'Escolha uma nova senha', lines: ['Recebemos um pedido para trocar a senha da sua conta.', 'O link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore: sua senha continua a mesma.'], button: { label: 'Escolher nova senha', url: link(ctx, 'redefinir', token) } });
+      sendReset(ctx, db, Number(a.id), String(a.email), 'Recebemos um pedido para trocar a senha da sua conta.', now);
     } catch (e) { ctx.log(`pedido de senha: ${(e as Error).name}`); }
   });
 }

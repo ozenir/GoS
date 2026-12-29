@@ -1,5 +1,4 @@
 import { createElement } from 'react';
-// @ts-expect-error o projeto não instala @types/react-dom
 import { renderToString } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 

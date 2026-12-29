@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
+import { constants, DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 
 export type Row = Record<string, SQLOutputValue>;
 type Arg = string | number | null | Uint8Array;
+
+/** Nem a própria Central apaga ou reescreve o que fez. */
+export const CENTRAL_LOCKS = [
+  `CREATE TRIGGER central_auditoria_sem_edicao BEFORE UPDATE ON central_auditoria BEGIN SELECT RAISE(ABORT, 'a auditoria não pode ser alterada'); END;`,
+  `CREATE TRIGGER central_auditoria_sem_exclusao BEFORE DELETE ON central_auditoria BEGIN SELECT RAISE(ABORT, 'a auditoria não pode ser apagada'); END;`,
+];
 
 /** Uma entrada por versão do banco. Nunca mude uma já publicada: acrescente outra. */
 export const MIGRATIONS = [`
@@ -63,7 +69,35 @@ ALTER TABLE registros ADD COLUMN autor_id INTEGER REFERENCES contas(id) ON DELET
 CREATE INDEX registros_autor ON registros (autor_id) WHERE autor_id IS NOT NULL;
 ALTER TABLE fichas ADD COLUMN espaco_id INTEGER REFERENCES espacos(id) ON DELETE CASCADE;
 ALTER TABLE fichas ADD COLUMN acesso TEXT;
-`];
+`, `
+-- Central de Administração. Só tabelas novas: nada do que já existia muda, e desfazer é apagá-las.
+CREATE TABLE acessos (conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE, dia TEXT NOT NULL, vista INTEGER NOT NULL, PRIMARY KEY (conta_id, dia)) WITHOUT ROWID;
+CREATE INDEX acessos_dia ON acessos (dia);
+INSERT INTO acessos SELECT conta_id, date(vista / 1000, 'unixepoch', 'localtime'), MAX(vista) FROM sessoes GROUP BY 1, 2;
+CREATE TABLE central_situacoes (
+  conta_id INTEGER PRIMARY KEY REFERENCES contas(id) ON DELETE CASCADE, situacao TEXT NOT NULL CHECK (situacao IN ('desativada', 'suspensa', 'bloqueada', 'exclusao')),
+  ate INTEGER, motivo TEXT, em INTEGER NOT NULL, CHECK (ate IS NOT NULL OR situacao NOT IN ('suspensa', 'exclusao')));
+CREATE TABLE central_familias (organizacao_id INTEGER PRIMARY KEY REFERENCES organizacoes(id) ON DELETE CASCADE, suspensa INTEGER, motivo TEXT, responsavel_id INTEGER REFERENCES contas(id) ON DELETE SET NULL);
+CREATE TABLE central_admins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE, usuario TEXT NOT NULL UNIQUE COLLATE NOCASE, total INTEGER NOT NULL, permissoes TEXT NOT NULL,
+  senha TEXT NOT NULL, senha_em INTEGER NOT NULL, segredo BLOB NOT NULL, passo INTEGER NOT NULL, criada INTEGER NOT NULL, bloqueada INTEGER, removida INTEGER);
+CREATE TABLE central_codigos (admin_id INTEGER NOT NULL REFERENCES central_admins(id) ON DELETE CASCADE, chave TEXT NOT NULL, PRIMARY KEY (admin_id, chave)) WITHOUT ROWID;
+CREATE TABLE central_sessoes (
+  id TEXT PRIMARY KEY, admin_id INTEGER NOT NULL REFERENCES central_admins(id) ON DELETE CASCADE, chave TEXT NOT NULL UNIQUE,
+  aparelho TEXT NOT NULL, ip TEXT NOT NULL, criada INTEGER NOT NULL, vista INTEGER NOT NULL, confirmada INTEGER NOT NULL);
+CREATE TABLE central_convites (
+  chave TEXT PRIMARY KEY, admin_id INTEGER REFERENCES central_admins(id) ON DELETE CASCADE, por INTEGER REFERENCES central_admins(id) ON DELETE CASCADE,
+  total INTEGER NOT NULL, permissoes TEXT NOT NULL, segredo BLOB, expira INTEGER NOT NULL);
+CREATE TABLE central_auditoria (
+  id INTEGER PRIMARY KEY, quando INTEGER NOT NULL, evento TEXT NOT NULL, resultado TEXT NOT NULL, admin_id INTEGER, alvo_tipo TEXT, alvo TEXT,
+  ip TEXT, aparelho TEXT, pedido TEXT, detalhe TEXT, elo TEXT NOT NULL);
+CREATE INDEX central_auditoria_alvo ON central_auditoria (alvo);
+${CENTRAL_LOCKS.join('\n')}`];
+/** Desfaz a versão de mesmo número. As duas primeiras são o próprio banco do app. */
+const UNDO: Record<number, string> = {
+  3: ['acessos', 'central_situacoes', 'central_familias', 'central_codigos', 'central_sessoes', 'central_convites', 'central_admins', 'central_auditoria'].map((t) => `DROP TABLE ${t};`).join(' ')
+    + " DELETE FROM meta WHERE chave LIKE 'central:%';",
+};
 
 /** Todo valor entra por parâmetro: não há SQL montado com texto de fora. */
 export interface Db {
@@ -77,15 +111,37 @@ export interface Db {
   close(): void;
 }
 
-export function openDb(file: string): Db {
+/** A versão gravada no arquivo, sem mexer nele. */
+export function versionOf(file: string): number {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try { return Number(db.prepare('PRAGMA user_version').get()?.user_version); } finally { db.close(); }
+}
+/** Volta uma versão, com o servidor parado. Quem chama faz o backup antes. */
+export function undoLast(file: string): number {
+  const v = versionOf(file);
+  if (!UNDO[v]) throw new Error(`a versão ${v} do banco não tem volta`);
+  const db = new DatabaseSync(file);
+  try { db.exec(`BEGIN IMMEDIATE; ${UNDO[v]} PRAGMA user_version = ${v - 1}; COMMIT;`); } finally { db.close(); }
+  return v - 1;
+}
+
+/** As finanças. A conexão da Central não as lê, não as conta e não as muda: é o SQLite que recusa, não o nosso cuidado. */
+const FINANCES = new Set(['registros', 'historico']);
+const { SQLITE_DENY, SQLITE_OK, SQLITE_READ, SQLITE_ATTACH, SQLITE_DROP_TABLE, SQLITE_DROP_TRIGGER, SQLITE_ALTER_TABLE } = constants;
+const FORBIDDEN = new Set([SQLITE_ATTACH, SQLITE_DROP_TABLE, SQLITE_DROP_TRIGGER, SQLITE_ALTER_TABLE]);
+const fence = (action: number, table: string | null, column: string | null): number =>
+  (FINANCES.has(table ?? '') || FORBIDDEN.has(action) || (action === SQLITE_READ && table === 'contas' && column === 'senha') ? SQLITE_DENY : SQLITE_OK);
+
+export function openDb(file: string, mode: 'normal' | 'sem-migrar' | 'central' = 'normal'): Db {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   // FULL: uma queda de energia não perde o que já foi confirmado a um aparelho. secure_delete: o que se apaga é sobrescrito.
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON; PRAGMA trusted_schema = OFF;');
   const version = Number(db.prepare('PRAGMA user_version').get()?.user_version);
   if (version > MIGRATIONS.length) { db.close(); throw new Error('o banco é de uma versão mais nova do servidor'); }
-  MIGRATIONS.slice(version).forEach((sql, i) => db.exec(`BEGIN IMMEDIATE; ${sql} PRAGMA user_version = ${version + i + 1}; COMMIT;`));
+  if (mode === 'normal') MIGRATIONS.slice(version).forEach((sql, i) => db.exec(`BEGIN IMMEDIATE; ${sql} PRAGMA user_version = ${version + i + 1}; COMMIT;`));
   db.prepare('INSERT OR IGNORE INTO meta VALUES (?, ?)').run('epoca', randomUUID());
+  if (mode === 'central') db.setAuthorizer(fence);
   const cache = new Map<string, ReturnType<DatabaseSync['prepare']>>();
   const st = (sql: string) => {
     let s = cache.get(sql);

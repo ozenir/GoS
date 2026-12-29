@@ -23,6 +23,8 @@ try {
   $ts = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
   # Só fecha a porta do servidor; o Tailscale continua instalado.
   if ((Test-Path $ts) -and (Test-Path (Join-Path $Raiz 'dados\endereco.txt'))) { & $ts funnel --https=443 off | Out-Host }
+  $privado = Join-Path $Raiz 'dados\endereco-central.txt'
+  if ((Test-Path $ts) -and (Test-Path $privado)) { & $ts serve --https=8443 off | Out-Host; Remove-Item $privado -Force }
   if (Test-Path $Programa) { Remove-Item $Programa -Recurse -Force }
   $atalho = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Painel do Patrimonio.url'
   if (Test-Path $atalho) { Remove-Item $atalho -Force }

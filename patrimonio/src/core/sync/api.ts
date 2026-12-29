@@ -72,7 +72,7 @@ export interface SharedSpace { id: string; nome: string; acesso: SpaceAccess }
 export interface SpaceMember { id: string; usuario: string; acesso: SpaceAccess; desde: number; eu: boolean }
 export type SignedIn = Me & { chave?: string };
 export interface Device { id: string; nome: string; ip: string; criada: number; vista: number; este: boolean }
-export interface Person { id: string; usuario: string; email: string | null; papel: Role; criada: number; bloqueada: boolean; vista: number | null; sessoes: number; eu: boolean; posso: boolean }
+export interface Person { id: string; usuario: string; email: string | null; papel: Role; criada: number; bloqueada: boolean; /** Impedida por quem administra o Patrimônio: a família não desfaz. */ central?: string | null; vista: number | null; sessoes: number; eu: boolean; posso: boolean }
 export interface AuditItem { id: number; quando: number; evento: string; ok: boolean; quem: string | null; alvo: string | null; ip: string | null; aparelho: string | null; detalhe: string | null }
 export type SyncReply = { acesso?: SpaceAccess } & (
   | { situacao: 'em-dia'; epoca: string; rev: number }

@@ -25,7 +25,7 @@ export const LOCK = {
   /** Mesmo endereço contra várias contas. */
   ip: { free: 30, max: 60 * MIN, forget: DAY },
 } as const;
-export type Lock = (typeof LOCK)[keyof typeof LOCK];
+export interface Lock { readonly free: number; readonly max: number; readonly forget: number }
 
 /** Pedidos por endereço de rede em um minuto. */
 export const FLOOD = 300;

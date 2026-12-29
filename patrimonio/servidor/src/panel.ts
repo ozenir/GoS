@@ -4,6 +4,8 @@ import { createServer, type Server } from 'node:http';
 import { isAbsolute } from 'node:path';
 import { createInvite, createResetCode } from './accounts.ts';
 import { audit, auditOfServer } from './audit.ts';
+import { createAdminInvite, supers } from './central/admins.ts';
+import { record } from './central/trail.ts';
 import { listBackups } from './backup.ts';
 import { lastId } from './db.ts';
 import { ApiError, fail } from './errors.ts';
@@ -22,6 +24,7 @@ function snapshot(ctx: State) {
       aparelhos: Number(db.get('SELECT COUNT(*) AS n FROM sessoes WHERE conta_id = ? AND encerrada IS NULL', Number(c.id))?.n),
       registros: Number(db.get('SELECT COUNT(*) AS n FROM registros WHERE espaco_id = ? AND valor IS NOT NULL', Number(c.espaco_id))?.n),
     })),
+    central: { endereco: ctx.centralAddress(), supers: db.all('SELECT uid, usuario, bloqueada FROM central_admins WHERE total = 1 AND removida IS NULL ORDER BY id').map((a) => ({ id: String(a.uid), usuario: String(a.usuario), bloqueado: a.bloqueada !== null })) },
     eventos: auditOfServer(db).eventos.slice(0, 12),
     backups: listBackups(ctx.backupDir),
   };
@@ -51,6 +54,15 @@ const ACTIONS: Record<string, (ctx: State, b: Record<string, unknown>) => unknow
     audit(ctx.db, 'senha.pedida', Date.now(), { org: Number(a.organizacao_id), target: Number(a.id), detail: 'código do painel' });
     return { codigo: createResetCode(ctx.db, Number(a.id), Date.now()) };
   },
+  /** O primeiro Super Admin, ou um que perdeu o autenticador. Só quem está neste PC, com a chave do painel, chega aqui. */
+  '/central': (ctx, b) => {
+    const now = Date.now();
+    const t = typeof b.id === 'string' ? ctx.db.get('SELECT id, uid FROM central_admins WHERE uid = ? AND total = 1 AND removida IS NULL', b.id) ?? fail(404, 'admin', 'Super Admin não encontrado.') : undefined;
+    if (!t && supers(ctx.db)) return fail(409, 'central', 'Já existe um Super Admin. Ele convida os outros pela Central.');
+    const caminho = createAdminInvite(ctx, now, { total: true, permissions: [], target: t && Number(t.id) });
+    record(ctx.db, ctx.vault, 'admin.convidado', now, { kind: 'admin', target: t ? String(t.uid) : null, detail: t ? 'recuperação, pelo painel do PC' : 'primeiro Super Admin, pelo painel do PC' });
+    return { caminho };
+  },
   '/correio': async (ctx, b) => { await ctx.mail.configure(b); audit(ctx.db, 'correio.alterado', Date.now()); return {}; },
   '/chave': (ctx) => ({ chave: ctx.recoveryKey }),
   '/backup': (ctx) => ({ nome: ctx.backupNow(Date.now()) }),
@@ -68,7 +80,7 @@ const ACTIONS: Record<string, (ctx: State, b: Record<string, unknown>) => unknow
 };
 
 /** Painel do dono do PC. Porta separada, que o túnel não publica. */
-export function createPanel(ctx: State, port: number): Server {
+export function createPanel(ctx: State, port: number, centralPort = 8789): Server {
   const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
   return createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0];
@@ -84,7 +96,7 @@ export function createPanel(ctx: State, port: number): Server {
     };
     if (req.method === 'GET' && path === '/' && hosts.has(req.headers.host ?? '')) {
       const nonce = randomBytes(16).toString('base64');
-      sendPage(res, panelPage(ctx.address(), nonce), nonce);
+      sendPage(res, panelPage(ctx.address(), nonce, centralPort), nonce);
       return;
     }
     secureHeaders(res);

@@ -8,6 +8,8 @@ export interface Vault {
   open(scope: string, label: string, data: Uint8Array): string;
   /** Impressão de um texto, que só este servidor sabe calcular. */
   tag(text: string): string;
+  /** Assinatura da auditoria da Central. */
+  sign(text: string): string;
   readonly master: Buffer;
 }
 
@@ -36,6 +38,7 @@ export function openVault(master: Buffer): Vault {
       d.setAuthTag(b.subarray(12, 28));
       return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
     },
+    sign: (text) => createHmac('sha256', key('auditoria-central')).update(text).digest('hex'),
     tag: (text) => createHmac('sha256', key('impressao')).update(text).digest('hex').slice(0, 24),
   };
 }

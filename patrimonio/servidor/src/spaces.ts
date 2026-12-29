@@ -156,15 +156,29 @@ export function eraseSpace(db: Db, spaceId: number): void {
   db.run('DELETE FROM meta WHERE chave = ?', `esquema:${spaceId}`);
 }
 
+/** Antes de `accountId` sair: se só ela cuidava do espaço, passa a alguém. Devolve false quando não há mais ninguém. */
+function passOn(db: Db, spaceId: number, accountId: number, now: number): boolean {
+  if (owners(db, spaceId, accountId)) return true;
+  const heir = db.get("SELECT m.conta_id, m.acesso, c.organizacao_id FROM membros m JOIN contas c ON c.id = m.conta_id WHERE m.espaco_id = ? AND m.conta_id <> ? ORDER BY c.bloqueada IS NULL DESC, m.acesso = 'editar' DESC, m.desde, m.conta_id LIMIT 1", spaceId, accountId);
+  if (!heir) return false;
+  db.run("UPDATE membros SET acesso = 'dono' WHERE espaco_id = ? AND conta_id = ?", spaceId, Number(heir.conta_id));
+  audit(db, 'espaco.acesso', now, { org: Number(heir.organizacao_id), target: Number(heir.conta_id), detail: `${heir.acesso} para dono` });
+  return true;
+}
+/** A pessoa muda de família: deixa os espaços em que há mais gente e leva os que eram só dela. */
+export function depart(db: Db, accountId: number, toOrg: number, now: number): void {
+  for (const r of db.all('SELECT espaco_id FROM membros WHERE conta_id = ?', accountId)) {
+    const spaceId = Number(r.espaco_id);
+    if (passOn(db, spaceId, accountId, now)) { drop(db, spaceId, accountId); continue; }
+    db.run('UPDATE espacos SET organizacao_id = ? WHERE id = ?', toOrg, spaceId);
+    dropInvites(db, spaceId, accountId);
+  }
+}
+
 /** Antes de apagar uma conta: o que era só dela some, e o que é de mais gente ganha outro dono. */
 export function handOver(db: Db, accountId: number, now: number): void {
   for (const r of db.all("SELECT espaco_id FROM membros WHERE conta_id = ? AND acesso = 'dono'", accountId)) {
-    const spaceId = Number(r.espaco_id);
-    if (owners(db, spaceId, accountId)) continue;
-    const heir = db.get("SELECT m.conta_id, m.acesso, c.organizacao_id FROM membros m JOIN contas c ON c.id = m.conta_id WHERE m.espaco_id = ? AND m.conta_id <> ? ORDER BY c.bloqueada IS NULL DESC, m.acesso = 'editar' DESC, m.desde, m.conta_id LIMIT 1", spaceId, accountId);
-    if (!heir) { eraseSpace(db, spaceId); continue; }
-    db.run("UPDATE membros SET acesso = 'dono' WHERE espaco_id = ? AND conta_id = ?", spaceId, Number(heir.conta_id));
-    audit(db, 'espaco.acesso', now, { org: Number(heir.organizacao_id), target: Number(heir.conta_id), detail: `${heir.acesso} para dono` });
+    if (!passOn(db, Number(r.espaco_id), accountId, now)) eraseSpace(db, Number(r.espaco_id));
   }
 }
 

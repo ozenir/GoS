@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join } from 'node:path';
 import { zipSync } from 'fflate';
 
+if (!existsSync('admin/dist/index.html')) throw new Error('Rode `npm run central` antes: o servidor também entrega a Central.');
 if (!existsSync('dist/index.html')) throw new Error('Rode `npm run netlify` antes: o servidor também entrega o app.');
 const out = {};
 const add = (as, bytes) => { out[`Servidor do Patrimonio/${as}`] = new Uint8Array(bytes); };
@@ -12,9 +13,11 @@ const text = (f, bom) => Buffer.from((bom ? '\uFEFF' : '') + readFileSync(f, 'ut
 
 for (const f of ['instalar.bat', 'desinstalar.bat']) add(f, text(`servidor/windows/${f}`, false));
 add('LEIA-ME.txt', text('servidor/windows/LEIA-ME.txt', true));
-for (const f of ['instalar.ps1', 'desinstalar.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
+add('arquivos/windows/voltar-versao.bat', text('servidor/windows/voltar-versao.bat', false));
+for (const f of ['instalar.ps1', 'desinstalar.ps1', 'voltar-versao.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
 tree('servidor/src', 'arquivos/src');
 tree('dist', 'arquivos/web');
+tree('admin/dist', 'arquivos/central');
 delete out['Servidor do Patrimonio/arquivos/web/_headers']; // é do Netlify; aqui quem manda os cabeçalhos é src/web.ts
 for (const f of ['package.json', 'LICENSE']) add(`arquivos/node_modules/nodemailer/${f}`, readFileSync(`node_modules/nodemailer/${f}`));
 for (const d of ['esm', 'well-known']) tree(`node_modules/nodemailer/dist/${d}`, `arquivos/node_modules/nodemailer/dist/${d}`);

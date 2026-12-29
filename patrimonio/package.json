@@ -48,9 +48,11 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
     "nodemailer": "^11.4.1",
     "qrcode-generator": "^2.0.4",
     "typescript": "~6.0.3",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "scripts": {
@@ -62,10 +64,11 @@
     "netlify": "expo export -p web --clear && node scripts/netlify.mjs",
     "taxas": "node scripts/taxas.mjs",
     "servidor": "node --disable-warning=ExperimentalWarning servidor/src/main.ts servidor/dados",
-    "servidor:pacote": "node scripts/servidor.mjs",
+    "central": "vite build admin",
+    "servidor:pacote": "vite build admin && node scripts/servidor.mjs",
     "lint": "expo lint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p servidor"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p servidor && tsc --noEmit -p admin"
   },
   "private": true
 }

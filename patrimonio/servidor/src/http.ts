@@ -57,16 +57,16 @@ export function secureHeaders(res: ServerResponse): void {
 
 /** "__Host-": o navegador só aceita com Secure, sem Domain e em "/". Nenhum outro site ou subdomínio consegue gravar por cima. */
 const COOKIE = '__Host-sessao';
-export function readCookie(req: IncomingMessage): string {
+export function readCookie(req: IncomingMessage, name = COOKIE): string {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const i = part.indexOf('=');
-    if (part.slice(0, i).trim() === COOKIE) return part.slice(i + 1).trim();
+    if (part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
   }
   return '';
 }
 /** Sem `maxAge`, o cookie some quando o navegador fecha. Vazio, apaga. */
-export function setCookie(res: ServerResponse, token: string, maxAge: number | null): void {
-  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict${token ? (maxAge === null ? '' : `; Max-Age=${Math.floor(maxAge / 1000)}`) : '; Max-Age=0'}`);
+export function setCookie(res: ServerResponse, token: string, maxAge: number | null, name = COOKIE): void {
+  res.setHeader('Set-Cookie', `${name}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict${token ? (maxAge === null ? '' : `; Max-Age=${Math.floor(maxAge / 1000)}`) : '; Max-Age=0'}`);
 }
 
 /** Atrás do túnel, o endereço de quem chama vem no cabeçalho que ele escreve. Só o túnel, neste PC, alcança esta porta. */
@@ -74,6 +74,14 @@ export function clientIp(req: IncomingMessage): string {
   const via = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim();
   return isIP(via) ? via : (req.socket.remoteAddress ?? '').replace('::ffff:', '') || 'local';
 }
+
+/** O nome que o próprio aparelho se dá: serve para reconhecer, não para confiar. */
+export const deviceName = (v: unknown): string => {
+  let s = '';
+  try { s = decodeURIComponent(String(v ?? '')); } catch { /* cabeçalho malformado */ }
+  // eslint-disable-next-line no-control-regex
+  return s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, 60) || 'Aparelho';
+};
 
 /** Páginas próprias: nada de fora, nada embutido por terceiros. */
 export function sendPage(res: ServerResponse, html: string, nonce: string): void {

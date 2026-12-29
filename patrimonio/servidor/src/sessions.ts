@@ -3,6 +3,7 @@ import { audit } from './audit.ts';
 import type { Db, Row } from './db.ts';
 import { fail } from './errors.ts';
 import { KEEP, type Role, SESSION } from './policy.ts';
+import { barred, seen } from './standing.ts';
 
 export const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
 export const newToken = (): string => randomBytes(32).toString('base64url');
@@ -26,6 +27,7 @@ export function openSession(db: Db, accountId: number, c: Client, now: number): 
   const id = randomUUID();
   db.run('INSERT INTO sessoes (id, conta_id, chave, tipo, longa, aparelho, ip, criada, trocada, vista, confirmada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     id, accountId, sha(token), c.kind, c.long ? 1 : 0, c.device, c.ip, now, now, now, now);
+  seen(db, accountId, now);
   audit(db, 'sessao.criada', now, { org: orgOf(db, accountId), account: accountId, session: id, ip: c.ip, device: c.device });
   const extra = db.all('SELECT id FROM sessoes WHERE conta_id = ? AND encerrada IS NULL ORDER BY vista DESC, rowid DESC LIMIT -1 OFFSET ?', accountId, SESSION.max);
   for (const s of extra) closeSession(db, String(s.id), 'limite', now);
@@ -33,16 +35,18 @@ export function openSession(db: Db, accountId: number, c: Client, now: number): 
 }
 const orgOf = (db: Db, accountId: number) => Number(db.get('SELECT organizacao_id FROM contas WHERE id = ?', accountId)?.organizacao_id);
 
+/** Quem encerrou, quando não foi a própria sessão. Conta null: a Central. */
+interface By { account: number | null; ip: string | null }
 /** A linha fica por um tempo, para o aparelho saber por que perdeu o acesso. */
-export function closeSession(db: Db, id: string, motive: Motive, now: number, by?: { account: number; ip: string }): boolean {
+export function closeSession(db: Db, id: string, motive: Motive, now: number, by?: By): boolean {
   const s = db.get('SELECT conta_id, aparelho, ip FROM sessoes WHERE id = ? AND encerrada IS NULL', id);
   if (!s) return false;
   db.run('UPDATE sessoes SET encerrada = ?, motivo = ?, proxima = NULL WHERE id = ?', now, motive, id);
   const owner = Number(s.conta_id);
-  audit(db, 'sessao.encerrada', now, { org: orgOf(db, owner), account: by?.account ?? owner, target: by && by.account !== owner ? owner : null, session: id, ip: by?.ip ?? String(s.ip), device: String(s.aparelho), detail: motive });
+  audit(db, 'sessao.encerrada', now, { org: orgOf(db, owner), account: by ? by.account : owner, target: by && by.account !== owner ? owner : null, session: id, ip: by ? by.ip : String(s.ip), device: String(s.aparelho), detail: motive });
   return true;
 }
-export function closeAll(db: Db, accountId: number, motive: Motive, now: number, except = '', by?: { account: number; ip: string }): number {
+export function closeAll(db: Db, accountId: number, motive: Motive, now: number, except = '', by?: By): number {
   const ids = db.all('SELECT id FROM sessoes WHERE conta_id = ? AND encerrada IS NULL AND id <> ?', accountId, except);
   for (const s of ids) closeSession(db, String(s.id), motive, now, by);
   return ids.length;
@@ -54,7 +58,7 @@ function renew(db: Db, id: string, now: number): string {
   return token;
 }
 
-const expired = (r: Row, now: number) => now - Number(r.vista) > life(r.longa).idle || now - Number(r.criada) > life(r.longa).absolute;
+export const expired = (r: Row, now: number) => now - Number(r.vista) > life(r.longa).idle || now - Number(r.criada) > life(r.longa).absolute;
 
 /**
  * A chave troca de tempos em tempos. A nova só substitui a antiga quando o aparelho a usa: se a resposta se perdeu
@@ -68,7 +72,7 @@ export function authenticate(db: Db, token: string, c: Pick<Client, 'ip' | 'kind
   if (!r) return again();
   const id = String(r.id);
   if (r.encerrada !== null) return r.motivo === 'removida' ? fail(401, 'removida', 'Este aparelho foi desconectado da sua conta.') : again();
-  if (r.bloqueada !== null) { closeSession(db, id, 'bloqueio', now); return again(); }
+  if (r.bloqueada !== null || barred(db, Number(r.conta_id), now)) { closeSession(db, id, 'bloqueio', now); return again(); }
   if (expired(r, now)) { closeSession(db, id, 'expirada', now); return again(); }
   if (r.anterior === h && now > Number(r.anterior_ate)) {
     audit(db, 'sessao.reuso', now, { org: Number(r.organizacao_id), account: Number(r.conta_id), session: id, ip: c.ip, ok: false });
@@ -81,7 +85,10 @@ export function authenticate(db: Db, token: string, c: Pick<Client, 'ip' | 'kind
   } else if (r.chave === h && now - Number(r.trocada) > life(r.longa).rotate && (r.proxima === null || now - Number(r.proxima_em) > SESSION.grace)) {
     renewed = renew(db, id, now);
   }
-  if (now - Number(r.vista) > 60_000 || r.ip !== c.ip) db.run('UPDATE sessoes SET vista = ?, ip = ? WHERE id = ?', now, c.ip, id);
+  if (now - Number(r.vista) > 60_000 || r.ip !== c.ip) {
+    db.run('UPDATE sessoes SET vista = ?, ip = ? WHERE id = ?', now, c.ip, id);
+    seen(db, Number(r.conta_id), now);
+  }
   return {
     id, accountId: Number(r.conta_id), uid: String(r.uid), spaceId: Number(r.espaco_id), orgId: Number(r.organizacao_id), user: String(r.usuario), role: String(r.papel) as Role,
     long: !!r.longa, confirmed: Number(r.confirmada), renewed,

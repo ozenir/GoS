@@ -3,19 +3,25 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync
 import { join } from 'node:path';
 import { eraseAccount } from './accounts.ts';
 import { audit, pruneAudit } from './audit.ts';
+import { eraseDue } from './central/actions.ts';
+import { keepCentral } from './central/carry.ts';
+import { record } from './central/trail.ts';
 import { hasBackupOf, listBackups, makeBackup, mirror, newRecoveryKey, prune, unpack } from './backup.ts';
-import { type Db, openDb } from './db.ts';
+import { type Db, MIGRATIONS, openDb, versionOf } from './db.ts';
 import { fail } from './errors.ts';
 import { pruneLimits } from './limits.ts';
 import { type Mail, openMail } from './mail.ts';
 import { pruneSessions } from './sessions.ts';
 import { keepMembership } from './spaces.ts';
 import { pruneHistory } from './sync.ts';
-import { loadVault, readMaster, type Vault, writeMaster } from './vault.ts';
+import { pruneSeen } from './standing.ts';
+import { loadVault, openVault, readMaster, type Vault, writeMaster } from './vault.ts';
 import { type Site, openSite } from './web.ts';
 
 export interface State {
   readonly db: Db;
+  /** O mesmo banco, por uma conexão que não alcança as finanças nem as senhas do app. A Central só usa esta. */
+  readonly central: Db;
   readonly vault: Vault;
   readonly mail: Mail;
   /** O app, servido no mesmo endereço da API. Null quando o pacote veio sem ele. */
@@ -28,6 +34,8 @@ export interface State {
   log(message: string): void;
   /** Endereço público, gravado pelo instalador; vazio enquanto o túnel não existe. */
   address(): string;
+  /** Endereço da Central na rede privada, também gravado pelo instalador. Vazio: só neste PC. */
+  centralAddress(): string;
   /** Segunda pasta dos backups; vazia quando não há. */
   mirrorDir(): string;
   setMirrorDir(dir: string): void;
@@ -51,9 +59,16 @@ export function openState(dir: string, version: string, siteDir = ''): State {
   const dbFile = at('patrimonio.db');
   if (!read('chave-de-recuperacao.txt')) writeFileSync(at('chave-de-recuperacao.txt'), `${newRecoveryKey()}\n`, { mode: 0o600 });
   if (!read('painel.txt')) writeFileSync(at('painel.txt'), `${randomBytes(24).toString('base64url')}\n`, { mode: 0o600 });
-  let db = openDb(dbFile);
   const masterFile = at('chave-mestra.txt');
   let vault = loadVault(masterFile);
+  const version0 = existsSync(dbFile) ? versionOf(dbFile) : MIGRATIONS.length;
+  if (version0 > 0 && version0 < MIGRATIONS.length) {
+    // Antes de mudar o banco, uma cópia conferida. Sem ela, o servidor não abre e nada é mudado.
+    const old = openDb(dbFile, 'sem-migrar');
+    try { makeBackup(old, vault, at('backups'), read('chave-de-recuperacao.txt'), Date.now(), `-versao${version0}`); } finally { old.close(); }
+  }
+  let db = openDb(dbFile);
+  let central = openDb(dbFile, 'central');
 
   const copyOut = () => {
     const to = state.mirrorDir();
@@ -67,6 +82,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
   };
   const state: State = {
     get db() { return db; },
+    get central() { return central; },
     get vault() { return vault; },
     mail: openMail(() => db, () => vault, (m) => state.log(m)),
     site: siteDir ? openSite(siteDir) : null,
@@ -80,6 +96,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
       } catch { /* sem espaço: o servidor continua */ }
     },
     address: () => read('endereco.txt').replace(/\.?\/*$/, ''),
+    centralAddress: () => read('endereco-central.txt').replace(/\.?\/*$/, ''),
     mirrorDir: () => read('segunda-pasta.txt'),
     setMirrorDir: (d) => writeFileSync(at('segunda-pasta.txt'), d),
     backupNow(now, tag) {
@@ -93,9 +110,12 @@ export function openState(dir: string, version: string, siteDir = ''): State {
       pruneSessions(db, now);
       pruneLimits(db, now);
       db.run('DELETE FROM fichas WHERE expira < ?', now);
+      db.run('DELETE FROM central_convites WHERE expira < ?', now);
+      eraseDue(state, now);
       if (hasBackupOf(state.backupDir, now)) return;
       guarded(() => { state.backupNow(now); });
       const n = [pruneHistory(db, now), pruneAudit(db, now)];
+      pruneSeen(db, now);
       if (n[0] || n[1]) state.log(`retenção: ${n[0]} versões antigas e ${n[1]} registros de auditoria descartados`);
     },
     rememberErased: (uid) => appendFileSync(at('exclusoes.txt'), `${uid}\n`, { mode: 0o600 }),
@@ -105,8 +125,9 @@ export function openState(dir: string, version: string, siteDir = ''): State {
       const oldMaster = readMaster(masterFile);
       try {
         makeBackup(db, vault, state.backupDir, state.recoveryKey, now, `-antes${new Date(now).toISOString().slice(11, 19).replaceAll(':', '')}`);
-        carryOver(db, next, read('exclusoes.txt').split(/\s+/).filter(Boolean));
+        carryOver(db, next, read('exclusoes.txt').split(/\s+/).filter(Boolean), vault, openVault(master), now);
       } catch (e) { rmSync(next, { force: true }); throw e; }
+      central.close();
       db.close();
       const old = at('substituido.db');
       try {
@@ -116,6 +137,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
         writeMaster(masterFile, master);
         vault = loadVault(masterFile);
         db = openDb(dbFile);
+        central = openDb(dbFile, 'central');
         rmSync(old, { force: true });
       } catch (e) {
         // Volta ao que estava antes em vez de deixar o servidor sem banco.
@@ -123,19 +145,21 @@ export function openState(dir: string, version: string, siteDir = ''): State {
         writeMaster(masterFile, oldMaster);
         vault = loadVault(masterFile);
         db = openDb(dbFile);
+        central = openDb(dbFile, 'central');
         throw e;
       }
       audit(db, 'backup.restaurado', now);
+      record(central, vault, 'backup.restaurado', now, { detail: 'pelo painel do PC' });
       state.log('banco restaurado de um backup');
     },
-    close: () => db.close(),
+    close: () => { central.close(); db.close(); },
   };
   if (!listBackups(state.backupDir).length) mkdirSync(state.backupDir, { recursive: true });
   return state;
 }
 
-/** O que não pode voltar no tempo: a auditoria mais nova que o backup e as exclusões de conta. */
-function carryOver(from: Db, file: string, erased: string[]): void {
+/** O que não pode voltar no tempo: a auditoria mais nova que o backup, as exclusões de conta e o que a Central decidiu. */
+function carryOver(from: Db, file: string, erased: string[], oldVault: Vault, newVault: Vault, now: number): void {
   const to = openDb(file);
   try {
     to.atomic(() => {
@@ -145,6 +169,7 @@ function carryOver(from: Db, file: string, erased: string[]): void {
         to.run(`INSERT INTO auditoria (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, ...columns.map((c) => r[c] as string | number | null));
       }
       for (const uid of erased) eraseAccount(to, uid);
+      keepCentral(from, oldVault, to, newVault, now);
       keepMembership(from, to);
     });
     to.run('PRAGMA wal_checkpoint(TRUNCATE)');

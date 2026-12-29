@@ -36,6 +36,8 @@ const EVENTS: Record<string, [IconName, string, string?]> = {
   'espaco.saida': ['log-out', 'Saiu de um espaço'],
   'espaco.removida': ['unlink', 'Pessoa retirada de um espaço'],
   'espaco.excluido': ['trash-2', 'Espaço excluído'],
+  'familia.entrada': ['users', 'Entrou na família'],
+  'familia.saida': ['log-out', 'Saiu da família'],
   'correio.alterado': ['settings', 'Envio de e-mail configurado'],
 };
 const PERMISSION: Record<string, string> = {

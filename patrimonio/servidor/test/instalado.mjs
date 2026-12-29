@@ -27,6 +27,17 @@ if (process.argv[2] === 'usar') {
   await enviar(s, 1, [['goals/1', null]]);
   await painel('/restaurar', { nome });
 }
+
+// A Central abre neste PC, exige entrada e recusa quem chega por outro nome.
+const CENTRAL = 'http://localhost:8789';
+const central = (path, body) => fetch(`${CENTRAL}/admin/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'x-central': '1', 'content-type': 'application/json', origin: CENTRAL }, body: body && JSON.stringify(body) });
+assert.match(await (await fetch(`${CENTRAL}/admin/`)).text(), /<title>central/);
+assert.equal((await central('visao')).status, 401);
+assert.equal((await fetch(`${CENTRAL}/admin/`, { headers: { 'x-forwarded-for': '203.0.113.9', 'x-forwarded-host': 'exemplo.ts.net:8443' } })).status, 403);
+const convite = await painel('/central');
+const aberto = await central('convite', { codigo: /#convite=([\w-]+)/.exec(JSON.stringify(convite))[1] });
+assert.equal((await aberto.json()).total, true);
+
 const s = await app('entrar', login);
 assert.deepEqual((await enviar(s, 0, [])).registros, [['goals/1', { nome: 'Férias' }]]);
 console.log('servidor respondeu como esperado');

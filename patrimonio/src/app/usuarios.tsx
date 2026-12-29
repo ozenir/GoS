@@ -16,6 +16,7 @@ import { useAttempt } from '@/ui/domain/useAttempt';
 import { day, when } from '@/ui/domain/when';
 import { space } from '@/ui/theme';
 
+const CENTRAL: Record<string, string> = { desativada: 'Desativada', suspensa: 'Suspensa', bloqueada: 'Bloqueada', exclusao: 'Em exclusão', familia: 'Suspensa' };
 const ROLES: Role[] = ['usuario', 'gerente', 'administrador'];
 
 export default function Usuarios() {
@@ -56,7 +57,7 @@ export default function Usuarios() {
           {list.map((x, i) => (
             <Row
               key={x.id} first={i === 0} title={x.eu ? `${x.usuario} (você)` : x.usuario} sub={`${ROLE[x.papel].label} · ${x.sessoes ? `visto ${when(x.vista ?? x.criada)}` : 'sem aparelho conectado'}`}
-              trailing={x.bloqueada ? <Tag label="Bloqueada" tone="negative" /> : undefined} a11y={`${x.usuario}, ${ROLE[x.papel].label}${x.bloqueada ? ', bloqueada' : ''}`}
+              trailing={x.bloqueada || x.central ? <Tag label={x.central ? CENTRAL[x.central] ?? 'Suspensa' : 'Bloqueada'} tone="negative" /> : undefined} a11y={`${x.usuario}, ${ROLE[x.papel].label}${x.central ? `, ${(CENTRAL[x.central] ?? 'suspensa').toLowerCase()} pela Central` : x.bloqueada ? ', bloqueada' : ''}`}
               chevron={x.posso} onPress={x.posso ? () => { setPicked(x); setOpen('pessoa'); } : undefined}
             />
           ))}
@@ -68,6 +69,7 @@ export default function Usuarios() {
           <View style={{ gap: space.lg }}>
             <Group footer={ROLE[p.papel].can}>
               <Row first title="Função" value={ROLE[p.papel].label} chevron={may('papeis:alterar')} onPress={may('papeis:alterar') ? () => { setOpen(null); afterSheet(() => setOpen('funcao')); } : undefined} />
+              {p.central ? <Row title="Situação" sub="Definida pela Central de Administração. Só ela pode mudar." value={CENTRAL[p.central] ?? 'Suspensa'} /> : null}
               <Row title="E-mail" sub={p.email ?? 'Não informado'} />
               <Row title="Conta criada" value={day(p.criada)} />
               <Row title="Aparelhos conectados" value={String(p.sessoes)} />

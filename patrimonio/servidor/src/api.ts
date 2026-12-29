@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import * as accounts from './accounts.ts';
 import { audit, auditOfAccount, auditOfOrg } from './audit.ts';
 import { fail } from './errors.ts';
-import { clientIp, readCookie, readJson, secureHeaders, sendError, sendJson, sendPage, setCookie } from './http.ts';
+import { clientIp, deviceName, readCookie, readJson, secureHeaders, sendError, sendJson, sendPage, setCookie } from './http.ts';
 import { floodGate } from './limits.ts';
 import { welcomePage } from './pages.ts';
 import { can, type Permission, SESSION } from './policy.ts';
@@ -107,12 +107,6 @@ function assertOwnApp(ctx: State, req: IncomingMessage): 'web' | 'app' {
   }
   return kind;
 }
-const deviceName = (v: unknown): string => {
-  let s = '';
-  try { s = decodeURIComponent(String(v ?? '')); } catch { /* cabeçalho malformado */ }
-  // eslint-disable-next-line no-control-regex
-  return s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, 60) || 'Aparelho';
-};
 
 async function answer(ctx: State, req: IncomingMessage, res: ServerResponse, url: URL): Promise<unknown> {
   const route = Object.hasOwn(ROUTES, `${req.method} ${url.pathname}`) ? ROUTES[`${req.method} ${url.pathname}`] : undefined;

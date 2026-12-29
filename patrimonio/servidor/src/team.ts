@@ -3,6 +3,7 @@ import { assertNotLastAdmin, createInvite, removeAccount } from './accounts.ts';
 import type { Row } from './db.ts';
 import { fail } from './errors.ts';
 import { takeOrFail } from './limits.ts';
+import { barred } from './standing.ts';
 import { can, isRole, outranks, type Role } from './policy.ts';
 import { type Client, closeAll, type Session } from './sessions.ts';
 import type { State } from './state.ts';
@@ -10,11 +11,11 @@ import type { State } from './state.ts';
 type Body = Record<string, unknown>;
 
 /** Pessoas da mesma organização. Nada das finanças delas. */
-export const people = (ctx: State, s: Session) => ctx.db.all(`SELECT c.uid, c.usuario, c.email, c.email_em, c.papel, c.criada, c.bloqueada,
+export const people = (ctx: State, s: Session) => ctx.db.all(`SELECT c.id, c.uid, c.usuario, c.email, c.email_em, c.papel, c.criada, c.bloqueada,
     (SELECT MAX(vista) FROM sessoes WHERE conta_id = c.id) AS vista, (SELECT COUNT(*) FROM sessoes WHERE conta_id = c.id AND encerrada IS NULL) AS sessoes
   FROM contas c WHERE c.organizacao_id = ? ORDER BY c.usuario`, s.orgId).map((r) => ({
   id: String(r.uid), usuario: String(r.usuario), email: r.email_em === null ? null : String(r.email), papel: String(r.papel) as Role, criada: Number(r.criada),
-  bloqueada: r.bloqueada !== null, vista: r.vista === null ? null : Number(r.vista), sessoes: Number(r.sessoes), eu: r.uid === s.uid, posso: r.uid !== s.uid && outranks(s.role, String(r.papel) as Role),
+  bloqueada: r.bloqueada !== null, central: barred(ctx.db, Number(r.id), Date.now())?.why ?? null, vista: r.vista === null ? null : Number(r.vista), sessoes: Number(r.sessoes), eu: r.uid === s.uid, posso: r.uid !== s.uid && outranks(s.role, String(r.papel) as Role),
 }));
 
 /** Só gente da mesma organização e de função que o autor pode administrar. Fora disso a resposta é igual à de alguém que não existe. */

@@ -36,7 +36,8 @@ export function decrypt(file: Buffer, key: string): Buffer {
   }
 }
 
-const day = (now: number) => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** O dia no relógio deste PC. */
+export const day = (now: number): string => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 export function listBackups(dir: string): { nome: string; dia: string; bytes: number; quando: number }[] {
   if (!existsSync(dir)) return [];

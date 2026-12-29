@@ -36,6 +36,25 @@ function Set-BackupFolder([string]$Pasta) {
     return $null
   } catch { return $_.Exception.Message }
 }
+# A Central de Administração só existe na rede privada: "serve", nunca "funnel". Devolve o motivo quando não dá; o app continua no ar.
+function Publish-Central([string]$Ts, [string]$Nome) {
+  $arquivo = Join-Path $Dados 'endereco-central.txt'
+  $porta = "${Nome}:8443"
+  try {
+    $antes = & $Ts serve status --json | Out-String | ConvertFrom-Json
+    $uso = if ($antes.Web) { $antes.Web.PSObject.Properties | Where-Object { $_.Name -eq $porta } }
+    if ($uso -and ($uso.Value.Handlers.'/'.Proxy -notmatch ':8789/?$')) { throw 'outro programa já usa a porta 8443 no Tailscale deste PC' }
+    Invoke-Checked 'o Tailscale recusou o endereço privado' { & $Ts serve --bg --https=8443 8789 | Out-Host }
+    $depois = & $Ts serve status --json | Out-String | ConvertFrom-Json
+    $publica = if ($depois.AllowFunnel) { $depois.AllowFunnel.PSObject.Properties | Where-Object { $_.Name -eq $porta -and $_.Value } }
+    if ($publica) { & $Ts serve --https=8443 off | Out-Host; throw 'a porta 8443 estava aberta para a internet, então foi fechada' }
+    [IO.File]::WriteAllText($arquivo, "https://$porta")
+    return $null
+  } catch {
+    if (Test-Path $arquivo) { Remove-Item $arquivo -Force }
+    return $_.Exception.Message
+  }
+}
 function Confirm-Choice([string]$Pergunta) {
   if ($Silencioso) { return $false }
   return (Read-Host "$Pergunta (S/N)") -match '^\s*s'
@@ -71,7 +90,7 @@ try {
   # Só o processo deste servidor, pelo caminho completo do executável.
   Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
   New-Item -ItemType Directory -Force $Programa, $Dados | Out-Null
-  foreach ($d in 'src', 'web', 'node_modules') {
+  foreach ($d in 'src', 'web', 'central', 'node_modules') {
     $destino = Join-Path $Programa $d
     if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
     Copy-Item (Join-Path $Origem $d) $destino -Recurse
@@ -166,6 +185,10 @@ try {
     if (-not $nome) { throw 'O Tailscale não informou o endereço deste PC.' }
     [IO.File]::WriteAllText((Join-Path $Dados 'endereco.txt'), "https://$nome")
     Write-Host "Endereço do servidor: $nome" -ForegroundColor Green
+    Write-Step 'Central de Administração, só na sua rede privada'
+    $motivo = Publish-Central $ts $nome
+    if ($motivo) { Write-Host "Sem endereço privado: $motivo. A Central abre só neste PC, pelo painel." -ForegroundColor Yellow }
+    else { Write-Host "Central: https://${nome}:8443/admin (só em aparelhos com o seu Tailscale ligado)" -ForegroundColor Green }
   }
 
   # ---------- Atalho ----------
@@ -179,6 +202,7 @@ try {
   Write-Step 'Pronto'
   Write-Host 'O painel fica no atalho "Painel do Patrimonio", na área de trabalho.'
   Write-Host 'Abra o painel, gere o convite da sua conta e guarde a chave de recuperação fora deste PC.'
+  Write-Host 'Para usar a Central de Administração, crie nele o primeiro Super Admin.'
   if (-not $Silencioso) { Start-Process $painel; Read-Host 'Aperte Enter para fechar' | Out-Null }
   $saida = 0
 } catch {

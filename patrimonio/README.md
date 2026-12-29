@@ -57,6 +57,7 @@ No Android, o botão Instalar (`src/ui/install.web.ts`) usa o convite do própri
 
 - `npm run servidor` (Node 24.7 ou mais novo, depois de `npm run netlify`) abre o app e a API em `127.0.0.1:8787` e o painel em `127.0.0.1:8788/#chave`, com a chave de `servidor/dados/painel.txt`. Só a primeira porta é publicada, pelo Tailscale Funnel, em um endereço `*.ts.net`.
 - No navegador, a conta só existe no endereço do servidor, onde a sessão fica em um cookie que nenhum script lê. A versão do Netlify é a local, sem conta.
+- `admin/` é a Central de Administração: usuários, famílias, permissões, segurança e auditoria, só na rede privada. Arquitetura, permissões, migração e volta em `servidor/CENTRAL.md`.
 - `npm run servidor:pacote` (depois de `npm run netlify`) gera `patrimonio-servidor-windows.zip`, com instalador, desinstalador e instruções.
 - Os dados viram registros `tipo/id` (`src/core/sync/records.ts`). O servidor só aceita quem está na versão mais nova; quem está atrasado recebe as mudanças, junta no aparelho e envia de novo. Campos diferentes do mesmo registro se somam, e entre apagar e editar vale a edição.
 - `servidor/test/aparelhos.test.ts` põe duas cópias do app contra o servidor de verdade; `seguranca.test.ts` ataca o servidor.
