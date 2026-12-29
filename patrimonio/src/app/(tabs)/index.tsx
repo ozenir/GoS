@@ -17,9 +17,8 @@ import { Avatar } from '@/ui/components/TabBar';
 import { Txt } from '@/ui/components/Txt';
 import { CategoryDonut } from '@/ui/domain/CategoryDonut';
 import { CardStack } from '@/ui/domain/CreditCard';
-import { useMode } from '@/ui/domain/Spaces';
-import { PeriodPicker, usePeriodState, type PeriodState } from '@/ui/domain/PeriodPicker';
-import { useOpenSpace } from '@/ui/domain/Spaces';
+import { PeriodChips, periodDates, usePeriodState, type PeriodState } from '@/ui/domain/PeriodPicker';
+import { useMode, useOpenSpace } from '@/ui/domain/Spaces';
 import { SpendingChart } from '@/ui/domain/SpendingChart';
 import { TransactionRow } from '@/ui/domain/TransactionRow';
 import { Money, useMoney } from '@/ui/money';
@@ -32,6 +31,7 @@ export default function Inicio() {
   const hasMoney = useFinance((s) => s.accounts.length > 0 || s.transactions.length > 0);
   const hasMovement = useFinance((s) => s.transactions.length > 0);
   const state = usePeriodState('mes');
+  const today = useToday();
 
   if (!hasMoney) {
     return (
@@ -50,9 +50,9 @@ export default function Inicio() {
   );
   const summary = (
     <View style={{ gap: space.lg }}>
-      <SectionHeader title="Resumo" />
+      <SectionHeader title="Resumo" right={<Txt variant="sub" tone="secondary">{periodDates(state.period, today)}</Txt>} />
       <Spot id="inicio.resumo" style={{ gap: space.lg }}>
-        <PeriodPicker state={state} />
+        <PeriodChips state={state} />
         <Kpis state={state} />
       </Spot>
       <Spot id="inicio.grafico"><SpendingChart period={state.period} /></Spot>

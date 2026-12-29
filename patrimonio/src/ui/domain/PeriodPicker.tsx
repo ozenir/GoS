@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { formatDate, makePeriod, monthPeriod, movePeriod, periodName, useFirstDate, usePeriod, useToday, yearPeriod, type DateISO, type Period, type PeriodKey } from '@/core';
 
 import { Chip, Segmented } from '../components/Bits';
 import { Button } from '../components/Button';
-import { Arrow, MonthGrid, RangePicker } from '../components/Dates';
+import { Group } from '../components/Card';
+import { Arrow, DateField, MonthGrid, RangePicker } from '../components/Dates';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Sheet } from '../components/Sheet';
 import { Txt } from '../components/Txt';
-import { elevation, radius, space, useTheme } from '../theme';
+import { elevation, GUTTER, radius, space, useTheme } from '../theme';
 
 /** Os períodos que vão até hoje guardam só o nome, para acompanhar a virada do dia. */
 export function usePeriodState(initial: PeriodKey = 'mes') {
@@ -21,7 +22,35 @@ export function usePeriodState(initial: PeriodKey = 'mes') {
 export type PeriodState = ReturnType<typeof usePeriodState>;
 
 const short = (d: DateISO) => formatDate(d, 'curta').slice(0, 5);
-const dates = (p: Period, today: DateISO) => (p.from.slice(0, 4) === today.slice(0, 4) ? `${short(p.from)} a ${short(p.to)}` : `${formatDate(p.from, 'curta')} a ${formatDate(p.to, 'curta')}`);
+/** 01/12 a 29/12, com o ano quando não é o atual. */
+export const periodDates = (p: Period, today: DateISO) => (p.from.slice(0, 4) === today.slice(0, 4) ? `${short(p.from)} a ${short(p.to)}` : `${formatDate(p.from, 'curta')} a ${formatDate(p.to, 'curta')}`);
+
+const CHIPS: { key: Exclude<PeriodKey, 'custom'>; label: string }[] = [
+  { key: 'mes', label: 'Este mês' }, { key: '7d', label: '7 dias' }, { key: '3m', label: '3 meses' }, { key: '6m', label: '6 meses' }, { key: '12m', label: '12 meses' },
+];
+
+/** Só no Início, a pedido de quem usa: os períodos em uma fileira de botões, a um toque. Nas outras telas, `PeriodPicker`. */
+export function PeriodChips({ state: { period, set } }: { state: PeriodState }) {
+  const today = useToday();
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(period.from);
+  const [to, setTo] = useState(period.to);
+  const custom = period.key === 'custom';
+  return (
+    <View style={{ marginHorizontal: -GUTTER }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: space.sm, paddingVertical: 2 }}>
+        {CHIPS.map((o) => <Chip key={o.key} label={o.label} selected={period.key === o.key} onPress={() => set(makePeriod(o.key, today))} />)}
+        <Chip label={custom ? periodDates(period, today) : 'Personalizado'} icon="calendar" selected={custom} onPress={() => { setFrom(period.from); setTo(period.to); setOpen(true); }} />
+      </ScrollView>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="Período personalizado" footer={<Button label="Aplicar" onPress={() => { set({ key: 'custom', from, to }); setOpen(false); }} />}>
+        <Group>
+          <DateField first label="De" value={from} max={to} onChange={(d) => d && setFrom(d)} />
+          <DateField label="Até" value={to} min={from} max={today} onChange={(d) => d && setTo(d)} />
+        </Group>
+      </Sheet>
+    </View>
+  );
+}
 
 /** Uma única barra de período, que vale para tudo o que vem abaixo: setas para o vizinho, e o nome abre as opções. */
 export function PeriodPicker({ state }: { state: PeriodState }) {
@@ -43,7 +72,7 @@ export function PeriodPicker({ state }: { state: PeriodState }) {
             <Txt variant="headline" numberOfLines={1} accessibilityLiveRegion="polite" style={{ flexShrink: 1 }}>{name}</Txt>
             <Icon name="chevron-down" size={16} color={c.textSecondary} strokeWidth={2.2} />
           </View>
-          <Txt variant="caption" tone="secondary" tabular>{dates(period, today)}</Txt>
+          <Txt variant="caption" tone="secondary" tabular>{periodDates(period, today)}</Txt>
         </Press>
         <Arrow dir={1} label="Próximo período" disabled={!next} onPress={() => next && set(next)} />
       </View>
