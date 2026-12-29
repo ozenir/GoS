@@ -42,7 +42,7 @@ export type Permission =
 
 const OWN: Permission[] = ['dados:proprios', 'conta:propria'];
 const MANAGE: Permission[] = [...OWN, 'usuarios:ver', 'usuarios:convidar', 'usuarios:bloquear', 'usuarios:desconectar'];
-/** Nenhuma função dá acesso às finanças de outra pessoa: não existe permissão para isso. */
+/** Nenhuma função dá acesso às finanças de outra pessoa nem a um espaço compartilhado: neles só entra quem foi convidado (spaces.ts). */
 export const PERMISSIONS: Record<Role, readonly Permission[]> = {
   usuario: OWN,
   gerente: MANAGE,

@@ -6,8 +6,9 @@ import { DECOY, hashPassword, isOutdated, verifyPassword } from './hash.ts';
 import { type Guard, release, reserve, take, takeOrFail } from './limits.ts';
 import { emailAddress } from './mail.ts';
 import { passwordProblem } from './password.ts';
-import { LOCK, PERMISSIONS, type Role, SESSION, TICKET } from './policy.ts';
+import { can, LOCK, PERMISSIONS, type Role, SESSION, TICKET } from './policy.ts';
 import { type Client, closeAll, confirmSession, isOpen, listSessions, newToken, openSession, type Session, sha } from './sessions.ts';
+import { type Access, eraseSpace, handOver, joinWith, mySpaces, openShared } from './spaces.ts';
 import type { State } from './state.ts';
 import { exportSpace, spaceRev } from './sync.ts';
 
@@ -42,10 +43,19 @@ const ticket = (db: Db, kind: 'convite' | 'senha' | 'email', v: unknown, now: nu
   db.get('SELECT * FROM fichas WHERE chave = ? AND tipo = ? AND expira >= ?', sha(clean(v)), kind, now);
 const burn = (db: Db, key: unknown) => { if (!db.run('DELETE FROM fichas WHERE chave = ?', String(key))) fail(403, 'codigo', 'Este código já foi usado.'); };
 
-export function createInvite(db: Db, org: number, role: Role, now: number): string {
+/** Com `space`, quem usa o código também entra no espaço. Sem `role`, o código não cria conta. */
+export function createInvite(db: Db, org: number, role: Role | null, now: number, space?: { id: number; access: Access; by: number }): string {
   const c = shortCode();
-  db.run("INSERT INTO fichas (chave, tipo, organizacao_id, papel, expira) VALUES (?, 'convite', ?, ?, ?)", sha(c.raw), org, role, now + TICKET.convite);
+  db.run("INSERT INTO fichas (chave, tipo, organizacao_id, papel, expira, espaco_id, acesso, conta_id) VALUES (?, 'convite', ?, ?, ?, ?, ?, ?)",
+    sha(c.raw), org, role, now + TICKET.convite, space?.id ?? null, space?.access ?? null, space?.by ?? null);
   return c.shown;
+}
+/** Um convite de espaço vale enquanto quem o criou for dono e, para criar conta, puder convidar. */
+export function inviteTicket(db: Db, code: unknown, now: number, newAccount = false) {
+  const t = ticket(db, 'convite', code, now);
+  if (!t || t.espaco_id === null) return t;
+  const by = db.get("SELECT c.papel FROM membros m JOIN contas c ON c.id = m.conta_id WHERE m.espaco_id = ? AND m.conta_id = ? AND m.acesso = 'dono' AND c.bloqueada IS NULL", Number(t.espaco_id), Number(t.conta_id));
+  return by && (!newAccount || (t.papel !== null && can(String(by.papel) as Role, 'usuarios:convidar'))) ? t : undefined;
 }
 /** Pedir outro cancela o anterior. */
 export function createResetCode(db: Db, accountId: number, now: number): string {
@@ -108,7 +118,7 @@ export function me(ctx: State, s: Session) {
   return {
     id: s.uid, usuario: s.user, papel: s.role, permissoes: PERMISSIONS[s.role], organizacao: String(a.nome), criada: Number(a.criada), senhaEm: Number(a.senha_em),
     email: a.email_em === null ? null : String(a.email), emailPendente: waiting ? String(waiting) : null, correio: canMail(ctx),
-    epoca: ctx.db.epoch(), rev: spaceRev(ctx.db, s.spaceId),
+    epoca: ctx.db.epoch(), rev: spaceRev(ctx.db, s.spaceId), espacos: mySpaces(ctx.db, s.accountId),
   };
 }
 
@@ -129,13 +139,13 @@ export async function register(ctx: State, b: Body, c: Client, now: number): Pro
   const { db } = ctx;
   takeOrFail(db, `convite:${network(c.ip)}`, 20, HOUR, now);
   const invalid = () => fail(403, 'codigo', 'Código inválido ou vencido. Peça outro a quem administra o servidor.');
-  if (!ticket(db, 'convite', b.codigo, now)) return invalid();
+  if (!inviteTicket(db, b.codigo, now, true)) return invalid();
   const user = username(b.usuario);
   const email = b.email === undefined || b.email === '' ? null : emailAddress(b.email);
   const hash = await hashPassword(newPassword(b.senha, ownWords(user, email)));
   return db.atomic(() => {
     // Conferido de novo: o código vale uma vez só, mesmo com dois pedidos ao mesmo tempo.
-    const t = ticket(db, 'convite', b.codigo, now) ?? invalid();
+    const t = inviteTicket(db, b.codigo, now, true) ?? invalid();
     if (db.get('SELECT 1 FROM contas WHERE usuario = ?', user)) fail(409, 'usuario', 'Escolha outro nome de usuário.');
     burn(db, t.chave);
     db.run('INSERT INTO espacos (criado) VALUES (?)', now);
@@ -143,6 +153,10 @@ export async function register(ctx: State, b: Body, c: Client, now: number): Pro
     db.run('INSERT INTO contas (uid, organizacao_id, espaco_id, usuario, senha, senha_em, papel, criada) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', randomUUID(), Number(t.organizacao_id), space, user, hash, now, String(t.papel), now);
     const id = lastId(db);
     audit(db, 'conta.criada', now, { org: Number(t.organizacao_id), account: id, ip: c.ip, device: c.device, detail: String(t.papel) });
+    if (t.espaco_id !== null) {
+      joinWith(db, t, id, now);
+      audit(db, 'espaco.entrada', now, { org: Number(t.organizacao_id), account: id, ip: c.ip, device: c.device, detail: String(t.acesso) });
+    }
     if (email) askEmailConfirmation(ctx, id, email, now);
     return openSession(db, id, c, now);
   });
@@ -252,7 +266,8 @@ export function confirmEmail(ctx: State, b: Body, c: Client, now: number): void 
 export function exportMine(ctx: State, s: Session, c: Client, now: number) {
   const { id, usuario, papel, organizacao, criada, senhaEm, email } = me(ctx, s);
   audit(ctx.db, 'dados.exportados', now, { org: s.orgId, account: s.accountId, session: s.id, ip: c.ip, device: c.device });
-  return { geradoEm: new Date(now).toISOString(), conta: { id, usuario, papel, organizacao, criada, senhaEm, email }, sessoes: listSessions(ctx.db, s.accountId, now, s.id), atividade: allActivity(ctx.db, s.accountId), registros: exportSpace(ctx, s.spaceId) };
+  return { geradoEm: new Date(now).toISOString(), conta: { id, usuario, papel, organizacao, criada, senhaEm, email }, sessoes: listSessions(ctx.db, s.accountId, now, s.id), atividade: allActivity(ctx.db, s.accountId), registros: exportSpace(ctx, s.spaceId),
+    espacos: mySpaces(ctx.db, s.accountId).map(({ id: e, nome, acesso }) => ({ nome, acesso, registros: exportSpace(ctx, openShared(ctx.db, s, e).spaceId) })) };
 }
 function allActivity(db: Db, id: number) {
   const out: ReturnType<typeof auditOfAccount>['eventos'] = [];
@@ -275,9 +290,9 @@ export function assertNotLastAdmin(db: Db, accountId: number, orgId: number): vo
 export function eraseAccount(db: Db, uid: string): boolean {
   const a = db.get('SELECT id, espaco_id, organizacao_id FROM contas WHERE uid = ?', uid);
   if (!a) return false;
+  handOver(db, Number(a.id), Date.now());
   db.run('DELETE FROM contas WHERE id = ?', Number(a.id));
-  db.run('DELETE FROM espacos WHERE id = ? AND NOT EXISTS (SELECT 1 FROM contas WHERE espaco_id = ?)', Number(a.espaco_id), Number(a.espaco_id));
-  db.run('DELETE FROM meta WHERE chave = ?', `esquema:${a.espaco_id}`);
+  eraseSpace(db, Number(a.espaco_id));
   db.run('DELETE FROM organizacoes WHERE id = ? AND NOT EXISTS (SELECT 1 FROM contas WHERE organizacao_id = ?)', Number(a.organizacao_id), Number(a.organizacao_id));
   return true;
 }

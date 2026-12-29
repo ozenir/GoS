@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONTENT_MAX, GUTTER, elevation, radius, space, useLayout, useTheme } from '../theme';
 import { restOf, ScrollHost, useScroller } from '../tour/Spot';
 import { focusField, KeyboardForm, useFieldNav, useKeyboardHeight } from '../keyboard';
-import { DemoNotice, InlineError } from './Bits';
+import { SpaceSwitch, SpaceTag, useViewOnly } from '../domain/Spaces';
+import { DemoNotice, EmptyState, InlineError } from './Bits';
 import { Button, IconButton } from './Button';
 import { errorMessage } from './Feedback';
 import { Glow } from './Glow';
@@ -101,7 +102,7 @@ export function Screen({ title, right, children, footer, glow = true, maxWidth =
                 {right}
               </View>
             )}
-            {demoNotice ? <DemoNotice /> : null}
+            {demoNotice ? <><DemoNotice /><SpaceTag /></> : null}
             <ScrollHost value={scroller}>{children}</ScrollHost>
           </View>
         </Animated.ScrollView>
@@ -165,7 +166,10 @@ export function TabScreen({ title, right, children, header, maxWidth = CONTENT_M
         <Glow top={-60} />
         <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER, gap: space.xxl }}>
           <ScrollHost value={scroller}>
-            {header ?? <LargeHeader title={title} right={right} />}
+            <View style={{ gap: space.md }}>
+              {header ?? <LargeHeader title={title} right={right} />}
+              <SpaceSwitch />
+            </View>
             {children}
           </ScrollHost>
         </View>
@@ -260,6 +264,7 @@ export function ModalScreen({ title, children, saveLabel = 'Salvar', onSave, can
   const { wide, height } = useLayout();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
+  const viewOnly = useViewOnly();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const dialog = Platform.OS === 'web' && wide;
@@ -291,11 +296,10 @@ export function ModalScreen({ title, children, saveLabel = 'Salvar', onSave, can
       </View>
       <KeyboardForm bottomOffset={footer + space.xl} contentContainerStyle={{ alignItems: 'center', paddingBottom: space.xxl }}>
         <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: GUTTER, gap: space.xl }}>
-          {children}
-          {extra}
+          {viewOnly ? <EmptyState icon="eye" title="Você só vê este espaço" body="Para registrar ou mudar algo aqui, peça a quem é responsável por ele. No seu Pessoal, você pode tudo." action="Entendi" onAction={goBack} /> : <><SpaceTag />{children}{extra}</>}
         </View>
       </KeyboardForm>
-      {onSave ? (
+      {onSave && !viewOnly ? (
         <Animated.View onLayout={(e) => setFooter(Math.round(e.nativeEvent.layout.height - rest))} style={[{ alignItems: 'center', backgroundColor: c.bg, paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: rest + space.sm }, stick]}>
           <View style={{ width: '100%', maxWidth: 560, gap: space.md }}>
             <InlineError message={error} />

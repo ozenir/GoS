@@ -43,9 +43,11 @@ const receipts = (list: readonly Transaction[]) => new Set(list.flatMap((t) => (
 export function watchReceipts(): () => void {
   if (!RECEIPTS_AVAILABLE) return () => {};
   return useFinance.subscribe((now, before) => {
-    if (now.transactions === before.transactions) return;
-    const kept = receipts(now.transactions);
-    for (const name of receipts(before.transactions)) {
+    if (now.transactions === before.transactions && now.shelf === before.shelf) return;
+    // Os espaços guardados também contam: trocar de espaço não pode apagar os comprovantes do outro.
+    const all = (s: typeof now) => [...s.transactions, ...s.shelf.flatMap((x) => x.data.transactions)];
+    const kept = receipts(all(now));
+    for (const name of receipts(all(before))) {
       if (kept.has(name)) continue;
       try {
         const file = new File(Paths.document, name);

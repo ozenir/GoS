@@ -1,7 +1,8 @@
 import { host } from '../platform/host';
 import { deliverJson, type Exported } from '../platform/exporter';
-import { type AuditItem, call, type Device, type Person, type Role, serverUrl } from './api';
-import { authed, refreshMe } from './client';
+import type { SpaceAccess } from '../store/finance';
+import { type AuditItem, call, type Device, type Person, type Role, serverUrl, type SharedSpace, type SpaceMember } from './api';
+import { authed, forgetSpace, openSpace, refreshMe, syncNow } from './client';
 
 const base = (url: string) => (host.hosted ? host.origin : serverUrl(url));
 
@@ -29,3 +30,23 @@ export const setPersonRole = (id: string, papel: Role): Promise<unknown> => auth
 export const blockPerson = (id: string, bloqueada: boolean): Promise<unknown> => authed('/v1/usuarios/bloquear', { id, bloqueada });
 export const disconnectPerson = (id: string): Promise<unknown> => authed('/v1/usuarios/desconectar', { id });
 export const removePerson = (id: string): Promise<unknown> => authed('/v1/usuarios/excluir', { id });
+
+// Espaços compartilhados
+export type SpaceWithPeople = SharedSpace & { pessoas: SpaceMember[] };
+export const listSpaces = async (): Promise<SpaceWithPeople[]> => (await authed<{ espacos: SpaceWithPeople[] }>('/v1/espacos')).espacos;
+/** Cria, ou entra com um código, e já abre. */
+const enterSpace = async (path: string, body: object): Promise<SharedSpace> => {
+  const e = await authed<SharedSpace>(path, body);
+  await refreshMe();
+  await openSpace(e.id);
+  return e;
+};
+export const createSpace = (nome: string): Promise<SharedSpace> => enterSpace('/v1/espacos/criar', { nome });
+export const joinSpace = (codigo: string): Promise<SharedSpace> => enterSpace('/v1/espacos/entrar', { codigo });
+export const renameSpace = (id: string, nome: string): Promise<unknown> => authed('/v1/espacos/renomear', { id, nome }).then(refreshMe);
+export const inviteToSpace = (id: string, acesso: SpaceAccess): Promise<{ codigo: string; contaNova: boolean }> => authed('/v1/espacos/convidar', { id, acesso });
+export const setSpaceAccess = (id: string, pessoa: string, acesso: SpaceAccess): Promise<unknown> => authed('/v1/espacos/acesso', { id, pessoa, acesso }).then(refreshMe);
+export const removeFromSpace = (id: string, pessoa: string): Promise<unknown> => authed('/v1/espacos/remover', { id, pessoa });
+/** O que falta enviar vai antes: depois de sair, este aparelho não pode mais gravar lá. */
+export const leaveSpace = async (id: string): Promise<void> => { await syncNow(); await authed('/v1/espacos/sair', { id }); forgetSpace(id); await refreshMe(); };
+export const deleteSpace = async (id: string): Promise<void> => { await authed('/v1/espacos/excluir', { id }); forgetSpace(id); await refreshMe(); };

@@ -107,8 +107,18 @@ export interface Link {
   seen: Record<string, string>;
   /** Sem "Manter conectado": a cópia dos dados sai deste navegador quando ele fecha. */
   brief?: boolean;
+  /** O espaço compartilhado destes dados. Ausente no pessoal. */
+  space?: SpaceRef;
+  /** Quem registrou cada lançamento do espaço, como o servidor informou. */
+  by?: Record<string, string>;
 }
-type Saved = FinanceData & { link: Link | null };
+export type SpaceAccess = 'dono' | 'editar' | 'ver';
+export interface SpaceRef { id: string; name: string; access: SpaceAccess }
+/** Perfil, ajustes e taxas são da pessoa e deste aparelho: valem em todos os espaços e ficam só no estado principal. */
+export type SpaceData = Omit<FinanceData, 'schemaVersion' | 'demo' | 'profile' | 'settings' | 'rates'>;
+/** Um espaço que não está aberto agora. Fica na mesma gravação do aberto, para a troca ser uma operação só. */
+export interface Shelved { link: Link; data: SpaceData }
+type Saved = FinanceData & { link: Link | null; shelf: Shelved[] };
 export type FinanceStore = Saved & FinanceActions;
 
 let provider: OpenFinanceProvider = createDemoProvider();
@@ -124,6 +134,19 @@ export const lastStorageError = (): unknown => storageError;
 const find = <T extends { id: ID }>(items: readonly T[], id: ID, label: string): T => items.find((x) => x.id === id) ?? check.fail(`${label} não encontrad${/a$|ão$/.test(label.split(' ')[0]) && label !== 'Cartão' ? 'a' : 'o'}.`);
 const replace = <T extends { id: ID }>(items: readonly T[], next: T): T[] => items.map((x) => (x.id === next.id ? next : x));
 const without = <T extends { id: ID }>(items: readonly T[], id: ID): T[] => items.filter((x) => x.id !== id);
+
+/** Valem mesmo para quem só pode ver o espaço: mexem no que é da pessoa ou têm a própria conferência. */
+const OPEN_TO_ALL = ['setProfile', 'setSettings', 'startEmpty', 'loadDemo', 'restoreBackup', 'eraseAll'];
+/** Quem só pode ver recebe o aviso antes de qualquer mudança. O servidor recusa de qualquer forma. */
+function guarded<S extends Saved & FinanceActions>(state: S, get: () => Saved): S {
+  const out = { ...state } as Record<string, unknown>;
+  for (const [k, f] of Object.entries(state)) {
+    if (typeof f !== 'function' || OPEN_TO_ALL.includes(k)) continue;
+    out[k] = (...a: unknown[]) => (get().link?.space?.access === 'ver' ? check.fail('Neste espaço você só pode ver.') : (f as (...x: unknown[]) => unknown)(...a));
+  }
+  return out as S;
+}
+const personalOnly = (s: Saved, what: string) => { if (s.link?.space) check.fail(`Volte para o seu espaço pessoal para ${what}.`); };
 
 export const useFinance = create<FinanceStore>()(
   persist<FinanceStore, [], [], Saved>(
@@ -161,8 +184,8 @@ export const useFinance = create<FinanceStore>()(
       const setStatus = (id: ID, status: 'ativa' | 'sincronizando' | 'erro') =>
         set((s) => ({ connections: s.connections.map((c) => (c.id === id ? { ...c, status } : c)) }));
 
-      return {
-        ...emptyData(systemToday()), link: null,
+      return guarded({
+        ...emptyData(systemToday()), link: null, shelf: [],
 
         addTransaction(input, opts = {}) {
           const count = opts.installments ?? 1;
@@ -459,25 +482,27 @@ export const useFinance = create<FinanceStore>()(
           return r.count;
         },
 
-        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), link: s.link, rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
-        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), link: null, rates: s.rates, settings: s.settings })); },
+        startEmpty(name) { personalOnly(get(), 'começar do zero'); set((s) => ({ ...emptyData(systemToday()), link: s.link, rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
+        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), link: null, shelf: [], rates: s.rates, settings: s.settings })); },
         restoreBackup(json) {
+          // Em um espaço de várias pessoas, o arquivo de uma apagaria o que as outras registraram.
+          personalOnly(get(), 'restaurar um backup');
           const data = parseBackup(json);
           // O bloqueio vale para este aparelho: um backup não pode desligá-lo nem ligá-lo.
           // O tutorial também: restaurar não é motivo para começar de novo.
-          set((s) => ({ ...data, link: data.demo ? null : s.link, rates: s.rates, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
+          set((s) => ({ ...data, link: data.demo ? null : s.link, shelf: data.demo ? [] : s.shelf, rates: s.rates, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
         },
         eraseAll() {
-          set((s) => ({ ...emptyData(systemToday()), link: null, rates: s.rates }));
+          set((s) => ({ ...emptyData(systemToday()), link: null, shelf: [], rates: s.rates }));
           void financeStorage.purge(STORAGE_KEY);
         },
-      };
+      }, get);
     },
     {
       name: STORAGE_KEY,
       version: SCHEMA_VERSION,
       storage: financeStorage,
-      partialize: (s) => ({ ...pickData(s), link: s.link }),
+      partialize: (s) => ({ ...pickData(s), link: s.link, shelf: s.shelf }),
       migrate: (state, from) => migrate(state, from) as FinanceStore,
       merge: (saved, current) => ({ ...current, ...(saved as Partial<FinanceData> | undefined), rates: newestRates((saved as Partial<FinanceData> | undefined)?.rates) }),
       onRehydrateStorage: () => (state) => { if (state) roll(); },
@@ -498,8 +523,9 @@ function followUps(t: Transaction, s: FinanceData): ScheduledItem[] {
 }
 
 /** Fecha o retrato patrimonial dos meses que viraram. */
-function roll(): void {
+export function roll(): void {
   const s = useFinance.getState();
+  if (s.link?.space?.access === 'ver') return;
   const next = rollSnapshots(s, systemToday());
   if (next !== s.netWorthHistory) useFinance.setState({ netWorthHistory: next });
 }

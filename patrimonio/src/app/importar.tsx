@@ -10,9 +10,10 @@ import { errorMessage, toast } from '@/ui/components/Feedback';
 import { SelectField } from '@/ui/components/Form';
 import { CategoryTile } from '@/ui/components/Icon';
 import { Row } from '@/ui/components/Rows';
-import { Screen } from '@/ui/components/Screen';
+import { goBack, Screen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { haptic } from '@/ui/haptics';
+import { useViewOnly } from '@/ui/domain/Spaces';
 import { useMoney } from '@/ui/money';
 import { font, space } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
@@ -37,6 +38,7 @@ export default function Importar() {
   const accounts = useFinance((s) => s.accounts).filter((a) => !a.archived);
   const cards = useFinance((s) => s.cards);
   const run = useFinance((s) => s.importTransactions);
+  const viewOnly = useViewOnly();
   const { money } = useMoney();
   const [file, setFile] = useState<Statement | null>(null);
   const [repeats, setRepeats] = useState<boolean[]>([]);
@@ -45,6 +47,7 @@ export default function Importar() {
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<string>(accounts[0] ? `acc:${accounts[0].id}` : cards[0] ? `card:${cards[0].id}` : '');
 
+  if (viewOnly) return <Screen title="Importar extrato"><EmptyState icon="eye" title="Você só vê este espaço" body="Para importar um extrato, abra o seu Pessoal ou peça acesso a quem é responsável por este." action="Voltar" onAction={goBack} /></Screen>;
   if (!accounts.length && !cards.length) {
     return (
       <Screen title="Importar extrato" demoNotice={false}>

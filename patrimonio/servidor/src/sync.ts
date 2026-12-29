@@ -1,3 +1,4 @@
+import { type Access, canWrite } from './spaces.ts';
 import type { Db } from './db.ts';
 import { fail } from './errors.ts';
 import { KEEP } from './policy.ts';
@@ -5,16 +6,19 @@ import type { Vault } from './vault.ts';
 
 const KINDS = 'accounts|cards|transactions|rules|budgets|goals|investments|assets|debts|scheduled|connections|netWorthHistory|paidInvoices|profile|tutorial';
 const KEY = new RegExp(`^(${KINDS})/.{1,200}$`, 's');
+/** São da pessoa, não do espaço: em um espaço compartilhado o nome e a foto de um cobririam os dos outros. */
+const PERSONAL = /^(profile|tutorial)\//;
 const MAX_VALUE = 600_000;
 const MAX_RECORDS = 300_000;
 
 /** [chave, valor]; valor null = apagado. */
 export type Entry = [string, unknown];
-export type SyncReply =
+export type SyncReply = Reply & { /** O que a pessoa pode fazer no espaço compartilhado, agora. */ acesso?: Access };
+type Reply =
   /** Gravado. Nada mudou no servidor desde `desde`. */
   | { situacao: 'em-dia'; epoca: string; rev: number }
   /** Nada foi gravado: o aparelho junta `registros` e envia de novo. `bases` traz como estava em `desde` o que ele tentou mudar. */
-  | { situacao: 'juntar'; epoca: string; rev: number; registros: Entry[]; bases: Record<string, unknown> }
+  | { situacao: 'juntar'; epoca: string; rev: number; registros: Entry[]; bases: Record<string, unknown>; autores?: Record<string, string> }
   /** O banco foi restaurado: a contagem de versões do aparelho não vale mais. */
   | { situacao: 'restaurado'; epoca: string; rev: number };
 
@@ -27,7 +31,12 @@ const labelOf = (spaceId: number, key: string) => `${spaceId}/${key}`;
 const open = (vault: Vault, spaceId: number, key: string, v: unknown): unknown => JSON.parse(vault.open(scopeOf(spaceId), labelOf(spaceId, key), v as Uint8Array));
 
 /** O servidor não junta nada: recusa quem está atrasado, e quem conhece os dados (o app) resolve. */
-export function sync({ db, vault }: Store, spaceId: number, b: Record<string, unknown>, now: number): SyncReply {
+export function sync(store: Store, spaceId: number, b: Record<string, unknown>, now: number, shared?: Shared): SyncReply {
+  return { ...run(store, spaceId, b, now, shared), ...(shared ? { acesso: shared.access } : {}) };
+}
+/** Quem está gravando em um espaço de mais de uma pessoa. */
+export interface Shared { access: Access; author: number }
+function run({ db, vault }: Store, spaceId: number, b: Record<string, unknown>, now: number, shared?: Shared): Reply {
   const since = b.desde;
   const schema = b.esquema;
   if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0 || typeof schema !== 'number' || !Number.isSafeInteger(schema) || !Array.isArray(b.registros)) {
@@ -41,7 +50,12 @@ export function sync({ db, vault }: Store, spaceId: number, b: Record<string, un
     return v !== null && v.length > MAX_VALUE ? fail(413, 'tamanho', 'Um dos registros é grande demais.') : [e[0], v];
   });
 
-  return db.atomic((): SyncReply => {
+  if (shared && entries.length) {
+    if (!canWrite(shared.access)) fail(403, 'so-ver', 'Neste espaço você só pode ver.');
+    if (entries.some(([k]) => PERSONAL.test(k))) fail(400, 'pedido', 'Registro inválido.');
+  }
+
+  return db.atomic((): Reply => {
     const epoca = db.epoch();
     const rev = spaceRev(db, spaceId);
     if (b.epoca !== epoca || since > rev) return { situacao: 'restaurado', epoca, rev };
@@ -58,14 +72,18 @@ export function sync({ db, vault }: Store, spaceId: number, b: Record<string, un
           if (base) bases[k] = open(vault, spaceId, k, base);
         }
       }
-      return { situacao: 'juntar', epoca, rev, registros, bases };
+      if (!shared) return { situacao: 'juntar', epoca, rev, registros, bases };
+      const autores = Object.fromEntries(db.all("SELECT r.chave, c.usuario FROM registros r JOIN contas c ON c.id = r.autor_id WHERE r.espaco_id = ? AND r.rev > ? AND r.valor IS NOT NULL AND r.chave LIKE 'transactions/%'", spaceId, since)
+        .map((r) => [String(r.chave), String(r.usuario)]));
+      return { situacao: 'juntar', epoca, rev, registros, bases, autores };
     }
 
     if (!entries.length) return { situacao: 'em-dia', epoca, rev };
     const next = rev + 1;
     for (const [k, text] of entries) {
       const v = text === null ? null : vault.seal(scopeOf(spaceId), labelOf(spaceId, k), text);
-      db.run('INSERT INTO registros VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET rev = excluded.rev, valor = excluded.valor', spaceId, k, next, v);
+      // O autor é quem criou o registro, dito pela sessão e não pelo aparelho. Só muda se o registro foi apagado e criado de novo.
+      db.run('INSERT INTO registros (espaco_id, chave, rev, valor, autor_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET autor_id = CASE WHEN valor IS NULL THEN excluded.autor_id ELSE autor_id END, rev = excluded.rev, valor = excluded.valor', spaceId, k, next, v, shared?.author ?? null);
       db.run('INSERT INTO historico VALUES (?, ?, ?, ?, ?)', spaceId, k, next, v, now);
     }
     if (Number(db.get('SELECT COUNT(*) AS n FROM registros WHERE espaco_id = ?', spaceId)?.n) > MAX_RECORDS) fail(413, 'tamanho', 'O limite de registros foi atingido.');

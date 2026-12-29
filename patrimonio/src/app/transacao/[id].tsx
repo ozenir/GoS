@@ -20,6 +20,7 @@ import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
 import { METHOD, RECURRENCE } from '@/ui/domain/format';
 import { linkedTo } from '@/ui/domain/linked';
 import { askRemoval } from '@/ui/domain/removal';
+import { useAuthor, useViewOnly } from '@/ui/domain/Spaces';
 import { FLAG, TYPE_LABEL } from '@/ui/domain/TransactionRow';
 import { Money } from '@/ui/money';
 import { radius, space, useTheme } from '@/ui/theme';
@@ -36,6 +37,8 @@ export default function Detalhe() {
   const update = useFinance((s) => s.updateTransaction);
   const remove = useFinance((s) => s.removeTransaction);
   const flags = useTransactionFlags()[id] ?? [];
+  const author = useAuthor(id);
+  const viewOnly = useViewOnly();
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +83,7 @@ export default function Detalhe() {
   };
 
   return (
-    <Screen title={TYPE_LABEL[t.type]} right={<IconButton icon="pencil" label="Editar" onPress={() => router.push({ pathname: '/nova/transacao', params: { id: t.id } })} />}>
+    <Screen title={TYPE_LABEL[t.type]} right={viewOnly ? undefined : <IconButton icon="pencil" label="Editar" onPress={() => router.push({ pathname: '/nova/transacao', params: { id: t.id } })} />}>
       <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.md }}>
         <Animated.View entering={reduceMotion ? undefined : ZoomIn.springify().damping(15).stiffness(190)}>
           <CategoryTile categoryId={t.categoryId} transaction={t} size={104} />
@@ -101,7 +104,7 @@ export default function Detalhe() {
 
       <Group>
         {transfer ? null : (
-          <Row first title="Categoria" value={categoryById(t.categoryId).name} chevron={!linked} onPress={linked ? undefined : () => setEditing(true)} a11y={`Categoria: ${categoryById(t.categoryId).name}${linked ? '' : '. Mudar'}`} />
+          <Row first title="Categoria" value={categoryById(t.categoryId).name} chevron={!linked && !viewOnly} onPress={linked || viewOnly ? undefined : () => setEditing(true)} a11y={`Categoria: ${categoryById(t.categoryId).name}${linked || viewOnly ? '' : '. Mudar'}`} />
         )}
         {card ? <Row title="Cartão" value={card.name} href={`/cartoes/${card.id}`} /> : account ? <Row first={transfer} title={transfer ? 'De' : 'Conta'} value={account} /> : null}
         {to ? <Row title="Para" value={to} /> : null}
@@ -110,7 +113,8 @@ export default function Detalhe() {
         {t.recurrence !== 'nenhuma' ? <Row title="Repetição" value={RECURRENCE[t.recurrence]} /> : null}
         {t.merchant && t.description !== t.merchant ? <Row title="No extrato" value={t.description} /> : null}
         {t.notes ? <Row title="Observação" sub={t.notes} /> : null}
-        <Row title="Origem" value={SOURCE[t.source]} />
+        {author ? <Row title="Registrada por" value={author} /> : null}
+        <Row title="Origem" value={author && t.source === 'manual' ? 'Lançamento no app' : SOURCE[t.source]} />
       </Group>
 
       <Card style={{ gap: space.md }}>
@@ -122,8 +126,10 @@ export default function Detalhe() {
             <Press accessibilityLabel="Ampliar comprovante" onPress={() => setViewing(true)}>
               <Image source={t.attachmentUri ? { uri: receiptUri(t.attachmentUri) } : null} accessibilityLabel="Comprovante anexado" contentFit="cover" style={{ width: '100%', height: 220, borderRadius: radius.lg, backgroundColor: c.fill }} />
             </Press>
-            <Button small kind="plain" label="Remover comprovante" onPress={async () => { if (await confirm({ title: 'Remover comprovante?', confirmLabel: 'Remover', destructive: true })) update(t.id, { attachmentUri: undefined }); }} />
+            {viewOnly ? null : <Button small kind="plain" label="Remover comprovante" onPress={async () => { if (await confirm({ title: 'Remover comprovante?', confirmLabel: 'Remover', destructive: true })) update(t.id, { attachmentUri: undefined }); }} />}
           </>
+        ) : viewOnly ? (
+          <Txt variant="callout" tone="secondary">Nenhum comprovante anexado.</Txt>
         ) : !RECEIPTS_AVAILABLE ? (
           <Txt variant="callout" tone="secondary">No celular, você guarda aqui a foto do recibo ou da nota.</Txt>
         ) : (
@@ -134,7 +140,7 @@ export default function Detalhe() {
         )}
       </Card>
 
-      <Button kind="danger" icon="trash-2" label="Excluir movimentação" onPress={erase} />
+      {viewOnly ? null : <Button kind="danger" icon="trash-2" label="Excluir movimentação" onPress={erase} />}
 
       <RecategorizeSheet transaction={editing ? t : null} onClose={() => setEditing(false)} />
       <Modal visible={viewing} transparent animationType="fade" onRequestClose={() => setViewing(false)}>

@@ -19,6 +19,7 @@ import { IdentityHost } from '@/ui/components/Identity';
 import { LockGate } from '@/ui/components/LockGate';
 import { StackHeader } from '@/ui/components/Screen';
 import { Rail } from '@/ui/components/TabBar';
+import { SpaceWatch } from '@/ui/domain/Spaces';
 import { nameDevice } from '@/ui/domain/device';
 import { AuthScreen } from '@/ui/screens/Auth';
 import { Onboarding } from '@/ui/screens/Onboarding';
@@ -137,6 +138,7 @@ function Shell() {
         </LockGate>
       )}
       <IdentityHost />
+      <SpaceWatch />
       <FeedbackHost />
     </NavigationTheme>
   );

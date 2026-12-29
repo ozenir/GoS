@@ -48,7 +48,7 @@ export default function Usuarios() {
 
   return (
     <Screen title="Usuários" demoNotice={false}>
-      <Txt variant="body" tone="secondary">Quem tem conta em {me?.organizacao ?? 'sua organização'}. Aqui se cuida do acesso: as finanças de cada pessoa só ela vê.</Txt>
+      <Txt variant="body" tone="secondary">Quem tem conta em {me?.organizacao ?? 'sua organização'}. Aqui se cuida do acesso: as finanças de cada pessoa só ela vê, fora o que ela põe em um espaço compartilhado.</Txt>
       <InlineError message={error} />
       {may('usuarios:convidar') ? <Button icon="plus" label="Convidar pessoa" onPress={() => setOpen('convite')} /> : null}
       {list ? (

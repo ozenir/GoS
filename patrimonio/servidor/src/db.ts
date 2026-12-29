@@ -7,10 +7,10 @@ export type Row = Record<string, SQLOutputValue>;
 type Arg = string | number | null | Uint8Array;
 
 /** Uma entrada por versão do banco. Nunca mude uma já publicada: acrescente outra. */
-const MIGRATIONS = [`
+export const MIGRATIONS = [`
 CREATE TABLE meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 CREATE TABLE organizacoes (id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, nome TEXT NOT NULL, criada INTEGER NOT NULL);
--- Os dados pertencem a um espaço, não a uma conta: é o que permite, depois, mais de uma pessoa no mesmo espaço.
+-- Os dados pertencem a um espaço, não a uma conta: é o que permite mais de uma pessoa no mesmo espaço.
 CREATE TABLE espacos (id INTEGER PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0, criado INTEGER NOT NULL);
 CREATE TABLE contas (
   id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE,
@@ -49,6 +49,20 @@ CREATE INDEX registros_rev ON registros (espaco_id, rev);
 CREATE TABLE historico (
   espaco_id INTEGER NOT NULL REFERENCES espacos(id) ON DELETE CASCADE, chave TEXT NOT NULL, rev INTEGER NOT NULL, valor BLOB, quando INTEGER NOT NULL,
   PRIMARY KEY (espaco_id, chave, rev)) WITHOUT ROWID;
+`, `
+-- Espaços compartilhados têm uid, nome, organização e participantes. O pessoal de cada conta continua sem nada disso.
+ALTER TABLE espacos ADD COLUMN uid TEXT;
+ALTER TABLE espacos ADD COLUMN nome TEXT;
+ALTER TABLE espacos ADD COLUMN organizacao_id INTEGER REFERENCES organizacoes(id);
+CREATE UNIQUE INDEX espacos_uid ON espacos (uid);
+CREATE TABLE membros (
+  espaco_id INTEGER NOT NULL REFERENCES espacos(id) ON DELETE CASCADE, conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+  acesso TEXT NOT NULL CHECK (acesso IN ('dono', 'editar', 'ver')), desde INTEGER NOT NULL, PRIMARY KEY (espaco_id, conta_id)) WITHOUT ROWID;
+CREATE INDEX membros_conta ON membros (conta_id);
+ALTER TABLE registros ADD COLUMN autor_id INTEGER REFERENCES contas(id) ON DELETE SET NULL;
+CREATE INDEX registros_autor ON registros (autor_id) WHERE autor_id IS NOT NULL;
+ALTER TABLE fichas ADD COLUMN espaco_id INTEGER REFERENCES espacos(id) ON DELETE CASCADE;
+ALTER TABLE fichas ADD COLUMN acesso TEXT;
 `];
 
 /** Todo valor entra por parâmetro: não há SQL montado com texto de fora. */

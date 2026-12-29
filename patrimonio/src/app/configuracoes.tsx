@@ -17,6 +17,7 @@ import { capitalize } from '@/ui/domain/format';
 import { Install } from '@/ui/domain/Install';
 import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
+import { useOpenSpace, useSpaces } from '@/ui/domain/Spaces';
 import { SYNC } from '@/ui/domain/syncLabel';
 import { ExportResult } from '@/ui/domain/ExportResult';
 import { Spot } from '@/ui/tour/Spot';
@@ -36,6 +37,9 @@ export default function Configuracoes() {
   const linked = useFinance((s) => !!s.link);
   const user = useFinance((s) => s.link?.user);
   const manager = useAccount((s) => !!s.me?.permissoes.includes('usuarios:ver'));
+  const spaces = useSpaces();
+  const sharing = useAccount((s) => !!s.me?.espacos) || spaces.length > 0;
+  const shared = useOpenSpace();
   const sync = useSync((s) => s.status);
   const [name, setName] = useState(profile.name);
   const [error, setError] = useState<string | null>(null);
@@ -100,12 +104,13 @@ export default function Configuracoes() {
         {linked
           ? <Row first icon="shield-check" title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />
           : <Row first icon="refresh-cw" title="Sincronização" value="Desligada" chevron href="/servidor" />}
+        {linked && sharing ? <Row icon="house" title="Espaços compartilhados" sub={spaces.length ? undefined : 'Para a família registrar junto'} value={spaces.length ? spaces.map((x) => x.name).join(', ') : undefined} chevron href="/espacos" /> : null}
         {manager ? <Row icon="users" title="Usuários" chevron href="/usuarios" /> : null}
       </Group>
       <Spot id="config.backup" style={{ gap: space.md }}>
-      <Group title="Seus dados" footer="O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.">
+      <Group title="Seus dados" footer={shared ? `O backup leva só o que está em ${shared.name}, sem criptografia. Para restaurar um, volte para o Pessoal.` : 'O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.'}>
         <Row first icon="upload" title="Exportar backup" onPress={() => attempt(async () => { setOut(null); setOut(await exportBackup()); })} chevron />
-        <Row
+        {shared ? null : <Row
           icon="history"
           title="Restaurar backup"
           chevron
@@ -117,7 +122,7 @@ export default function Configuracoes() {
             setName(useFinance.getState().profile.name);
             toast('Backup restaurado');
           })}
-        />
+        />}
       </Group>
       <ExportResult value={out} onChange={setOut} onError={(e) => setError(errorMessage(e))} />
       </Spot>
@@ -149,7 +154,7 @@ export default function Configuracoes() {
                 leading={<CategoryTile categoryId={r.categoryId} size={36} />}
                 title={capitalize(r.pattern)}
                 sub={categoryById(r.categoryId).name}
-                trailing={<Press accessibilityLabel={`Remover regra ${r.pattern}`} onPress={() => removeRule(r.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash-2" size={19} color={c.negative} /></Press>}
+                trailing={<Press accessibilityLabel={`Remover regra ${r.pattern}`} onPress={() => attempt(() => removeRule(r.id))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash-2" size={19} color={c.negative} /></Press>}
               />
             ))}
           </Group>

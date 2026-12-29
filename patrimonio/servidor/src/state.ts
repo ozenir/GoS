@@ -9,6 +9,7 @@ import { fail } from './errors.ts';
 import { pruneLimits } from './limits.ts';
 import { type Mail, openMail } from './mail.ts';
 import { pruneSessions } from './sessions.ts';
+import { keepMembership } from './spaces.ts';
 import { pruneHistory } from './sync.ts';
 import { loadVault, readMaster, type Vault, writeMaster } from './vault.ts';
 import { type Site, openSite } from './web.ts';
@@ -144,6 +145,7 @@ function carryOver(from: Db, file: string, erased: string[]): void {
         to.run(`INSERT INTO auditoria (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, ...columns.map((c) => r[c] as string | number | null));
       }
       for (const uid of erased) eraseAccount(to, uid);
+      keepMembership(from, to);
     });
     to.run('PRAGMA wal_checkpoint(TRUNCATE)');
   } finally { to.close(); }

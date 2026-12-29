@@ -10,7 +10,7 @@ export * from './types';
 
 // Store
 export { flushStorage, lastStorageError, setOpenFinanceProvider, useFinance, useHydrated } from './store/finance';
-export type { FinanceActions, FinanceStore, NewInvestment, NewScheduled, NewTransaction } from './store/finance';
+export type { FinanceActions, FinanceStore, NewInvestment, NewScheduled, NewTransaction, SpaceAccess, SpaceRef } from './store/finance';
 export { useToday } from './store/clock';
 export * from './store/hooks';
 export type { TransactionFilter } from './domain/filter';
@@ -68,8 +68,8 @@ export { pickStatement } from './platform/pick';
 export { lock } from './platform/lock';
 
 // Servidor: contas, segurança e sincronização entre aparelhos
-export { cancelChoice, choose as chooseData, type Choice, refreshMe, removeServerAccount, signIn, type SignInMode, signOut, syncNow, type SyncStatus, useAccount, useSync, watchSync } from './sync/client';
+export { cancelChoice, choose as chooseData, type Choice, openSpace, refreshMe, removeServerAccount, signIn, type SignInMode, signOut, syncNow, type SyncStatus, useAccount, useSync, watchSync } from './sync/client';
 export * from './sync/account';
 export * from './sync/rules';
-export { type AuditItem, type Device, type Me, type Person, type Role, ServerError, serverUrl, setDeviceName } from './sync/api';
+export { type AuditItem, type Device, type Me, type Person, type Role, type SharedSpace, type SpaceMember, ServerError, serverUrl, setDeviceName } from './sync/api';
 export { emailLink, hideLink, host, leaveLink } from './platform/host';

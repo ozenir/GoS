@@ -6,6 +6,7 @@ export type AuditEvent =
   | 'sessao.criada' | 'sessao.encerrada' | 'sessao.reuso'
   | 'senha.pedida' | 'senha.redefinida' | 'senha.trocada' | 'email.trocado' | 'email.confirmado'
   | 'conta.criada' | 'conta.excluida' | 'conta.bloqueada' | 'conta.liberada' | 'convite.criado' | 'papel.alterado'
+  | 'espaco.criado' | 'espaco.convite' | 'espaco.entrada' | 'espaco.acesso' | 'espaco.saida' | 'espaco.removida' | 'espaco.excluido'
   | 'acesso.negado' | 'dados.exportados' | 'auditoria.consultada' | 'backup.restaurado' | 'correio.alterado';
 
 export interface AuditEntry {

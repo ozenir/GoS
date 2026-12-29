@@ -11,7 +11,7 @@ O app (Expo, um código para iOS, Android e web) guardava tudo no aparelho. O se
 | App no Netlify, servidor em outro domínio | O servidor entrega o app na mesma origem | O Safari bloqueia cookies de terceiros. Com duas origens, só restaria guardar a chave ao alcance de scripts |
 | Chave em `localStorage` | Cookie `__Host-` HttpOnly, Secure, SameSite=Strict. No celular, Keychain ou Keystore | Um script injetado não consegue ler a sessão |
 | scrypt | Argon2id, 64 MiB, 3 passadas | Pedido do projeto, acima do mínimo da OWASP (19 MiB, 2 passadas) |
-| Dados em texto no banco | AES-256-GCM, uma chave por pessoa | Uma cópia do arquivo do banco não revela as finanças |
+| Dados em texto no banco | AES-256-GCM, uma chave por espaço | Uma cópia do arquivo do banco não revela as finanças |
 | Uma função só | Administrador, gerente e usuário, por organização | Uso com mais pessoas |
 
 Sem servidor, o app continua como era: local e sem conta.
@@ -68,6 +68,21 @@ Link com 256 bits aleatórios, guardado como hash, uma vez só, 30 minutos, no m
 
 A conferência é no servidor, a cada pedido, pela função atual no banco. Gerente não age sobre gerente nem administrador. Conta de outra organização responde como inexistente. O último administrador não pode sair. Nenhuma função lê as finanças de outra pessoa.
 
+### Espaços compartilhados
+
+| | Só vê | Vê e lança | Responsável |
+|---|---|---|---|
+| Ler o espaço, sair dele | sim | sim | sim |
+| Registrar, corrigir, excluir registros | | sim | sim |
+| Convidar, mudar acesso, retirar pessoas, renomear, excluir | | | sim |
+
+- O acesso é lido do banco a cada pedido. Quem não participa recebe a mesma resposta de um espaço que não existe, inclusive quem administra o servidor.
+- Quem registrou vem da sessão, não do que o aparelho envia.
+- O convite é de uso único, vale 24 horas e deixa de valer se quem convidou perde o acesso. Convidar, mudar acesso, retirar e excluir pedem a senha recente e vão para a auditoria.
+- Quem é retirado perde o acesso na hora. A cópia no aparelho sai na próxima conexão: o que a pessoa já viu, copiou ou exportou não volta.
+- Restaurar um backup antigo não devolve o acesso a quem saiu.
+- Ao excluir a conta, os espaços de uma pessoa só são apagados; nos demais, outra pessoa vira responsável e os registros continuam, sem o autor.
+
 ## LGPD
 
 - **Coleta**: usuário, senha (hash), e-mail opcional, endereço de rede e nome do aparelho, para segurança. As finanças são as que a pessoa lança.
@@ -87,7 +102,7 @@ A conferência é no servidor, a cada pedido, pela função atual no banco. Gere
 | 7.4.1 a 7.4.3 encerramento | `sessions.ts` | sair, trocar a senha |
 | 7.5.1, 7.5.2 senha de novo | `api.ts` | ações sensíveis |
 | 8.2.1, 8.2.2, 8.3.1 autorização no servidor | `api.ts`, `team.ts` | funções; outras pessoas |
-| 8.4.1 separação entre organizações | `team.ts` | uma organização não alcança a outra |
+| 8.4.1 separação entre organizações e espaços | `team.ts`, `spaces.ts` | uma organização não alcança a outra; `test/espacos.test.ts` |
 | 16.2.5, 16.3.1, 16.3.2, 16.4.2 registros | `audit.ts` | auditoria |
 
 | Top 10 (2021) | Resposta |

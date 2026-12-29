@@ -8,6 +8,7 @@ import { floodGate } from './limits.ts';
 import { welcomePage } from './pages.ts';
 import { can, type Permission, SESSION } from './policy.ts';
 import { authenticate, type Client, closeAll, closeSession, isOpen, listSessions, type Session } from './sessions.ts';
+import * as spaces from './spaces.ts';
 import type { State } from './state.ts';
 import { sync } from './sync.ts';
 import * as team from './team.ts';
@@ -58,7 +59,24 @@ export const ROUTES: Record<string, Route> = {
   'GET /v1/atividade': { need: 'conta:propria', run: ({ ctx, s, query }) => auditOfAccount(ctx.db, s.accountId, before(query)) },
   'POST /v1/meus-dados': { need: 'conta:propria', fresh: true, run: ({ ctx, s, client, now }) => accounts.exportMine(ctx, s, client, now) },
   'POST /v1/conta/excluir': { need: 'conta:propria', run: ({ ctx, s, body, client, now }) => accounts.removeOwnAccount(ctx, s, body, client, now) },
-  'POST /v1/sincronizar': { need: 'dados:proprios', limit: LARGE, run: ({ ctx, s, body, now }) => sync(ctx, s.spaceId, body, now) },
+  'POST /v1/sincronizar': {
+    need: 'dados:proprios', limit: LARGE, run: ({ ctx, s, body, now }) => {
+      if (body.espaco === undefined) return sync(ctx, s.spaceId, body, now);
+      const { spaceId, access } = spaces.openShared(ctx.db, s, body.espaco);
+      return sync(ctx, spaceId, body, now, { access, author: s.accountId });
+    },
+  },
+
+  // Quem participa e com que acesso é conferido em spaces.ts, a cada pedido. A função na organização não conta.
+  'GET /v1/espacos': { need: 'dados:proprios', run: ({ ctx, s }) => spaces.listSpaces(ctx, s) },
+  'POST /v1/espacos/criar': { need: 'dados:proprios', run: ({ ctx, s, body, client, now }) => spaces.createSpace(ctx, s, body, client, now) },
+  'POST /v1/espacos/entrar': { need: 'dados:proprios', run: ({ ctx, s, body, client, now }) => spaces.joinSpace(ctx, s, body, client, now) },
+  'POST /v1/espacos/sair': { need: 'dados:proprios', run: ({ ctx, s, body, client, now }) => spaces.leaveSpace(ctx, s, body, client, now) },
+  'POST /v1/espacos/renomear': { need: 'dados:proprios', run: ({ ctx, s, body, client, now }) => spaces.renameSpace(ctx, s, body, client, now) },
+  'POST /v1/espacos/convidar': { need: 'dados:proprios', fresh: true, run: ({ ctx, s, body, client, now }) => spaces.inviteToSpace(ctx, s, body, client, now) },
+  'POST /v1/espacos/acesso': { need: 'dados:proprios', fresh: true, run: ({ ctx, s, body, client, now }) => spaces.setAccess(ctx, s, body, client, now) },
+  'POST /v1/espacos/remover': { need: 'dados:proprios', fresh: true, run: ({ ctx, s, body, client, now }) => spaces.removeMember(ctx, s, body, client, now) },
+  'POST /v1/espacos/excluir': { need: 'dados:proprios', fresh: true, run: ({ ctx, s, body, client, now }) => spaces.removeSpace(ctx, s, body, client, now) },
 
   'GET /v1/usuarios': { need: 'usuarios:ver', run: ({ ctx, s }) => ({ usuarios: team.people(ctx, s) }) },
   'POST /v1/usuarios/convidar': { need: 'usuarios:convidar', fresh: true, run: ({ ctx, s, body, client, now }) => team.invite(ctx, s, body, client, now) },

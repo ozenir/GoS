@@ -279,3 +279,147 @@ describe('entrar e sair', () => {
     expect([a.s().link, a.s().accounts.length]).toEqual([null, 1]);
   });
 });
+
+describe('espaço compartilhado', { timeout: 20_000 }, () => {
+  /** Ana e Bia, cada uma com a sua conta e o seu aparelho, na mesma Casa. */
+  async function familia(acesso: 'editar' | 'ver' = 'editar') {
+    const a = await aparelho();
+    a.s().startEmpty('Ana');
+    const pessoal = conta(a, 'Só da Ana');
+    await a.criar();
+    const casa = await a.sync.createSpace('Casa');
+    const id = conta(a, 'Conjunta');
+    await a.sync.syncNow();
+    const b = await aparelho();
+    const { codigo } = await a.sync.inviteToSpace(casa.id, acesso);
+    await b.sync.signIn('conta', { url: URL_APP, user: 'bia', password: SENHA, code: codigo });
+    conta(b, 'Só da Bia');
+    await b.sync.openSpace(casa.id);
+    return { a, b, casa: casa.id, id, pessoal };
+  }
+  const contas = (d: A) => d.s().accounts.map((x) => x.name);
+  const bia = async (a: A, casa: string) => (await a.sync.listSpaces()).find((x) => x.id === casa)!.pessoas.find((p) => !p.eu)!.id;
+
+  it('os dois veem a Casa e quem registrou; o pessoal de cada um não sai do lugar', async () => {
+    const { a, b, casa, id } = await familia();
+    expect([contas(a), contas(b)]).toEqual([['Conjunta'], ['Conjunta']]);
+    const luz = a.s().addTransaction(gasto(id, 'Luz'));
+    const agua = b.s().addTransaction(gasto(id, 'Água'));
+    await ambos(a, b);
+    expect([nomes(a), nomes(b)]).toEqual([['Luz', 'Água'], ['Luz', 'Água']]);
+    for (const d of [a, b]) expect(d.s().link?.by).toEqual({ [`transactions/${luz}`]: 'ana', [`transactions/${agua}`]: 'bia' });
+    b.s().updateTransaction(luz, { notes: 'paga' });
+    b.s().removeTransaction(agua);
+    await ambos(b, a);
+    expect(a.s().transactions).toMatchObject([{ notes: 'paga' }]);
+    expect(a.s().link?.by).toEqual({ [`transactions/${luz}`]: 'ana' });
+    await a.sync.openSpace(null);
+    await b.sync.openSpace(null);
+    expect([contas(a), contas(b), nomes(a)]).toEqual([['Só da Ana'], ['Só da Bia'], []]);
+    // Outro aparelho da Ana: recebe o pessoal ao entrar e a Casa ao abrir.
+    const a2 = await aparelho();
+    await a2.entrar();
+    expect(contas(a2)).toEqual(['Só da Ana']);
+    await a2.sync.openSpace(casa);
+    expect([contas(a2), a2.s().link?.by, a2.s().profile.name]).toEqual([['Conjunta'], a.s().shelf[0].link.by, 'Ana']);
+  });
+  it('o que ficou por enviar em um espaço vai mesmo com o outro aberto, e sobrevive a fechar o app', async () => {
+    const { a, b, id } = await familia();
+    online = false;
+    a.s().addTransaction(gasto(id, 'Sem internet'));
+    await a.sync.openSpace(null);
+    a.s().setProfile({ name: 'Ana Maria' });
+    await a.store.financeStorage.flush();
+    online = true;
+    const a2 = await aparelho(a.disk, a.vault);
+    expect(contas(a2)).toEqual(['Só da Ana']);
+    await ambos(a2, b);
+    expect(nomes(b)).toEqual(['Sem internet']);
+    expect(a2.s().shelf).toHaveLength(1);
+  });
+  it('abre dados gravados pela versão anterior, que não tinha espaços', async () => {
+    const a = await aparelho();
+    a.s().startEmpty('Ana');
+    conta(a, 'Antiga');
+    await a.criar();
+    await a.store.financeStorage.flush();
+    for (const [k, v] of a.disk) a.disk.set(k, v.replace(/,"shelf":\[\]/, ''));
+    expect(JSON.stringify([...a.disk])).not.toContain('shelf');
+    const a2 = await aparelho(a.disk, a.vault);
+    const casa = await a2.sync.createSpace('Casa');
+    await a2.sync.openSpace(null);
+    expect([contas(a2), a2.s().shelf.map((x) => x.link.space?.id)]).toEqual([['Antiga'], [casa.id]]);
+  });
+  it('mudar o nome com a Casa aberta vale para a pessoa, não para a Casa', async () => {
+    const { a, b } = await familia();
+    a.s().setProfile({ name: 'Ana Maria' });
+    await ambos(a, b);
+    expect(b.s().profile.name).toBe('Bia');
+    const a2 = await aparelho();
+    await a2.entrar();
+    expect(a2.s().profile.name).toBe('Ana Maria');
+  });
+  it('quem só pode ver não muda nada, e o que estava por enviar quando o acesso mudou é descartado', async () => {
+    const { a, b, casa, id } = await familia('ver');
+    expect(() => b.s().addTransaction(gasto(id, 'X'))).toThrow('só pode ver');
+    expect(() => b.s().removeAccount(id)).toThrow('só pode ver');
+    b.s().setSettings({ hideValues: true });
+    await a.sync.setSpaceAccess(casa, await bia(a, casa), 'editar');
+    await b.sync.syncNow();
+    b.s().addTransaction(gasto(id, 'Pôde'));
+    await ambos(b, a);
+    expect(nomes(a)).toEqual(['Pôde']);
+    b.s().addTransaction(gasto(id, 'Tarde demais'));
+    await a.sync.setSpaceAccess(casa, await bia(a, casa), 'ver');
+    a.s().addTransaction(gasto(id, 'Da Ana'));
+    await ambos(a, b);
+    expect([nomes(a), nomes(b), b.status(), b.s().link?.space?.access]).toEqual([['Da Ana', 'Pôde'], ['Da Ana', 'Pôde'], 'em-dia', 'ver']);
+  });
+  it('quem é retirado perde a cópia da Casa e continua com o que é seu', async () => {
+    const { a, b, casa } = await familia();
+    await a.sync.removeFromSpace(casa, await bia(a, casa));
+    await b.sync.syncNow();
+    expect([contas(b), b.s().shelf, b.sync.useAccount.getState().lost, b.s().link?.user]).toEqual([['Só da Bia'], [], 'Casa', 'bia']);
+    await b.store.financeStorage.flush();
+    expect(JSON.stringify([...b.disk])).not.toContain('Conjunta');
+    await vi.waitFor(() => expect(b.status()).toBe('em-dia'));
+    await a.sync.deleteSpace(casa);
+    expect([contas(a), a.s().shelf]).toEqual([['Só da Ana'], []]);
+  });
+  it('sair do servidor leva a Casa do aparelho, mas não com mudanças por enviar', async () => {
+    const { a, b, id } = await familia();
+    b.s().addTransaction(gasto(id, 'Pendente'));
+    online = false;
+    await expect(b.sync.signOut()).rejects.toThrow('por enviar');
+    online = true;
+    await b.sync.signOut();
+    expect([contas(b), b.s().shelf, b.s().link]).toEqual([['Só da Bia'], [], null]);
+    await a.sync.syncNow();
+    expect(nomes(a)).toEqual(['Pendente']);
+  });
+  it('restaurar um backup pessoal, ou recomeçar, não alcança a Casa', async () => {
+    const { a } = await familia();
+    expect(() => a.s().restoreBackup('{}')).toThrow('espaço pessoal');
+    expect(() => a.s().startEmpty('Ana')).toThrow('espaço pessoal');
+    expect(contas(a)).toEqual(['Conjunta']);
+  });
+  it('servidor restaurado: a Casa se recompõe com o que os aparelhos têm', async () => {
+    const { a, b, casa, id } = await familia();
+    const file = join(st.backupDir, st.backupNow(Date.now()));
+    a.s().addTransaction(gasto(id, 'Depois do backup'));
+    await ambos(a, b);
+    st.restore(file, '', Date.now());
+    await a.sync.syncNow();
+    expect(await a.entrar()).toBe('escolher');
+    expect(contas(a)).toEqual(['Só da Ana']);
+    await a.sync.choose('juntar');
+    await a.sync.openSpace(casa);
+    await a.sync.syncNow();
+    expect([nomes(a), a.status()]).toEqual([['Depois do backup'], 'em-dia']);
+    await b.entrar('bia');
+    await b.sync.choose('servidor').catch(() => {});
+    await b.sync.openSpace(casa);
+    await b.sync.syncNow();
+    expect(nomes(b)).toEqual(['Depois do backup']);
+  });
+});

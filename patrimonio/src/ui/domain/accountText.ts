@@ -29,6 +29,13 @@ const EVENTS: Record<string, [IconName, string, string?]> = {
   'dados.exportados': ['download', 'Dados baixados'],
   'auditoria.consultada': ['search', 'Auditoria consultada'],
   'backup.restaurado': ['history', 'Backup restaurado'],
+  'espaco.criado': ['house', 'Espaço compartilhado criado'],
+  'espaco.convite': ['send', 'Convite para um espaço'],
+  'espaco.entrada': ['house', 'Entrou em um espaço'],
+  'espaco.acesso': ['sliders-horizontal', 'Acesso ao espaço alterado'],
+  'espaco.saida': ['log-out', 'Saiu de um espaço'],
+  'espaco.removida': ['unlink', 'Pessoa retirada de um espaço'],
+  'espaco.excluido': ['trash-2', 'Espaço excluído'],
   'correio.alterado': ['settings', 'Envio de e-mail configurado'],
 };
 const PERMISSION: Record<string, string> = {
@@ -38,7 +45,8 @@ const MOTIVE: Record<string, string> = {
   saida: 'saiu', removida: 'desconectado por outro aparelho', senha: 'senha trocada ou desconexão', expirada: 'tempo esgotado', reuso: 'chave repetida', bloqueio: 'conta bloqueada', limite: 'aparelhos demais',
 };
 /** Detalhes vêm em código do servidor; aqui viram português. */
-export const detailText = (d: string | null): string | null => (d ? PERMISSION[d] ?? MOTIVE[d] ?? d.replace(/\b(usuario|gerente|administrador)\b/g, (r) => ROLE[r as Role].label.toLowerCase()) : null);
+const ACCESS: Record<string, string> = { dono: 'responsável', editar: 'vê e lança', ver: 'só vê' };
+export const detailText = (d: string | null): string | null => (d ? PERMISSION[d] ?? MOTIVE[d] ?? d.replace(/^(dono|editar|ver)\b|\b(dono|editar|ver)$/g, (a) => ACCESS[a]).replace(/\b(usuario|gerente|administrador)\b/g, (r) => ROLE[r as Role].label.toLowerCase()) : null);
 export function eventText(e: AuditItem): { icon: IconName; title: string } {
   const [icon, ok, failed] = EVENTS[e.evento] ?? (['info', e.evento] as [IconName, string]);
   return { icon, title: e.ok ? ok : failed ?? `${ok}, sem sucesso` };

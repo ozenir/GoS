@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFinance } from '@/core';
 
 import { haptic } from '../haptics';
+import { useViewOnly } from '../domain/Spaces';
 import { TABS } from '../navigation';
 import { elevation, font, radius, space, useLayout, useTheme } from '../theme';
 import { Spot } from '../tour/Spot';
@@ -21,6 +22,8 @@ const BAR = 62;
 
 export function AddButton({ size = BAR }: { size?: number }) {
   const { isDark } = useTheme();
+  // Quem só pode ver o espaço não tem o que registrar nele.
+  if (useViewOnly()) return null;
   return (
     <Press
       accessibilityLabel="Nova movimentação"

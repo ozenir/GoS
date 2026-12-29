@@ -9,6 +9,7 @@ import { CategoryTile, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Txt, type Tone } from '../components/Txt';
 import { Tag } from '../components/Bits';
+import { useAuthor } from './Spaces';
 import { MASK_A11Y, useMoney } from '../money';
 import { font, space, useLayout, useTheme } from '../theme';
 
@@ -26,11 +27,13 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
   const { bigText } = useLayout();
   const { money, hidden } = useMoney();
   const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : s.accounts.find((x) => x.id === t.accountId)?.name));
+  const author = useAuthor(t.id);
   const transfer = t.type === 'transferencia';
   const income = t.type === 'receita';
   const value = `${income ? '+' : transfer ? '' : '-'}${money(t.amount)}`;
   const title = t.merchant || t.description;
   const meta = [
+    author,
     showDate ? formatDate(t.date, 'relativa') : null,
     transfer ? 'Transferência' : categoryById(t.categoryId).name,
     t.installment ? `${t.installment.number}/${t.installment.total}` : null,

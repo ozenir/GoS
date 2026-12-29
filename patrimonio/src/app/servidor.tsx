@@ -157,7 +157,7 @@ function Connected() {
 const TEXT = {
   senha: ['Trocar senha', 'Trocar senha', 'Os outros aparelhos vão precisar entrar de novo com a senha nova.'],
   email: ['E-mail', 'Salvar', 'Enviamos um link para confirmar. Até lá, vale o e-mail atual. Deixe em branco para remover.'],
-  apagar: ['Excluir minha conta', 'Excluir conta', 'A conta e todos os dados saem do servidor agora, e os outros aparelhos são desconectados. Os backups que já existem no PC guardam uma cópia criptografada até serem descartados.'],
+  apagar: ['Excluir minha conta', 'Excluir conta', 'A conta e todos os dados saem do servidor agora, e os outros aparelhos são desconectados. Um espaço compartilhado continua para as outras pessoas. Os backups que já existem no PC guardam uma cópia criptografada até serem descartados.'],
 } as const;
 
 function AccountSheet({ mode, email, user, onClose, onDone }: { mode: Dialog; email: string; user: string; onClose: () => void; onDone: () => void }) {

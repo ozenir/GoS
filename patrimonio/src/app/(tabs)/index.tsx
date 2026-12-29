@@ -18,6 +18,7 @@ import { Txt } from '@/ui/components/Txt';
 import { CategoryDonut } from '@/ui/domain/CategoryDonut';
 import { CardStack } from '@/ui/domain/CreditCard';
 import { PeriodPicker, periodText, usePeriodState, type PeriodState } from '@/ui/domain/PeriodPicker';
+import { useOpenSpace } from '@/ui/domain/Spaces';
 import { SpendingChart } from '@/ui/domain/SpendingChart';
 import { TransactionRow } from '@/ui/domain/TransactionRow';
 import { Money, useMoney } from '@/ui/money';
@@ -334,6 +335,7 @@ function AssistantEntry() {
 }
 
 function FirstSteps() {
+  const shared = useOpenSpace();
   const { c } = useTheme();
   const steps = [
     { icon: 'wallet' as const, title: 'Cadastre sua conta', body: 'Informe o saldo de hoje. É o ponto de partida.', href: '/nova/conta' as const },
@@ -344,8 +346,8 @@ function FirstSteps() {
   return (
     <View style={{ gap: space.xl }}>
       <View style={{ gap: space.sm }}>
-        <Txt variant="largeTitle" accessibilityRole="header">Vamos montar seu patrimônio</Txt>
-        <Txt variant="body" tone="secondary">Comece pela conta que você mais usa. O resto pode vir aos poucos.</Txt>
+        <Txt variant="largeTitle" accessibilityRole="header">{shared ? `Vamos montar: ${shared.name}` : 'Vamos montar seu patrimônio'}</Txt>
+        <Txt variant="body" tone="secondary">{shared ? 'Comece pela conta que paga as despesas de todos. Quem participa vê o que for registrado aqui.' : 'Comece pela conta que você mais usa. O resto pode vir aos poucos.'}</Txt>
       </View>
       {steps.map((s, i) => (
         <Press key={s.title} accessibilityLabel={`${s.title}. ${s.body}`} onPress={() => router.push(s.href)} to={0.985}>

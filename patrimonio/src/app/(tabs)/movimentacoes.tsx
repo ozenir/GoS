@@ -19,6 +19,7 @@ import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { RecategorizeSheet } from '@/ui/domain/CategoryPicker';
 import { PeriodPicker, periodText, usePeriodState } from '@/ui/domain/PeriodPicker';
+import { SpaceSwitch, useOpenSpace } from '@/ui/domain/Spaces';
 import { linkedTo } from '@/ui/domain/linked';
 import { askRemoval } from '@/ui/domain/removal';
 import { FLAG, TransactionRow, TYPE_LABEL, type Flag } from '@/ui/domain/TransactionRow';
@@ -32,7 +33,12 @@ type Section = { date: string; total: number; data: Transaction[] };
 
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<Transaction, Section>);
 
+/** Busca e filtros são de um espaço: contas e cartões do outro não existem neste. */
 export default function Movimentacoes() {
+  return <Extrato key={useOpenSpace()?.id ?? 'pessoal'} />;
+}
+
+function Extrato() {
   const { c } = useTheme();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
@@ -113,6 +119,7 @@ export default function Movimentacoes() {
             </>
           }
         />
+        <SpaceSwitch />
         <DemoNotice />
         <Spot id="extrato.busca" radius={22}><SearchField value={query} onChange={setQuery} placeholder="Buscar por nome, valor ou categoria" autoFocus={params.busca === '1'} /></Spot>
         {chips.length ? (

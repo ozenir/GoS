@@ -1,5 +1,6 @@
 import { host } from '../platform/host';
 import { token as vault } from '../platform/token';
+import type { SpaceAccess } from '../store/finance';
 import type { Entry } from './records';
 
 const TIMEOUT = 20_000;
@@ -64,12 +65,16 @@ export type Role = 'administrador' | 'gerente' | 'usuario';
 export interface Me {
   id: string; usuario: string; papel: Role; permissoes: string[]; organizacao: string; criada: number; senhaEm: number;
   email: string | null; emailPendente: string | null; correio: boolean; epoca: string; rev: number;
+  /** Ausente em um servidor anterior aos espaços compartilhados. */
+  espacos?: SharedSpace[];
 }
+export interface SharedSpace { id: string; nome: string; acesso: SpaceAccess }
+export interface SpaceMember { id: string; usuario: string; acesso: SpaceAccess; desde: number; eu: boolean }
 export type SignedIn = Me & { chave?: string };
 export interface Device { id: string; nome: string; ip: string; criada: number; vista: number; este: boolean }
 export interface Person { id: string; usuario: string; email: string | null; papel: Role; criada: number; bloqueada: boolean; vista: number | null; sessoes: number; eu: boolean; posso: boolean }
 export interface AuditItem { id: number; quando: number; evento: string; ok: boolean; quem: string | null; alvo: string | null; ip: string | null; aparelho: string | null; detalhe: string | null }
-export type SyncReply =
+export type SyncReply = { acesso?: SpaceAccess } & (
   | { situacao: 'em-dia'; epoca: string; rev: number }
-  | { situacao: 'juntar'; epoca: string; rev: number; registros: Entry[]; bases: Record<string, unknown> }
-  | { situacao: 'restaurado'; epoca: string; rev: number };
+  | { situacao: 'juntar'; epoca: string; rev: number; registros: Entry[]; bases: Record<string, unknown>; autores?: Record<string, string> }
+  | { situacao: 'restaurado'; epoca: string; rev: number });

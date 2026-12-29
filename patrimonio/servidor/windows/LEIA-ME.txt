@@ -24,6 +24,14 @@ CRIAR SUA CONTA
    entrar, Compartilhar > Adicionar à Tela de Início.
 5. Nos outros aparelhos, abra o mesmo endereço e entre.
 
+COMPARTILHAR COM A FAMÍLIA
+1. No app: Configurações > Espaços compartilhados > Criar espaço.
+2. Cadastre nele a conta que paga as despesas de todos.
+3. Convidar pessoa, escolha o que ela pode fazer e envie o código.
+4. Ela cria a própria conta com esse código. Se já tem conta, usa
+   Espaços compartilhados > Entrar com um código.
+O Pessoal de cada um continua só com a pessoa.
+
 TRAZER OS DADOS QUE JÁ ESTÃO NO CELULAR
 No app antigo: Configurações > Exportar backup. No app novo:
 Configurações > Restaurar backup.
