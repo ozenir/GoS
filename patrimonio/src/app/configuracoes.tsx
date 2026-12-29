@@ -123,7 +123,7 @@ export default function Configuracoes() {
           if (await confirm({ title: 'Apagar tudo?', message: 'Contas, movimentações, metas e ajustes são apagados deste aparelho. Não dá para desfazer.', confirmLabel: 'Apagar tudo', destructive: true })) { clearExports(); erase(); }
         })}
       />
-      <Notice icon="shield-check">Seus dados ficam neste aparelho. Nada é enviado para servidores.</Notice>
+      <Notice icon="shield-check">Seus dados ficam neste aparelho e não são enviados. O app só consulta as taxas públicas do Banco Central.</Notice>
 
       <Sheet visible={showRules} onClose={() => setShowRules(false)} title="Regras aprendidas">
         {rules.length ? (

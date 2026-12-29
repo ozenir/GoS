@@ -21,6 +21,7 @@ import {
 import { formatDecimal, formatMoney, formatPct } from './money';
 import { netWorthAt, netWorthBreakdown } from './networth';
 import { portfolioSummary } from './portfolio';
+import { ipcaYear } from './rates';
 import { containsWords, normalizeText } from './text';
 
 /** Permite trocar o motor local por um modelo de linguagem sem mudar a interface. */
@@ -235,16 +236,29 @@ function subscriptions({ data, today }: Ctx): AssistantAnswer {
   };
 }
 
+/** "Quanto está a Selic", "CDI hoje": pede o número do dia, não a explicação nem o rendimento de algo. */
+const RATES_NOW = /\b(quanto|qual|valor|taxa|hoje|atual|agora)\b(?!.*\b(app|rend\w*|ganh\w*|investiment\w*|carteira|diferenca|melhor|tesouro|cdb|lc[ia]|poupanca|significa)\b).*\b(selic|cdi|ipca|inflacao)\b|\b(selic|cdi|ipca|inflacao)\b.*\b(ta|esta|hoje|atual|agora|quanto)\b(?!.*\b(rend\w*|cert[ao]s?|errad[ao]s?)\b)/;
+const ratesSource = (data: FinanceData, today: DateISO) => `CDI do Banco Central até ${formatDateAt(data.rates.asOf, 'curta', today)} e IPCA do IBGE até ${formatMonth(data.rates.ipcaUntil, 'longo')}.`;
+
+function ratesNow({ q, data, today }: Ctx): AssistantAnswer {
+  const r = data.rates;
+  const list = [{ re: /\bselic\b/, label: 'Selic', value: r.selic }, { re: /\bcdi\b/, label: 'CDI', value: r.cdiYear }, { re: /\bipca|inflacao\b/, label: 'IPCA em 12 meses', value: ipcaYear(r) }];
+  const main = list.find((x) => x.re.test(q)) ?? list[0];
+  const text = main.label.startsWith('IPCA')
+    ? `O IPCA, a inflação oficial, somou **${formatPct(main.value, 2)} em 12 meses** até ${formatMonth(r.ipcaUntil, 'longo')}. Só nesse mês foi ${formatPct(r.monthly.find((m) => m.month === r.ipcaUntil)?.ipca ?? 0, 2)}.`
+    : `${main.label === 'CDI' ? 'O CDI' : 'A Selic'} está em **${formatPct(main.value, 2)} ao ano**, no dado mais recente do Banco Central que o app tem.`;
+  return { text, general: true, facts: list.map((x) => ({ label: x.label, value: formatPct(x.value, 2) })), note: ratesSource(data, today), href: '/investimentos' };
+}
+
 function realYield({ data, today }: Ctx): AssistantAnswer {
   if (!data.investments.length) return { text: 'Você ainda não registrou investimentos, então não há rendimento para calcular.', href: '/investimentos' };
   const p = portfolioSummary(data.investments, data.rates, today);
   const n = Math.max(1, p.benchmark.length - 1);
-  const note = data.rates.illustrative ? ' O IPCA usado aqui é ilustrativo, não o dado oficial.' : '';
   return {
-    text: `Seus investimentos renderam ${formatPct(p.returnYear)} em ${months(n)}. Descontando a inflação de ${formatPct(p.ipcaYear)}, o ganho real foi de ${formatPct(p.realReturnYear)}.${note}`,
+    text: `Seus investimentos renderam ${formatPct(p.returnYear)} em ${months(n)}. Descontando a inflação de ${formatPct(p.ipcaYear)}, o ganho real foi de ${formatPct(p.realReturnYear)}.`,
     facts: [
       { label: 'Rentabilidade', value: formatPct(p.returnYear) }, { label: 'IPCA', value: formatPct(p.ipcaYear) }, { label: 'Ganho real', value: formatPct(p.realReturnYear) }, { label: 'CDI', value: formatPct(p.cdiYear) },
-    ], href: '/investimentos',
+    ], note: ratesSource(data, today), href: '/investimentos',
   };
 }
 
@@ -366,7 +380,7 @@ function investments({ data, today }: Ctx): AssistantAnswer {
   const p = portfolioSummary(data.investments, data.rates, today);
   const n = Math.max(1, p.benchmark.length - 1);
   return {
-    text: `Você tem ${money(p.current)} investidos. Em ${months(n)}, a carteira rendeu ${formatPct(p.returnYear)}, contra ${formatPct(p.cdiYear)} do CDI${data.rates.illustrative ? ' (taxa ilustrativa)' : ''}.`,
+    text: `Você tem ${money(p.current)} investidos. Em ${months(n)}, a carteira rendeu ${formatPct(p.returnYear)}, contra ${formatPct(p.cdiYear)} do CDI.`,
     facts: p.byClass.slice(0, 6).map((c) => ({ label: c.label, value: formatPct(c.share, 0) })),
     series: p.byClass.map((c) => ({ label: c.label, value: c.total })), href: '/investimentos',
   };
@@ -506,7 +520,7 @@ function coverage(data: FinanceData, today: DateISO): string | undefined {
 function debtOwn(data: FinanceData, today: DateISO): string | undefined {
   const d = worstDebt(data);
   if (!d) return undefined;
-  const cdi = Math.pow(1 + yearRate(data, 'cdi', today), 1 / 12) - 1;
+  const cdi = Math.pow(1 + yearRate(data, 'cdi'), 1 / 12) - 1;
   return `Sua dívida mais cara é ${d.name}, com ${formatPct(d.monthlyRate, 2)} ao mês. ${d.monthlyRate > cdi * (1 - incomeTax(24)) ? 'Isso é mais do que a renda fixa costuma render sem o imposto, então adiantar compensa.' : 'Isso é menos do que a renda fixa costuma render, então não há pressa em adiantar.'}`;
 }
 
@@ -526,7 +540,7 @@ const OWN: Record<string, (data: FinanceData, today: DateISO) => string | undefi
   cdi: (data, today) => {
     if (!data.investments.length) return undefined;
     const p = portfolioSummary(data.investments, data.rates, today);
-    return `Sua carteira rendeu ${formatPct(p.returnYear)} no período, contra ${formatPct(p.cdiYear)} do CDI ilustrativo do app.`;
+    return `Sua carteira rendeu ${formatPct(p.returnYear)} no período, contra ${formatPct(p.cdiYear)} do CDI.`;
   },
   diversificar: (data, today) => {
     const top = data.investments.length ? portfolioSummary(data.investments, data.rates, today).byClass[0] : undefined;
@@ -565,6 +579,7 @@ function explain(id: string, data: FinanceData, today: DateISO): AssistantAnswer
 type Respond = (c: Ctx) => AssistantAnswer;
 /** Da intenção mais específica para a mais genérica: a primeira que casar responde. O terceiro item são as perguntas seguintes. */
 const INTENTS: [RegExp, Respond, string[]][] = [
+  [RATES_NOW, ratesNow, ['O que é a taxa Selic?', 'O que é CDI?', 'O que é inflação e como me protejo dela?']],
   [/\b(rend\w*|ganho|retorno|lucro)\b.*\b(real|inflacao|ipca)\b|\b(inflacao|ipca)\b.*\b(rend\w*|ganh\w*|investiment\w*)\b/, realYield, ['O que significa "acima da inflação" nos investimentos?', 'Qual investimento meu rendeu mais?']],
   [/\bposso (gastar|comprar|usar)\b|\bsobra\w*\b.*\b(gastar|mes)\b|\bquanto (ainda )?(sobra|resta|da para gastar)\b|\blivre para gastar\b/, canSpend, ['O que vence nos próximos dias?', 'Como está meu orçamento?']],
   [/\b(alcancar|atingir|chegar|juntar|acumular|economizar|guardar|poupar|ter)\b.*(\b\d|\bmil\b|\bmilhao\b|\bmilhoes\b)|\bpreciso (economizar|guardar|poupar|juntar)\b/, reach, ['Como começo a economizar dinheiro?', 'Quanto rende guardar R$ 500 por mês em 10 anos?']],
@@ -674,7 +689,7 @@ export function answerLocally(question: string, data: FinanceData, today: DateIS
   const known = topic && topic.score >= SURE ? topic : null;
   const own = found.find((m) => !m.entry.topic)?.score ?? 0;
   // A explicação vence quando foi pedida, quando não há cálculo possível ou quando é bem mais parecida do que qualquer pergunta sobre os números.
-  const numbers = /\bquanto (me |ainda )?falta|\bquanto (eu )?(gastei|recebi|ganhei|paguei|economizei|devo|tenho)\b(?! \w+r\b)/.test(q) || (/\bposso (comprar|gastar|usar)\b/.test(q) && parseAmount(question) !== null);
+  const numbers = RATES_NOW.test(q) || /\bquanto (me |ainda )?falta|\bquanto (eu )?(gastei|recebi|ganhei|paguei|economizei|devo|tenho)\b(?! \w+r\b)/.test(q) || (/\bposso (comprar|gastar|usar)\b/.test(q) && parseAmount(question) !== null);
   const explains = known && !numbers && (intent ? (how ? known.score >= own - (own >= 0.9 ? 0 : 0.12) : known.score >= 0.7 && known.score - own >= (PERSONAL.test(q) ? 0.15 : 0.1)) : known === top || how);
   if (explains) return withOthers(explain(known.entry.id, data, today), known, question);
   // Palavras soltas como "conta" e "investimento" aparecem em muita coisa: só valem com uma pergunta parecida por perto.

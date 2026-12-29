@@ -82,7 +82,7 @@ export function buildReport(kind: ReportKind, data: FinanceData, period: Period,
   if (kind === 'categorias') tables = [categoriesTable(data, period)];
   if (kind === 'investimentos') {
     tables = investmentsTables(data, today);
-    if (data.rates.illustrative) notes.push('CDI e IPCA usados no app são ilustrativos, não dados oficiais.');
+    notes.push(`CDI do Banco Central até ${formatDateAt(data.rates.asOf, 'curta', today)} e IPCA do IBGE até ${formatMonth(data.rates.ipcaUntil, 'longo')}.`);
   }
   if (kind === 'patrimonio' || kind === 'mensal') {
     const history = new Map(netWorthHistory(data, 121, today).map((s) => [s.month, s]));

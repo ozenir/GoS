@@ -88,7 +88,7 @@ describe('assistente local', () => {
       expect(a.text).not.toMatch(/Não entendi|NaN|undefined|Infinity/);
       expect(answerLocally(q, empty, T).text).not.toMatch(/Não entendi|NaN|undefined|Infinity/);
     }
-    expect(answerLocally('Qual foi meu rendimento real descontando a inflação?', demo, T).text).toContain('ilustrativo');
+    expect(answerLocally('Qual foi meu rendimento real descontando a inflação?', demo, T).note).toContain('IPCA do IBGE até');
   });
 });
 

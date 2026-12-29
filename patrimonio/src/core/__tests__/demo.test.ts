@@ -17,7 +17,7 @@ describe.each(DAYS)('dados de demonstração em %s', (today) => {
   it('são determinísticos, válidos e identificados', () => {
     expect(demoData(today)).toEqual(d);
     expect(financeData(JSON.parse(JSON.stringify(d)))).toEqual(d);
-    expect(d.demo && d.rates.illustrative && d.connections.every((c) => c.demo)).toBe(true);
+    expect(d.demo && d.connections.every((c) => c.demo)).toBe(true);
   });
   it('nenhuma conta fica negativa em dia algum', () => {
     for (let x = addDays(today, -450); x <= today; x = addDays(x, 3)) for (const v of Object.values(accountBalances(d, x))) expect(v).toBeGreaterThanOrEqual(0);

@@ -1,7 +1,8 @@
 import type { AssistantAnswer, Cents, DateISO, FinanceData } from '../../types';
-import { monthOf } from '../dates';
+import { formatDateAt } from '../format';
 import { formatMoney, formatPct, roundCents } from '../money';
 import { compoundInterest, financialIndependence, inflation, loan } from '../simulators';
+import { ipcaYear } from '../rates';
 import { parseAmounts, parseMonths, parseRate, plain } from './parse';
 
 /** Contas pedidas em uma frase: "quanto rende 10 mil em 2 anos". */
@@ -15,12 +16,8 @@ export const span = (n: number) => {
   return [years, months].filter(Boolean).join(' e ');
 };
 
-/** Acumulado das últimas 12 taxas até hoje. */
-export function yearRate(data: Pick<FinanceData, 'rates'>, key: 'cdi' | 'ipca', today: DateISO): number {
-  const month = monthOf(today);
-  const list = data.rates.monthly.filter((r) => r.month <= month).slice(-12);
-  return list.length ? Math.pow(list.reduce((p, r) => p * (1 + r[key]), 1), 12 / list.length) - 1 : 0;
-}
+/** Taxa ao ano para projetar: o CDI de hoje e o IPCA dos últimos 12 meses. */
+export const yearRate = (data: Pick<FinanceData, 'rates'>, key: 'cdi' | 'ipca'): number => (key === 'cdi' ? data.rates.cdiYear : ipcaYear(data.rates));
 
 /** Tabela regressiva do IR na renda fixa. Seis meses já passam de 180 dias, e um ano, de 360. */
 export const incomeTax = (months: number): number => (months < 6 ? 0.225 : months < 12 ? 0.2 : months < 24 ? 0.175 : 0.15);
@@ -32,7 +29,7 @@ function yields(q: string, raw: string, data: FinanceData, today: DateISO): Assi
   if (!principal && !monthly) return null;
   const said = parseMonths(raw);
   const months = said ?? 12;
-  const cdi = yearRate(data, 'cdi', today);
+  const cdi = yearRate(data, 'cdi');
   const savings = /\bpoupanca\b/.test(q);
   const letter = /\b(lci|lca)s?\b/.test(q);
   const asked = parseRate(raw, cdi);
@@ -46,7 +43,7 @@ function yields(q: string, raw: string, data: FinanceData, today: DateISO): Assi
   tax = Math.max(0, roundCents(tax));
   const net = r.final - tax;
   const what = principal && monthly ? `${money(principal)} mais ${money(monthly)} por mês` : principal ? money(principal) : `${money(monthly)} por mês`;
-  const real = net / Math.pow(1 + yearRate(data, 'ipca', today), months / 12);
+  const real = net / Math.pow(1 + yearRate(data, 'ipca'), months / 12);
   const step = Math.max(1, Math.ceil(months / 12 / 8)) * 12;
   const points = months >= 24 ? r.series.filter((p) => p.month > 0 && (p.month % step === 0 || p.month === months)) : [];
   return {
@@ -57,7 +54,7 @@ function yields(q: string, raw: string, data: FinanceData, today: DateISO): Assi
       ...(tax ? [{ label: 'Imposto de renda', value: money(-tax) }] : []), { label: 'Total no fim', value: money(net) }, { label: 'Em poder de compra de hoje', value: money(roundCents(real)) },
     ],
     series: points.length > 1 ? points.map((p) => ({ label: span(p.month), value: p.total })) : undefined,
-    note: savings ? 'A poupança também paga a TR, que não entra nesta conta.' : `${asked ? '' : 'CDI ilustrativo do app. '}Supõe taxa constante, sem taxas de corretora.`,
+    note: savings ? 'A poupança também paga a TR, que não entra nesta conta.' : `${asked ? '' : `CDI de ${formatDateAt(data.rates.asOf, 'curta', today)}, do Banco Central. `}Supõe taxa constante, sem taxas de corretora.`,
     href: '/simuladores/juros-compostos',
     suggestions: ['O que é CDI?', 'Quanto de imposto pago na renda fixa?', 'Qual o melhor investimento?'],
   };
@@ -81,13 +78,13 @@ function worth(raw: string, data: FinanceData, today: DateISO): AssistantAnswer 
   const amount = parseAmounts(raw)[0]?.value;
   const months = parseMonths(raw);
   if (!amount || !months) return null;
-  const rate = parseRate(raw, 0)?.year ?? yearRate(data, 'ipca', today);
+  const rate = parseRate(raw, 0)?.year ?? yearRate(data, 'ipca');
   const r = inflation({ amount, annualRate: rate, years: months / 12 });
   return {
     general: true,
     text: `Com inflação de ${formatPct(rate)} ao ano, **${money(amount)}** daqui a ${span(months)} vão comprar o que hoje custa **${money(r.purchasingPower)}**. E algo que hoje custa ${money(amount)} deve custar ${money(r.futureCost)}.`,
     facts: [{ label: 'Poder de compra', value: money(r.purchasingPower) }, { label: 'Perda, se não render', value: money(-r.loss) }, { label: 'Mesmo produto no futuro', value: money(r.futureCost) }],
-    note: 'Inflação ilustrativa, mantida constante.', href: '/simuladores/inflacao',
+    note: 'Usa o IPCA dos últimos 12 meses, do IBGE, mantido constante.', href: '/simuladores/inflacao',
     suggestions: ['O que é inflação e como me protejo dela?', 'O que é Tesouro IPCA+?', 'Como a inflação entra nas minhas metas?'],
   };
 }

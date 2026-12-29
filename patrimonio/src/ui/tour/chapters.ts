@@ -356,7 +356,7 @@ export const CHAPTERS: Chapter[] = [
         path: '/assistente', target: 'assistente.sugestoes', pose: 'feliz',
         title: 'Pergunte para mim',
         body: 'Eu respondo sobre os **seus números**, sobre **como usar o app** e sobre **economizar e investir**. Toque em uma sugestão ou escreva do seu jeito no campo de baixo.',
-        tip: 'As respostas são calculadas no seu aparelho. Nenhum dado é enviado.',
+        tip: 'As respostas são calculadas no seu aparelho. Nenhum dado seu é enviado.',
       },
       {
         path: '/saude', target: 'saude.nota', when: (s) => mov(s) || invest(s), pose: 'legal',

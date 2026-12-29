@@ -13,6 +13,7 @@ import { INSTITUTIONS, INVESTMENT_CATEGORY, isCategoryId, TRANSFER_CATEGORY_ID }
 import { addMonths, diffDays, minDate, monthOf } from '../domain/dates';
 import { demoData } from '../domain/demo';
 import { emptyData, SCHEMA_VERSION } from '../domain/empty';
+import { newestRates } from '../domain/rates';
 import { formatDateAt } from '../domain/format';
 import { applyImport } from '../domain/importer';
 import { openInvestment, reviseInvestment } from '../domain/investments';
@@ -444,16 +445,16 @@ export const useFinance = create<FinanceStore>()(
           return r.count;
         },
 
-        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
-        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), settings: s.settings })); },
+        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
+        loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), rates: s.rates, settings: s.settings })); },
         restoreBackup(json) {
           const data = parseBackup(json);
           // O bloqueio vale para este aparelho: um backup não pode desligá-lo nem ligá-lo.
           // O tutorial também: restaurar não é motivo para começar de novo.
-          set((s) => ({ ...data, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
+          set((s) => ({ ...data, rates: s.rates, settings: { ...data.settings, appLock: s.settings.appLock, tutorial: data.settings.tutorial ?? s.settings.tutorial } }));
         },
         eraseAll() {
-          set(emptyData(systemToday()));
+          set((s) => ({ ...emptyData(systemToday()), rates: s.rates }));
           void financeStorage.purge(STORAGE_KEY);
         },
       };
@@ -464,7 +465,7 @@ export const useFinance = create<FinanceStore>()(
       storage: financeStorage,
       partialize: pickData,
       migrate: (state, from) => migrate(state, from) as FinanceStore,
-      merge: (saved, current) => ({ ...current, ...(saved as Partial<FinanceData> | undefined) }),
+      merge: (saved, current) => ({ ...current, ...(saved as Partial<FinanceData> | undefined), rates: newestRates((saved as Partial<FinanceData> | undefined)?.rates) }),
       onRehydrateStorage: () => (state) => { if (state) roll(); },
     },
   ),

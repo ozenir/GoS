@@ -6,6 +6,7 @@ export const DATA_QUESTIONS: { q: string; also: string[] }[] = [
   { q: 'Qual categoria mais compromete minha renda?', also: ['maior gasto por categoria', 'com o que gasto mais', 'para onde vai meu dinheiro', 'no que estou gastando demais'] },
   { q: 'Quanto preciso economizar para alcançar R$ 100 mil?', also: ['quanto guardar para ter um valor', 'juntar 100 mil', 'quanto tempo para juntar'] },
   { q: 'Quanto estou pagando em assinaturas?', also: ['minhas assinaturas', 'lista de assinaturas', 'total de assinaturas', 'gasto com streaming'] },
+  { q: 'Quanto está a Selic hoje?', also: ['selic hoje', 'cdi hoje', 'ipca hoje', 'quanto esta o cdi', 'quanto esta a inflacao', 'taxas de hoje', 'juros hoje'] },
   { q: 'Qual foi meu rendimento real descontando a inflação?', also: ['meu ganho acima da inflacao', 'meus investimentos ganharam da inflacao'] },
   { q: 'Quanto eu tenho de dívidas?', also: ['minhas dividas', 'quanto devo', 'total das minhas dividas', 'saldo devedor'] },
   { q: 'Quanto gastei neste mês?', also: ['meus gastos do mes', 'total de gastos', 'minhas despesas', 'gasto do mes'] },

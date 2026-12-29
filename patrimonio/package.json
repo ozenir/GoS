@@ -57,6 +57,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "netlify": "expo export -p web --clear && node scripts/netlify.mjs",
+    "taxas": "node scripts/taxas.mjs",
     "lint": "expo lint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

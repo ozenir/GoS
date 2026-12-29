@@ -188,10 +188,17 @@ export interface Connection {
 export interface NetWorthSnapshot { month: MonthISO; assets: Cents; liabilities: Cents; net: Cents; invested: Cents }
 
 export interface MarketRates {
-  /** Taxas mensais por mês (fração). */
+  /** Meses fechados, em fração. Depois de `ipcaUntil`, o IPCA repete o último publicado. */
   monthly: { month: MonthISO; cdi: number; ipca: number }[];
-  /** true quando são valores ilustrativos e não dados oficiais. */
-  illustrative: boolean;
+  /** CDI acumulado no mês em andamento, até `asOf`. */
+  current?: { month: MonthISO; cdi: number };
+  /** Último dia com CDI publicado pelo Banco Central. */
+  asOf: DateISO;
+  /** Último mês com IPCA publicado pelo IBGE. */
+  ipcaUntil: MonthISO;
+  /** Taxas do dia, ao ano. */
+  cdiYear: number;
+  selic: number;
 }
 
 export interface UserProfile {

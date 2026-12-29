@@ -46,7 +46,7 @@ export function monthReturn(investments: readonly Investment[], month: MonthISO)
 
 const compound = (rates: readonly number[]) => rates.reduce((acc, r) => acc * (1 + r), 1) - 1;
 
-/** Taxa do mês; o corrente entra proporcional aos dias corridos e meses sem dado repetem o último conhecido. */
+/** Taxa do mês. No corrente vale o CDI já acumulado; o que falta publicar repete o último mês conhecido, proporcional aos dias. */
 export function rateFor(rates: MarketRates, month: MonthISO, today: DateISO): { cdi: number; ipca: number } {
   let found: { month: MonthISO; cdi: number; ipca: number } | undefined;
   for (const r of rates.monthly) if (r.month <= month && (!found || r.month > found.month)) found = r;
@@ -54,7 +54,7 @@ export function rateFor(rates: MarketRates, month: MonthISO, today: DateISO): { 
   if (!found) return { cdi: 0, ipca: 0 };
   if (month !== monthOf(today)) return { cdi: found.cdi, ipca: found.ipca };
   const part = dayOf(today) / monthLength(month);
-  return { cdi: Math.pow(1 + found.cdi, part) - 1, ipca: Math.pow(1 + found.ipca, part) - 1 };
+  return { cdi: rates.current?.month === month ? rates.current.cdi : Math.pow(1 + found.cdi, part) - 1, ipca: Math.pow(1 + found.ipca, part) - 1 };
 }
 
 export const realReturn = (nominal: number, inflation: number): number => (1 + nominal) / (1 + inflation) - 1;

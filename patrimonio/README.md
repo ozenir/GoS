@@ -53,5 +53,5 @@ O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
 - **Open Finance**: as conexões são simuladas. Um provedor real entra por `setOpenFinanceProvider`.
 - **Assistente**: o Patrick responde com cálculos feitos no aparelho, sem modelo de linguagem. As dúvidas sobre o app e sobre dinheiro ficam em `src/core/domain/guide`; o reconhecimento da pergunta (gíria, erro de digitação, sinônimos) está em `match.ts` e é conferido com as frases de `src/core/__tests__/perguntas.ts`. Tópicos com `law` dependem de regras de dezembro de 2026 e precisam de revisão quando a lei mudar. Um provedor com IA entra por `setAssistantProvider`, sempre por meio de um servidor próprio, para a chave não ficar no app.
-- **CDI e IPCA**: tabela ilustrativa, não dados oficiais.
+- **Selic, CDI e IPCA**: séries 432, 12 e 433 do Banco Central, consultadas ao abrir o app, no máximo uma vez por dia enquanto ele segue aberto (`src/core/platform/bcb.ts`). Em outra hospedagem, libere `api.bcb.gov.br` na `Content-Security-Policy`, como em `public/_headers`. `npm run taxas` renova a tabela que vai dentro do app para a primeira abertura sem internet.
 - **Conta de usuário e sincronização entre aparelhos**: dependem de um servidor, que ainda não existe.

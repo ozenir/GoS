@@ -61,6 +61,8 @@ export type {
 export { parseStatement } from './domain/importer';
 export { REPORTS } from './domain/export-tables';
 export type { ReportFormat, ReportKind } from './domain/export-tables';
+export { ipcaYear } from './domain/rates';
+export { watchRates } from './platform/bcb';
 export { clearExports, deliverAgain, exportBackup, type Exported, exportReport } from './platform/exporter';
 export { pickStatement } from './platform/pick';
 export { lock } from './platform/lock';

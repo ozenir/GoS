@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { formatMonth, formatPct, institutionById, useFinance, usePortfolio } from '@/core';
+import { formatDate, formatMonth, formatPct, institutionById, ipcaYear, useFinance, usePortfolio } from '@/core';
 import { Donut, LegendItem, MultiLine, StackedBar } from '@/ui/charts';
-import { DemoTag, EmptyState, Segmented } from '@/ui/components/Bits';
+import { EmptyState, Segmented } from '@/ui/components/Bits';
 import { Card, Group, MoreLink, SectionHeader } from '@/ui/components/Card';
 import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
@@ -25,7 +25,7 @@ export default function Investimentos() {
   const { width, bigText } = useLayout();
   const p = usePortfolio();
   const investments = useFinance((s) => s.investments);
-  const illustrative = useFinance((s) => s.rates.illustrative);
+  const rates = useFinance((s) => s.rates);
   const { money, say } = useMoney();
   const [split, setSplit] = useState<'classe' | 'instituicao'>('classe');
   const [slice, setSlice] = useState<string | null>(null);
@@ -83,7 +83,6 @@ export default function Investimentos() {
         <Spot id="investimentos.cdi">
         <Card style={{ gap: space.md }}>
           <SectionHeader title={level ? 'Junto com o CDI' : ahead > 0 ? 'Acima do CDI' : 'Abaixo do CDI'} sub={level ? `Praticamente empatada em ${span}` : `${points} ${points === '1' ? 'ponto' : 'pontos'} ${ahead > 0 ? 'a mais' : 'a menos'} em ${span}`} />
-          {illustrative ? <DemoTag label="CDI e IPCA ilustrativos, não oficiais" /> : null}
           <MultiLine
             series={lines}
             ticks={p.benchmark.map((b) => formatMonth(b.month).slice(0, 3))}
@@ -100,6 +99,20 @@ export default function Investimentos() {
         </Card>
         </Spot>
       ) : null}
+
+      <Card style={{ gap: space.md }}>
+        <SectionHeader title="Taxas oficiais" sub={`Banco Central, ${formatDate(rates.asOf)}`} />
+        <View style={{ flexDirection: 'row' }}>
+          {[{ l: 'Selic', d: 'ao ano', v: rates.selic }, { l: 'CDI', d: 'ao ano', v: rates.cdiYear }, { l: 'IPCA', d: '12 meses', v: ipcaYear(rates) }].map((x) => (
+            <View key={x.l} accessible accessibilityLabel={`${x.l}: ${formatPct(x.v, 2)} ${x.d === '12 meses' ? 'em 12 meses' : x.d}`} style={{ flex: 1, gap: 2 }}>
+              <Txt variant="caption" tone="secondary">{x.l}</Txt>
+              <Txt variant="headline" fit tabular style={{ fontFamily: font.bold }}>{formatPct(x.v, 2)}</Txt>
+              <Txt variant="caption" tone="secondary">{x.d}</Txt>
+            </View>
+          ))}
+        </View>
+        <Txt variant="caption" tone="secondary">{`IPCA do IBGE até ${formatMonth(rates.ipcaUntil, 'longo')}. Atualiza sozinho ao abrir o app com internet.`}</Txt>
+      </Card>
 
       {months > 0 ? (
         <Spot id="investimentos.crescimento">

@@ -5,6 +5,7 @@ import type {
 import { categoryById, isCategoryId, TRANSFER_CATEGORY_ID } from './categories';
 import { isDateISO, isMonthISO } from './dates';
 import { MAX_CENTS } from './money';
+import { OFFICIAL_RATES } from './rates-table';
 
 /**
  * Validadores usados tanto pelas ações do store quanto pela restauração de backup.
@@ -233,7 +234,6 @@ function uniqueIds<T extends { id: string }>(items: T[], label: string): T[] {
 
 export function financeData(v: unknown): FinanceData {
   const o = obj(v, 'Backup');
-  const rates = obj(o.rates, 'Taxas');
   const data: FinanceData = {
     schemaVersion: int(o.schemaVersion, 1, 1000, 'a versão'), demo: bool(o.demo, 'demonstração'), profile: profile(o.profile), settings: settings(o.settings),
     accounts: uniqueIds(list(o.accounts, 'contas', account), 'Contas'), cards: uniqueIds(list(o.cards, 'cartões', card), 'Cartões'),
@@ -243,13 +243,8 @@ export function financeData(v: unknown): FinanceData {
     investments: uniqueIds(list(o.investments, 'investimentos', investment), 'Investimentos'), assets: uniqueIds(list(o.assets, 'bens', asset), 'Bens'),
     debts: uniqueIds(list(o.debts, 'dívidas', debt), 'Dívidas'), scheduled: uniqueIds(list(o.scheduled, 'compromissos', scheduled), 'Compromissos'),
     connections: uniqueIds(list(o.connections, 'conexões', connection), 'Conexões'), netWorthHistory: list(o.netWorthHistory, 'histórico patrimonial', snapshot),
-    rates: {
-      illustrative: bool(rates.illustrative, 'taxas'),
-      monthly: list(rates.monthly, 'taxas', (x) => {
-        const r = obj(x, 'Taxas');
-        return { month: isMonthISO(r.month) ? r.month : fail('Taxas: mês inválido.'), cdi: finite(r.cdi, -0.5, 1, 'o CDI'), ipca: finite(r.ipca, -0.5, 1, 'o IPCA') };
-      }),
-    },
+    // Taxas são públicas, não dados da pessoa: o app usa as que tem, e não as do dia do backup.
+    rates: OFFICIAL_RATES,
   };
   if (new Set(data.budgets.map((b) => b.categoryId)).size !== data.budgets.length) fail('Orçamentos: há categorias repetidas.');
   for (const t of data.transactions) references(t, data, false);
