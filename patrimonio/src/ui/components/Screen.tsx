@@ -3,7 +3,7 @@ import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, StyleSheet, V
 import { BlurView } from 'expo-blur';
 import { router, Stack, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CONTENT_MAX, GUTTER, elevation, radius, space, useLayout, useTheme } from '../theme';
@@ -19,8 +19,6 @@ import { Press } from './Press';
 import { Txt } from './Txt';
 
 const isIOS = Platform.OS === 'ios';
-/** A partir do iOS 26 o próprio sistema suaviza o conteúdo sob a barra de status. */
-const EDGE_EFFECT = isIOS && Number.parseInt(String(Platform.Version), 10) >= 26;
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -106,7 +104,6 @@ export function Screen({ title, right, children, footer, glow = true, maxWidth =
             <ScrollHost value={scroller}>{children}</ScrollHost>
           </View>
         </Animated.ScrollView>
-        {EDGE_EFFECT ? null : <StatusStrip y={y} from={isIOS ? -insets.top - 24 : 0} />}
         {footer ? (
           <View style={{ alignItems: 'center', paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg }}>
             <View style={{ width: '100%', maxWidth, paddingHorizontal: GUTTER }}>{footer}</View>
@@ -174,7 +171,6 @@ export function TabScreen({ title, right, children, header, maxWidth = CONTENT_M
           </ScrollHost>
         </View>
       </Animated.ScrollView>
-      <StatusStrip y={y} />
     </View>
   );
 }
@@ -185,18 +181,6 @@ export function LargeHeader({ title, right }: { title: string; right?: ReactNode
       <Txt variant="largeTitle" accessibilityRole="header" fit style={{ flex: 1 }}>{title}</Txt>
       {right}
     </View>
-  );
-}
-
-/** Só a altura da barra de status, para o relógio não se misturar ao conteúdo que passa por baixo. */
-export function StatusStrip({ y, from = 0 }: { y: { get: () => number }; from?: number }) {
-  const insets = useSafeAreaInsets();
-  const strip = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [from + 4, from + 24], [0, 1], 'clamp') }));
-  if (!insets.top) return null;
-  return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, strip]}>
-      <Bar style={{ height: insets.top }} />
-    </Animated.View>
   );
 }
 

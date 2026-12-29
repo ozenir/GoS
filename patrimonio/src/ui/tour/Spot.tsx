@@ -10,6 +10,8 @@ interface Scrollable { scrollTo?: (o: { y: number; animated: boolean }) => void;
 export interface Scroller {
   /** Rola a página `dy` pontos, sem passar do começo nem do fim. */
   by: (dy: number, animated: boolean) => void;
+  /** Altura visível, sem a barra fixa de botões do rodapé. Zero enquanto não se sabe. */
+  height: () => number;
 }
 
 /** Página que contém o ponto, para o tutorial trazê-lo à vista. */
@@ -20,6 +22,7 @@ export function useScroller(y: { get: () => number }, rest = 0) {
   const ref = useRef<Scrollable>(null);
   const [size] = useState(() => ({ content: 0, view: 0 }));
   const scroller = useMemo<Scroller>(() => ({
+    height: () => size.view,
     by(dy, animated) {
       const list = ref.current?.getScrollResponder?.() ?? ref.current;
       const last = size.content && size.view ? Math.max(rest, size.content - size.view) : Infinity;

@@ -41,7 +41,7 @@ export function monthlyReport(data: FinanceData, month: MonthISO, today: DateISO
   if (over) add(`${over.category.name} passou ${formatMoney(-over.remaining)} do orçamento. Ajuste o limite ou segure os gastos dessa categoria.`);
   if (rate !== null && rate >= 0 && rate < 0.1) add(`Sua taxa de poupança foi de ${formatPct(rate, 0)}. Separar o aporte logo após o salário ajuda a chegar a 20%.`);
   if (rising[0]?.pct && rising[0].pct >= 0.2) add(`${rising[0].category.name} subiu ${formatPct(rising[0].pct, 0)} em relação ao mês anterior. Vale conferir o que mudou.`);
-  const late = data.goals.map((g) => goalProgress(g, today)).find((g) => !g.onTrack);
+  const late = data.goals.map((g) => goalProgress(g, today, data)).find((g) => !g.onTrack);
   if (late) add(`Para cumprir a meta "${late.goal.name}" no prazo, aporte ${formatMoney(late.requiredMonthly)} por mês.`);
   const subs = findSubscriptions(data.transactions, today).reduce((s, x) => s + x.monthly, 0);
   if (income > 0 && subs > income * 0.03) add(`Suas assinaturas somam ${formatMoney(subs)} por mês. Cancele o que não usa.`);

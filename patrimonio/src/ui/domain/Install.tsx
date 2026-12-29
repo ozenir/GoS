@@ -10,6 +10,7 @@ import { Sheet } from '../components/Sheet';
 import { Txt } from '../components/Txt';
 import { installApp, useInstall } from '../install';
 import { space, useTheme } from '../theme';
+import { Spot } from '../tour/Spot';
 
 const STEPS = {
   iphone: ['Toque em Compartilhar, o quadrado com uma seta para cima. Se ele não aparecer, toque antes nos três pontos.', 'Escolha Adicionar à Tela de Início.', 'Toque em Adicionar e abra o app pelo ícone novo.'],
@@ -41,9 +42,9 @@ export function Install({ card }: { card?: boolean }) {
           {done ? null : <Button small label="Instalar" hint="Instalar o app neste aparelho" onPress={go} />}
         </Card>
       ) : (
-        <Group title="Aplicativo">
+        <Spot id="config.instalar"><Group title="Aplicativo">
           <Row first icon={done ? 'circle-check' : 'download'} title={done ? 'App instalado' : 'Instalar neste aparelho'} sub={sub} chevron={!done} onPress={done ? undefined : go} />
-        </Group>
+        </Group></Spot>
       )}
       <Sheet visible={open} onClose={() => setOpen(false)} title="Instalar o app">
         <Group>

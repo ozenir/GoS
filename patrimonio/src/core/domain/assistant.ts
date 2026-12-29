@@ -9,7 +9,7 @@ import {
   addDays, addMonths, addMonthsToMonth, dayOf, diffDays, isDateISO, makeDate, monthEnd, monthOf, monthRange, monthStart, MONTHS_LONG,
 } from './dates';
 import { formatDateAt, formatMonth } from './format';
-import { goalProgress } from './goals';
+import { goalProgress, liveGoal } from './goals';
 import { calculate, incomeTax, span, yearRate } from './guide/calc';
 import { closest, correct, expand, isForeign, type Match, search, topicById } from './guide/match';
 import { NUM, parseAmount, parseRange, toNumber } from './guide/parse';
@@ -302,7 +302,7 @@ export function safeToSpend(data: FinanceData, today: DateISO) {
   const onCard = new Set(data.transactions.filter((t) => t.cardId).map(merchantKey));
   for (const [key, amount] of recurringAmounts(data.transactions, today)) if (onCard.has(key) && !seen.has(key)) pending += amount;
 
-  const goals = data.goals.reduce((s, g) => s + Math.min(g.monthlyContribution, Math.max(0, g.target - g.saved)), 0);
+  const goals = data.goals.map((g) => liveGoal(g, today, data).goal).reduce((s, g) => s + Math.min(g.monthlyContribution, Math.max(0, g.target - g.saved)), 0);
   const applied = data.transactions.reduce((s, t) => s + (inRange(t, monthStart(month), today) ? contributionOf(t) : 0), 0) + pick(['aplicacao']);
   const reserved = Math.max(goals, applied);
   const free = income - spent - pending - reserved;
@@ -374,7 +374,7 @@ function cards({ data, today }: Ctx): AssistantAnswer {
 
 function goals({ q, data, today }: Ctx): AssistantAnswer {
   if (!data.goals.length) return { text: 'Você ainda não criou metas.', href: '/metas', suggestions: ['Como crio uma meta?'] };
-  const list = data.goals.map((g) => goalProgress(g, today));
+  const list = data.goals.map((g) => goalProgress(g, today, data));
   const named = list.find((g) => normalizeText(g.goal.name).split(' ').some((w) => w.length > 3 && w !== 'meta' && containsWords(q, w)));
   if (named) {
     const missing = Math.max(0, named.goal.target - named.goal.saved);

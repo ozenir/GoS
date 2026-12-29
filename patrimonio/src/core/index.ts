@@ -25,7 +25,7 @@ export type { OpenFinanceProvider } from './domain/openfinance';
 
 // Catálogos
 export { ASSET_CLASS_LABELS, categoryById, categoryOf, chartSlots, COLOR_SLOTS, INSTITUTIONS, isCustomId, institutionById, TRANSFER_CATEGORY } from './domain/categories';
-export { goalPlan, goalProgress, INFLATION_CEILING, INFLATION_TARGET } from './domain/goals';
+export { comparePlaces, GOAL_PLACES, expectedNetYield, goalPlan, goalProgress, liveGoal, longCdi } from './domain/goals';
 export { movementKind, type MovementKind } from './domain/movement';
 
 /** Categoria sugerida para a descrição, considerando as regras aprendidas. */
@@ -67,7 +67,7 @@ export type {
 export { parseStatement } from './domain/importer';
 export { REPORTS } from './domain/export-tables';
 export type { ReportFormat, ReportKind } from './domain/export-tables';
-export { ipcaYear } from './domain/rates';
+export { expectedInflation, ipcaYear } from './domain/rates';
 export { watchRates } from './platform/bcb';
 export { clearExports, deliverAgain, exportBackup, type Exported, exportReport } from './platform/exporter';
 export { pickStatement } from './platform/pick';

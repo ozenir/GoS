@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { Spot } from '@/ui/tour/Spot';
 
 import {
   changeEmail, changePassword, chooseData, type Choice, confirmIdentity, type Device, emailProblem, type Exported, exportServerData, host, listDevices, passwordProblem, refreshMe, removeDevice, removeOtherDevices,
@@ -105,6 +106,7 @@ function Connected() {
       {status === 'entrar' ? <AuthForm initial={{ url, user }} onDone={() => toast('Conectado de novo')} /> : null}
       {status === 'escolher' ? <Card><DataChoice busy={busy} error={error} onPick={(x: Choice) => attempt(() => chooseData(x))} /></Card> : <InlineError message={error} />}
 
+      <Spot id="conta.dados">
       <Group title="Conta" footer={me && !me.correio ? 'O envio de e-mail ainda não foi ligado no painel do servidor. Até lá, a senha se recupera com um código de quem administra.' : undefined}>
         <Row first title="Usuário" value={user} />
         {me ? <Row title="Função" value={ROLE[me.papel].label} /> : null}
@@ -112,6 +114,7 @@ function Connected() {
         {online && me ? <Row title="Senha" sub={`Trocada em ${day(me.senhaEm)}`} chevron onPress={() => setDialog('senha')} /> : null}
         {host.hosted ? null : <Row title="Endereço" sub={url.replace('https://', '')} />}
       </Group>
+      </Spot>
 
       {online && may('usuarios:ver') ? (
         <Group title={me?.organizacao}>
@@ -121,6 +124,7 @@ function Connected() {
       ) : null}
 
       {online && devices ? (
+        <Spot id="conta.aparelhos">
         <Group title="Onde sua conta está aberta" footer="Não reconhece algum? Desconecte-o e troque a senha.">
           {devices.map((d, i) => (
             <Row
@@ -135,6 +139,7 @@ function Connected() {
           })} /> : null}
           <Row icon="clock" title="Atividade da conta" href="/atividade" />
         </Group>
+        </Spot>
       ) : null}
 
       {online ? (

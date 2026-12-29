@@ -4,15 +4,31 @@ import { fail, financeData } from './validate';
 
 const APP = 'patrimonio';
 
+/** Aplica ao espaço aberto e aos guardados neste aparelho. */
+const eachData = (raw: object, change: (d: object) => object): object => {
+  const { shelf } = raw as { shelf?: { data: object }[] };
+  return { ...change(raw), ...(shelf ? { shelf: shelf.map((x) => ({ ...x, data: change(x.data) })) } : {}) };
+};
+/** Até a versão 3 a meta guardava as hipóteses padrão junto com as escolhidas. */
+function freeGoals(d: object): object {
+  const { goals } = d as { goals?: { plan?: { inflation?: number; yieldRate?: number; raise?: number } }[] };
+  if (!Array.isArray(goals)) return d;
+  return { ...d, goals: goals.map((g) => {
+    if (!g?.plan) return g;
+    const { inflation, yieldRate, raise, ...rest } = g.plan;
+    return { ...g, plan: { ...rest, ...(inflation === 0.045 ? {} : { inflation }), ...(yieldRate === 0.09 ? {} : { yieldRate }), ...(raise === 0.045 ? {} : { raise }) } };
+  }) };
+}
+
 /** Leva dados de versões antigas do esquema à atual. Cada versão nova acrescenta um passo aqui. */
 export function migrate(raw: unknown, from: number): unknown {
   if (from > SCHEMA_VERSION) fail('Este backup foi criado por uma versão mais nova do aplicativo. Atualize o app e tente de novo.');
   if (from >= SCHEMA_VERSION || typeof raw !== 'object' || raw === null) return raw;
   // 3: categoria e datas excluídas nos compromissos, categoria nas dívidas, data do valor e aportes nos investimentos. São opcionais: só a versão muda, para quem não os conhece não os apagar ao sincronizar.
-  if (from === 2) return { ...raw, schemaVersion: SCHEMA_VERSION };
+  // 4: onde guardar o dinheiro da meta, e as hipóteses que ninguém mudou passam a seguir o Banco Central.
+  if (from >= 2) return { ...eachData(raw, freeGoals), schemaVersion: SCHEMA_VERSION };
   // 2: categorias criadas pela pessoa, inclusive nos espaços guardados neste aparelho.
-  const old = raw as { shelf?: { data: object }[] };
-  return { categories: [], ...old, schemaVersion: SCHEMA_VERSION, ...(old.shelf ? { shelf: old.shelf.map((x) => ({ ...x, data: { categories: [], ...x.data } })) } : {}) };
+  return { ...eachData(raw, (d) => freeGoals({ categories: [], ...d })), schemaVersion: SCHEMA_VERSION };
 }
 
 const KEYS: (keyof FinanceData)[] = [

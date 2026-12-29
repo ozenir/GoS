@@ -18,6 +18,7 @@ import { FeedbackHost } from '@/ui/components/Feedback';
 import { IdentityHost } from '@/ui/components/Identity';
 import { LockGate } from '@/ui/components/LockGate';
 import { StackHeader } from '@/ui/components/Screen';
+import { StatusFade } from '@/ui/components/StatusFade';
 import { Rail } from '@/ui/components/TabBar';
 import { SpaceWatch } from '@/ui/domain/Spaces';
 import { nameDevice } from '@/ui/domain/device';
@@ -99,9 +100,9 @@ function Shell() {
       {!hydrated || (checking && !emailLink()) ? (
         <LoadingScreen />
       ) : gate ? (
-        <AuthScreen />
+        <><AuthScreen /><StatusFade /></>
       ) : !onboarded ? (
-        <Onboarding />
+        <><Onboarding /><StatusFade /></>
       ) : (
         <LockGate>
           <TourShield>
@@ -134,6 +135,7 @@ function Shell() {
             </View>
           </View>
           </TourShield>
+          <StatusFade />
           <TourHost />
         </LockGate>
       )}

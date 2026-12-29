@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, usePathname, type Href } from 'expo-router';
 import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useFinance } from '@/core';
 
 import { Button } from '../components/Button';
+import { Glass } from '../components/Glass';
 import { toast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
@@ -15,7 +17,7 @@ import { Rich } from '../components/Rich';
 import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
 import { TABS } from '../navigation';
-import { elevation, font, motion, radius, space, useLayout, useTheme } from '../theme';
+import { font, motion, radius, space, useLayout, useTheme } from '../theme';
 import { pathOf, type Pose, type Step } from './chapters';
 import { ART, Mascot } from './Mascot';
 import { gapFor, MARGIN, PAD, place, type Placement, type Rect } from './place';
@@ -165,6 +167,7 @@ function Overlay({ run, path }: { run: Run; path: string }) {
       const mascot = (art.w - art.side) * scale;
       const lay = (r: Rect | null) => place(r, box, area, pop, mascot);
 
+      area.h = Math.min(size.h, spot?.scroller?.height() || size.h);
       let rect = spot && (await locate(spot.node));
       if (!on) return;
       let p = lay(rect);
@@ -241,7 +244,8 @@ function Overlay({ run, path }: { run: Run; path: string }) {
     left: hx.get(), top: hy.get(), width: hw.get(), height: hh.get(), borderRadius: Math.min(hr.get(), hw.get() / 2, hh.get() / 2),
     opacity: hw.get() < 1 ? 0 : pulse.get(),
   }));
-  const enter = useAnimatedStyle(() => ({ opacity: Math.min(1, show.get()), transform: [{ translateY: reduceMotion ? 0 : (1 - show.get()) * 14 }] }));
+  const enter = useAnimatedStyle(() => ({ transform: [{ translateY: reduceMotion ? 0 : (1 - show.get()) * 14 }] }));
+  const fade = useAnimatedStyle(() => ({ opacity: Math.min(1, show.get()) }));
 
   const hole = at?.hole ?? null;
   const open = !!view.step?.play && ready && !!hole;
@@ -257,9 +261,9 @@ function Overlay({ run, path }: { run: Run; path: string }) {
       style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shadeIn]}>
         <Svg width="100%" height="100%">
-          <AnimatedPath animatedProps={shade} fill={isDark ? 'rgba(0,0,0,0.72)' : 'rgba(10,10,24,0.62)'} fillRule="evenodd" />
+          <AnimatedPath animatedProps={shade} fill={isDark ? 'rgba(4,3,12,0.62)' : 'rgba(18,12,44,0.50)'} fillRule="evenodd" />
         </Svg>
-        <Animated.View style={[{ position: 'absolute', borderWidth: view.step?.play ? 3 : 2, borderColor: view.step?.play ? '#C08BFF' : 'rgba(255,255,255,0.9)' }, ring]} />
+        <Animated.View style={[{ position: 'absolute', borderWidth: view.step?.play ? 3 : 2, borderColor: view.step?.play ? '#D2ABFF' : 'rgba(255,255,255,0.95)', boxShadow: '0px 0px 18px 1px rgba(214,178,255,0.85), 0px 0px 64px 6px rgba(140,104,255,0.60)' }, ring]} />
       </Animated.View>
       {open && hole ? (
         <>
@@ -270,10 +274,13 @@ function Overlay({ run, path }: { run: Run; path: string }) {
         </>
       ) : <Guard style={StyleSheet.absoluteFill} />}
       <Animated.View pointerEvents={ready ? 'auto' : 'none'} style={[{ position: 'absolute', width, left: at?.x ?? MARGIN, top: at?.y ?? 0 }, enter]}>
-        {at?.tail ? <Tail tail={at.tail} color={at.tail.side === 'top' ? c.accentSoft : c.raised} /> : null}
-        <View ref={bubble} collapsable={false}>
-          <Bubble view={view} scale={scaleOf(view, W, H)} peek={peek} maxHeight={H - insets.top - insets.bottom - MARGIN * 2 - 40} onClose={close} />
-        </View>
+        <Glass shape={shapeOf(view.pose)} show={show} />
+        <Animated.View style={fade}>
+          {at?.tail ? <Tail tail={at.tail} color={at.tail.side === 'top' ? c.glassTail : c.glass} /> : null}
+          <View ref={bubble} collapsable={false}>
+            <Bubble view={view} scale={scaleOf(view, W, H)} peek={peek} maxHeight={H - insets.top - insets.bottom - MARGIN * 2 - 40} onClose={close} />
+          </View>
+        </Animated.View>
       </Animated.View>
     </View>
   );
@@ -291,15 +298,28 @@ function scaleOf({ step, pose }: Shown, width: number, height: number) {
 /** Fundo quase invisível de propósito: no Android, uma área sem cor deixaria o gesto passar para a tela de trás. */
 const Guard = ({ style }: { style: object }) => <View onStartShouldSetResponder={() => true} style={[{ position: 'absolute', backgroundColor: 'rgba(0,0,0,0.004)' }, style]} />;
 
+/** Fica toda do lado de fora: sobre o vidro, a metade escondida apareceria. */
 function Tail({ tail, color }: { tail: NonNullable<Placement['tail']>; color: string }) {
-  const s = 22;
-  const edge = -s / 2 + 3;
-  const pos = tail.side === 'top' || tail.side === 'bottom' ? { [tail.side]: edge, left: tail.at - s / 2 } : { [tail.side]: edge, top: tail.at - s / 2 };
-  return <View style={{ position: 'absolute', width: s, height: s, borderRadius: 5, backgroundColor: color, transform: [{ rotate: '45deg' }], ...pos }} />;
+  const w = 28, h = 12;
+  const pos = {
+    top: { top: -h, left: tail.at - w / 2, turn: '0deg' },
+    bottom: { bottom: -h, left: tail.at - w / 2, turn: '180deg' },
+    left: { left: -(w + h) / 2, top: tail.at - h / 2, turn: '-90deg' },
+    right: { right: -(w + h) / 2, top: tail.at - h / 2, turn: '90deg' },
+  }[tail.side];
+  const { turn, ...at } = pos;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', width: w, height: h, transform: [{ rotate: turn }], ...at }}>
+      <Svg width={w} height={h}><Path d="M0 12C8 12 10 1 14 1S20 12 28 12Z" fill={color} /></Svg>
+    </View>
+  );
 }
 
+/** O corte reto do desenho continua no lado do balão; um canto muito redondo o deixaria solto. */
+const shapeOf = (pose: Pose) => ({ borderRadius: radius.card, borderTopRightRadius: ART[pose].ledge ? radius.card : 12, borderCurve: 'continuous' as const });
+
 function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale: number; peek: { get: () => number }; maxHeight: number; onClose: () => void }) {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   const { height } = useLayout();
   const tight = short(height);
   const tap = tight ? 44 : 48;
@@ -310,8 +330,7 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
   const after = step ? undefined : nextChapter(run.chapter.id);
   const text = step ?? run.chapter.done;
   const mascotW = (art.w - art.side) * scale;
-  // O corte reto do desenho continua no lado do balão; um canto muito redondo o deixaria solto.
-  const corner = art.ledge ? radius.card : 12;
+  const shape = shapeOf(pose);
   const rise = useAnimatedStyle(() => {
     const p = peek.get();
     return art.ledge
@@ -320,16 +339,17 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
   });
   const parts = useMemo(() => Array.from({ length: total }, (_, i) => i), [total]);
   return (
-    <View accessibilityLiveRegion="polite" style={[{ maxHeight, borderRadius: radius.card, borderTopRightRadius: corner, borderCurve: 'continuous', backgroundColor: c.raised }, elevation(c, isDark, 3)]}>
+    <View accessibilityLiveRegion="polite" style={{ maxHeight }}>
       {/* Em pé na borda do balão, o castor surge por trás dela. */}
       {art.ledge ? (
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', zIndex: 2, bottom: '100%', marginBottom: -art.drop * scale, ...(step?.target ? { right: 18 } : { left: 0, right: 0, alignItems: 'center' }) }, rise]}>
           <Mascot pose={pose} scale={scale} />
         </Animated.View>
       ) : null}
-      <View style={{ minHeight: art.ledge ? 0 : band(height), borderTopLeftRadius: radius.card, borderTopRightRadius: corner, borderCurve: 'continuous', backgroundColor: c.accentSoft, paddingLeft: space.lg, paddingRight: art.ledge ? space.lg : mascotW + 4, paddingTop: art.ledge ? art.drop * scale + space.md : space.md, paddingBottom: space.md, gap: 6 }}>
+      <View style={{ minHeight: art.ledge ? 0 : band(height), paddingLeft: space.lg, paddingRight: art.ledge ? space.lg : mascotW + 4, paddingTop: art.ledge ? art.drop * scale + space.md : space.md, paddingBottom: space.md, gap: 6 }}>
+        <LinearGradient pointerEvents="none" colors={c.glassBand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, shape, { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }]} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Press accessibilityLabel="Fechar tutorial" hitSlop={8} to={0.9} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, marginLeft: -4, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(123,0,200,0.10)' }}>
+          <Press accessibilityLabel="Fechar tutorial" hitSlop={8} to={0.9} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, marginLeft: -4, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill }}>
             <Icon name="x" size={18} color={c.text} strokeWidth={2.2} />
           </Press>
           <Txt variant="caption" tone="accent" numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityLabel={step ? `Explicação ${run.index + 1} de ${total}` : 'Capítulo concluído'} style={{ flex: 1, fontFamily: font.bold }}>
@@ -351,16 +371,16 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
       <View style={{ paddingHorizontal: space.lg, paddingBottom: tight ? space.md : space.lg, gap: tight ? 10 : space.md }}>
         {step ? (
           <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 4 }}>
-            {parts.map((i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= run.index ? c.accent : c.fill }} />)}
+            {parts.map((i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= run.index ? c.accent : c.glassTrack }} />)}
           </View>
         ) : null}
         {after ? <Button label={`Próximo: ${after.title}`} style={{ minHeight: tap, paddingHorizontal: space.lg }} onPress={() => { haptic.light(); startTour(after.id); }} /> : null}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button label="Voltar" kind="secondary" disabled={atStart(run)} style={{ flex: 1, minHeight: tap, paddingHorizontal: space.md }} onPress={() => { haptic.select(); moveTour(-1); }} />
+          <Button label="Voltar" kind="secondary" disabled={atStart(run)} style={{ backgroundColor: c.glassFill, flex: 1, minHeight: tap, paddingHorizontal: space.md }} onPress={() => { haptic.select(); moveTour(-1); }} />
           {step ? (
             <Button label={atStart(run) ? 'Vamos lá' : 'Avançar'} style={{ flex: 1.5, minHeight: tap, paddingHorizontal: space.md }} onPress={() => { haptic.select(); if (run.index === total - 1) haptic.success(); moveTour(1); }} />
           ) : (
-            <Button label={after ? 'Parar por aqui' : 'Concluir'} kind={after ? 'secondary' : 'primary'} style={{ flex: 1.5, minHeight: tap, paddingHorizontal: space.md }} onPress={() => { stopTour(); if (!after) go('/', '/tutorial'); }} />
+            <Button label={after ? 'Parar por aqui' : 'Concluir'} kind={after ? 'secondary' : 'primary'} style={{ ...(after ? { backgroundColor: c.glassFill } : null), flex: 1.5, minHeight: tap, paddingHorizontal: space.md }} onPress={() => { stopTour(); if (!after) go('/', '/tutorial'); }} />
           )}
         </View>
       </View>
@@ -371,9 +391,9 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
 function Hint({ icon, label, text, strong }: { icon: 'lightbulb' | 'pointer'; label: string; text: string; strong?: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 10, padding: space.md, borderRadius: radius.md, backgroundColor: strong ? c.accentSoft : c.fill }}>
+    <View style={{ flexDirection: 'row', gap: 10, padding: space.md, borderRadius: radius.md, backgroundColor: strong ? c.glassBand[0] : c.glassFill }}>
       <View style={{ marginTop: 1 }}><Icon name={icon} size={18} color={strong ? c.accent : c.warning} strokeWidth={2} /></View>
-      <Txt variant="sub" tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}><Txt variant="sub" tone={strong ? 'accent' : 'primary'} style={{ fontFamily: font.bold }}>{label}: </Txt>{text}</Txt>
+      <Txt variant="sub" style={{ flex: 1 }}><Txt variant="sub" tone={strong ? 'accent' : 'primary'} style={{ fontFamily: font.bold }}>{label}: </Txt><Rich text={text} variant="sub" /></Txt>
     </View>
   );
 }

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
-  formatMoney, formatMonth, formatPct, goalProgress, INFLATION_CEILING, INFLATION_TARGET, useFinance, useMonthlySalary, usePortfolio, useToday,
-  type GoalKind, type GoalPlan, type GoalPrice, type GoalProgress,
+  formatMonth, formatDate, formatPct, goalProgress, ipcaYear, longCdi, parseYield, useFinance, useMonthlySalary, usePortfolio, useToday,
+  type GoalPlan, type GoalPrice, type GoalProgress,
 } from '@/core';
 
 import { LegendItem, MultiLine } from '../charts';
-import { Chip, Segmented, Tag } from '../components/Bits';
+import { Chip, Segmented } from '../components/Bits';
 import { Button } from '../components/Button';
 import { Card, Group, MoreLink, SectionHeader } from '../components/Card';
 import { errorMessage, toast } from '../components/Feedback';
@@ -19,7 +19,9 @@ import { haptic } from '../haptics';
 import { useMoney } from '../money';
 import { font, space, useTheme } from '../theme';
 import { Spot } from '../tour/Spot';
-import { monthsText, signedPct } from './format';
+import { signedPct } from './format';
+import { NeedText, Pair, pctShort, perYear, Verdict } from './GoalParts';
+import { GoalPlaceGroup, placeName } from './GoalPlace';
 
 export const PRICE_OPTIONS: { value: GoalPrice; label: string }[] = [
   { value: 'inflacao', label: 'Sobe' }, { value: 'desvaloriza', label: 'Desvaloriza' }, { value: 'fixo', label: 'Não muda' },
@@ -29,36 +31,11 @@ export const PRICE_HINT: Record<GoalPrice, string> = {
   desvaloriza: 'O preço cai com o uso e a idade, mesmo com a inflação. É o caso de um carro que já existe hoje.',
   fixo: 'O valor é o mesmo até o prazo, como em um contrato fechado.',
 };
-const COST: Partial<Record<GoalKind, string>> = { veiculo: 'O veículo vai custar', imovel: 'O imóvel vai custar', viagem: 'A viagem vai custar' };
-const perYear = (v: number) => `${formatPct(v, 2).replace(/,?0+%$/, '%')} ao ano`;
 const short = (month: string) => `${formatMonth(month).slice(0, 3).toLowerCase()}/${month.slice(2, 4)}`;
 const later = (month: string, n: number) => {
   const i = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n;
   return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
 };
-
-function Verdict({ g }: { g: GoalProgress }) {
-  const { money } = useMoney();
-  const { gap } = g.projection;
-  return gap >= 0
-    ? <Tag tone="positive" icon="check" label={gap === 0 ? 'Na medida' : `Sobram ${money(gap)}`} />
-    : <Tag tone="warning" icon="clock" label={`Faltam ${money(-gap)}`} />;
-}
-
-function Pair({ g }: { g: GoalProgress }) {
-  const { money } = useMoney();
-  const p = g.projection;
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.md }}>
-      {[['Você terá', p.balance], [COST[g.goal.kind] ?? 'Você vai precisar de', p.cost]].map(([label, v]) => (
-        <View key={label} accessible style={{ flexGrow: 1, flexBasis: 130 }}>
-          <Txt variant="caption" tone="secondary">{label}</Txt>
-          <Txt variant="title2" tabular fit>{money(v as number)}</Txt>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 /** Do dinheiro de hoje ao prazo: quanto ele vira, quanto a meta vai custar e o que a inflação leva. */
 export function GoalProjectionView({ g }: { g: GoalProgress }) {
@@ -104,6 +81,8 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
         </Spot>
       </Card>
 
+      <GoalPlaceGroup g={g} />
+
       <Spot id="meta.custo">
       <Group title="Quanto a meta vai custar">
         <Row first title="Preço hoje" value={money(g.goal.target)} />
@@ -117,7 +96,8 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
       <Group title="Quanto você vai ter" footer={`Com a inflação, R$ 100 de hoje vão comprar o mesmo que ${money(Math.round(10_000 * p.buyingPower))} em ${end}.`}>
         <Row first title="Já guardado" value={money(g.goal.saved)} />
         <Row title="Aportes" sub={p.lastMonthly === g.goal.monthlyContribution ? `${money(g.goal.monthlyContribution)} por mês` : `De ${money(g.goal.monthlyContribution)} a ${money(p.lastMonthly)} por mês`} value={money(p.contributions, { signed: true })} />
-        <Row title="Rendimentos" sub={perYear(p.plan.yieldRate)} value={money(p.earnings, { signed: true })} />
+        <Row title="Rendimentos" sub={p.priced ? placeName(p.plan.place!) : perYear(p.plan.yieldRate)} value={money(p.earnings, { signed: true })} />
+        {p.tax > 0 ? <Row title="Imposto" sub="Se resgatar tudo no prazo" value={money(-p.tax, { signed: true })} /> : null}
         <Row title={`Total em ${end}`} value={money(p.balance)} />
         <Row title="Em dinheiro de hoje" sub="O que esse total compra a preços atuais" value={money(p.balanceToday)} />
       </Group>
@@ -132,7 +112,7 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
         </Group>
         </Spot>
       ) : null}
-      <Txt variant="caption" tone="tertiary">Estimativa com as hipóteses que você escolheu. Não é garantia de preço nem de rendimento.</Txt>
+      <Txt variant="caption" tone="tertiary">Estimativa com as taxas e previsões do Banco Central e o que você ajustou. Não é garantia de preço nem de rendimento.</Txt>
 
       <Sheet visible={editing} onClose={() => setEditing(false)} title="Ajustar a projeção">
         {editing ? <PlanForm g={g} onDone={() => setEditing(false)} /> : <View style={{ height: 420 }} />}
@@ -145,12 +125,20 @@ function PlanForm({ g, onDone }: { g: GoalProgress; onDone: () => void }) {
   const today = useToday();
   const update = useFinance((s) => s.updateGoal);
   const portfolio = usePortfolio();
-  const [plan, setPlan] = useState<GoalPlan>(g.projection.plan);
-  const set = (patch: Partial<GoalPlan>) => setPlan((p) => ({ ...p, ...patch }));
-  const draft = goalProgress({ ...g.goal, plan }, today);
+  // Só o que a pessoa muda fica fixo; o resto segue as taxas do dia.
+  const [own, setOwn] = useState<Partial<GoalPlan>>(g.goal.plan ?? {});
+  const set = (patch: Partial<GoalPlan>) => setOwn((p) => ({ ...p, ...patch }));
+  const rates = useFinance((s) => s.rates);
+  const investments = useFinance((s) => s.investments);
+  const draft = goalProgress({ ...g.goal, plan: own }, today, { rates, investments });
+  const { plan } = draft.projection;
+  const lastYear = Math.round(ipcaYear(rates) * 1e4) / 1e4;
+  const market = own.inflation === undefined;
+  const focus = formatDate(rates.focus.asOf, 'curta');
+  const index = plan.place ? parseYield(plan.place.rateLabel, plan.place.assetClass)?.index : undefined;
   const save = () => {
     try {
-      update(g.goal.id, { plan });
+      update(g.goal.id, { plan: own });
       haptic.success();
       toast('Projeção atualizada');
       onDone();
@@ -173,28 +161,29 @@ function PlanForm({ g, onDone }: { g: GoalProgress; onDone: () => void }) {
       <View style={{ gap: space.sm }}>
         <Slider label="Inflação" value={plan.inflation} onChange={(inflation) => set({ inflation })} min={0} max={0.15} step={0.0025} format={perYear} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Chip label="Meta oficial, 3%" selected={plan.inflation === INFLATION_TARGET} onPress={() => set({ inflation: INFLATION_TARGET })} />
-          <Chip label="Teto da meta, 4,5%" selected={plan.inflation === INFLATION_CEILING} onPress={() => set({ inflation: INFLATION_CEILING })} />
+          <Chip label="Previsão do mercado" selected={market} onPress={() => set({ inflation: undefined })} />
+          <Chip label={`Meta oficial, ${pctShort(rates.target)}`} selected={own.inflation === rates.target} onPress={() => set({ inflation: rates.target })} />
+          <Chip label={`Últimos 12 meses, ${pctShort(lastYear)}`} selected={own.inflation === lastYear} onPress={() => set({ inflation: lastYear })} />
         </View>
+        <Txt variant="caption" tone="secondary">{market ? `Média esperada até o prazo, no Boletim Focus do Banco Central de ${focus}. Muda sozinha.` : 'Fixa no valor que você escolheu.'}</Txt>
       </View>
       <View style={{ gap: 2 }}>
         <Slider label="Reajuste do salário e do aporte" value={plan.raise} onChange={(raise) => set({ raise })} min={0} max={0.15} step={0.0025} format={perYear} />
         <Txt variant="caption" tone="secondary">{plan.raise === 0 ? 'O aporte fica igual e perde valor a cada ano.' : 'Uma vez por ano, o aporte sobe junto com o salário.'}</Txt>
       </View>
-      <View style={{ gap: 2 }}>
+      {index === 'cdi' || index === 'poupanca' ? (
+        <View style={{ gap: 2 }}>
+          <Slider label="CDI daqui a dois anos" value={Math.round(longCdi(plan, rates, today) * 400) / 400} onChange={(cdiLong) => set({ cdiLong })} min={0.02} max={0.2} step={0.0025} format={perYear} />
+          <Txt variant="caption" tone="secondary">{`Hoje ele está em ${perYear(rates.cdiYear)}. ${own.cdiLong === undefined ? `A conta segue a previsão do mercado, do Boletim Focus de ${focus}.` : 'A conta vai de um ao outro aos poucos.'}`}</Txt>
+          {own.cdiLong === undefined ? null : <View style={{ flexDirection: 'row', marginTop: space.xs }}><Chip label="Voltar à previsão do mercado" onPress={() => set({ cdiLong: undefined })} /></View>}
+        </View>
+      ) : null}
+      {index ? null : <View style={{ gap: 2 }}>
         <Slider label="Rendimento, já sem impostos" value={plan.yieldRate} onChange={(yieldRate) => set({ yieldRate })} min={0} max={0.2} step={0.0025} format={perYear} />
         {portfolio.benchmark.length > 12 ? <Txt variant="caption" tone="secondary">Sua carteira rendeu {signedPct(portfolio.returnYear)} nos últimos 12 meses, antes de impostos.</Txt> : null}
-      </View>
+      </View>}
       {draft.projection.gap < 0 ? <Txt variant="sub" style={{ fontFamily: font.semibold }}><NeedText g={draft} /></Txt> : null}
       <Button label="Salvar projeção" onPress={save} />
     </View>
   );
-}
-
-/** "Para chegar no prazo, comece com R$ X por mês e reajuste 4,5% ao ano." */
-export function NeedText({ g, plain }: { g: GoalProgress; /** No formulário os valores já estão à vista. */ plain?: boolean }) {
-  const m = useMoney();
-  const money = plain ? (v: number) => formatMoney(v) : m.money;
-  const raise = g.projection.plan.raise;
-  return <>{`Para chegar em ${monthsText(Math.max(1, g.monthsLeft))}, ${raise > 0 && g.monthsLeft > 12 ? `comece com ${money(g.requiredMonthly)} por mês e reajuste ${perYear(raise)}` : `aporte ${money(g.requiredMonthly)} por mês`}.`}</>;
 }

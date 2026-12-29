@@ -11,7 +11,7 @@ import { Group } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
 import { SearchField, SelectField } from '@/ui/components/Form';
 import { Glow } from '@/ui/components/Glow';
-import { LargeHeader, StatusStrip, TAB_BAR_SPACE } from '@/ui/components/Screen';
+import { LargeHeader, TAB_BAR_SPACE } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
 import { SwipeRow } from '@/ui/components/SwipeRow';
 import { Txt } from '@/ui/components/Txt';
@@ -186,7 +186,6 @@ function Extrato() {
           );
         }}
       />
-      <StatusStrip y={y} />
       <FilterSheet visible={filtering} onClose={() => setFiltering(false)} value={filters} onApply={(f) => { setFilters(f); setFiltering(false); }} />
       <RecategorizeSheet transaction={editing} onClose={() => setEditing(null)} />
     </View>

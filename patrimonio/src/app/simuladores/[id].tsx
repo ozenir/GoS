@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { formatPct, sim, useDashboard, useFinance, useGoals, usePeriod, usePortfolio } from '@/core';
+import { expectedInflation, expectedNetYield, formatPct, sim, useDashboard, useFinance, useGoals, usePeriod, usePortfolio, useToday } from '@/core';
 import { AreaChart, LegendItem, MultiLine } from '@/ui/charts';
 import { EmptyState, Notice, Segmented, Tag } from '@/ui/components/Bits';
 import { Card, Group } from '@/ui/components/Card';
@@ -83,8 +83,9 @@ function Scenarios() {
   const [principal, setPrincipal] = useState(() => snap(d.invested, 500_000, 0, 100_000_000));
   const [monthly, setMonthly] = useState(() => snap(d.saved || 50_000, 10_000, 0, 2_000_000));
   const [horizon, setHorizon] = useState(10);
-  const [base, setBase] = useState(0.1);
-  const list = sim.scenarios({ principal, monthly, months: horizon * 12, rates: { pessimista: Math.max(0, base - 0.04), base, otimista: base + 0.03 } });
+  const [base, setBase] = useNetYield(horizon);
+  const inflation = useExpectedInflation(horizon);
+  const list = sim.scenarios({ principal, monthly, months: horizon * 12, rates: { pessimista: Math.max(0, base - 0.04), base, otimista: base + 0.03 }, annualInflation: inflation });
   const mid = list.find((x) => x.key === 'base')!;
   const colors = { pessimista: cat(1), base: cat(0), otimista: cat(4) };
   const idx = thin(mid.series.map((_, i) => i));
@@ -111,7 +112,7 @@ function Scenarios() {
         <Slider label="Prazo" value={horizon} onChange={setHorizon} min={1} max={40} step={1} format={years} />
         <Slider label="Rentabilidade moderada" value={base} onChange={setBase} min={0.02} max={0.2} step={0.005} format={pctYear} />
       </Controls>
-      <Txt variant="caption" tone="tertiary">Pessimista rende 4 pontos a menos e otimista, 3 a mais. Inflação considerada: 4,5% ao ano.</Txt>
+      <Txt variant="caption" tone="tertiary">Pessimista rende 4 pontos a menos e otimista, 3 a mais. {`Inflação considerada: ${pctYear(inflation)}, a previsão do mercado reunida pelo Banco Central.`}</Txt>
     </>
   );
 }
@@ -123,7 +124,7 @@ function Compound() {
   const [principal, setPrincipal] = useState(() => snap(d.invested, 500_000, 0, 100_000_000));
   const [monthly, setMonthly] = useState(50_000);
   const [horizon, setHorizon] = useState(15);
-  const [rate, setRate] = useState(0.1);
+  const [rate, setRate] = useNetYield(horizon);
   const r = sim.compoundInterest({ principal, monthly, annualRate: rate, months: horizon * 12 });
   const pts = thin(r.series);
   return (
@@ -354,12 +355,26 @@ function Payoff() {
   );
 }
 
+/** Começa no que um CDB de 100% do CDI deve render, já sem imposto, e fica no que a pessoa escolher. */
+function useNetYield(years: number): [number, (v: number) => void] {
+  const rates = useFinance((s) => s.rates);
+  const [own, setOwn] = useState<number>();
+  return [own ?? Math.round(expectedNetYield(rates, useToday(), years * 12) * 200) / 200, setOwn];
+}
+/** Média por ano que o mercado espera, segundo o Boletim Focus. */
+function useExpectedInflation(years: number): number {
+  const rates = useFinance((s) => s.rates);
+  return Math.round(expectedInflation(rates, useToday(), years * 12) * 400) / 400;
+}
+
 function Inflation() {
   const { cat } = useTheme();
   const { money, axis, say } = useMoney();
   const [amount, setAmount] = useState(1_000_000);
-  const [rate, setRate] = useState(0.045);
   const [horizon, setHorizon] = useState(10);
+  const expected = useExpectedInflation(horizon);
+  const [own, setRate] = useState<number>();
+  const rate = own ?? expected;
   const r = sim.inflation({ amount, annualRate: rate, years: horizon });
   return (
     <>

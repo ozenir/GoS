@@ -7,7 +7,7 @@ import { monthReturn, portfolioSummary, rateFor, realReturn } from '../domain/po
 const inv = (p: Partial<Investment>): Investment => ({
   id: 'i', name: 'CDB', assetClass: 'cdb', institutionId: 'inter', invested: 0, startDate: '2025-01-10', liquidity: 'diaria', taxes: 0, currentValue: 0, history: [], ...p,
 });
-const rates: MarketRates = { asOf: '2025-11-28', ipcaUntil: '2026-03', cdiYear: 0.1268, selic: 0.1275, monthly: ['2025-12', '2026-01', '2026-02', '2026-03'].map((month) => ({ month, cdi: 0.01, ipca: 0.005 })) };
+const rates: MarketRates = { asOf: '2025-11-28', ipcaUntil: '2026-03', cdiYear: 0.1268, selic: 0.1275, savings: { '2026-03': 0.0067 }, target: 0.03, focus: { asOf: '2026-01-02', selic: { 2026: 0.1275 }, ipca: { 2026: 0.04 } }, monthly: ['2025-12', '2026-01', '2026-02', '2026-03'].map((month) => ({ month, cdi: 0.01, ipca: 0.005 })) };
 
 describe('carteira', () => {
   // Abertura 100.000 em jan (posição antiga). Fev: +10.000 aporte, +1.050 juros. Mar: +2.000 juros, −600 de preço.
@@ -133,10 +133,14 @@ describe('metas', () => {
     const p = goalProgress({ ...car, monthlyContribution: 0, plan: { ...car.plan, price: 'inflacao', yieldRate: 0.02 } }, '2026-01-15');
     expect(p).toMatchObject({ projectedDate: null, onTrack: false });
   });
-  it('sem hipóteses salvas, veículo desvaloriza e o resto sobe com a inflação', () => {
+  it('sem hipóteses salvas, veículo desvaloriza e o resto sobe com a inflação esperada pelo mercado', () => {
     const { plan: _, ...bare } = g;
     expect(goalProgress({ ...bare, kind: 'veiculo' }, '2026-01-15').projection.plan.price).toBe('desvaloriza');
-    expect(goalProgress(bare, '2026-01-15').projection.plan).toMatchObject({ price: 'inflacao', inflation: 0.045 });
+    expect(goalProgress(bare, '2026-01-15', { rates, investments: [] }).projection.plan).toMatchObject({ price: 'inflacao', inflation: 0.04, raise: 0.04 });
+  });
+  it('hipótese deixada em branco segue o padrão', () => {
+    const plan = { price: undefined, raise: undefined, yieldRate: undefined, inflation: undefined };
+    expect(goalProgress({ ...g, kind: 'veiculo', plan }, '2026-01-15', { rates, investments: [] }).projection.plan).toEqual(goalProgress({ ...g, kind: 'veiculo', plan: undefined }, '2026-01-15', { rates, investments: [] }).projection.plan);
   });
   it('salário típico ignora o 13º', () => {
     const pay = (date: string, amount: number) => ({ id: date, type: 'receita' as const, amount, date, description: 'Salário', categoryId: 'salario', method: 'pix' as const, recurrence: 'mensal' as const, source: 'manual' as const });

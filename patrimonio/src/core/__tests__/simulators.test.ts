@@ -69,7 +69,7 @@ describe('simuladores', () => {
     expect(s.payoffStrategies({ debts: [] }).avalanche).toMatchObject({ months: 0, totalInterest: 0 });
   });
   it('três cenários em ordem', () => {
-    const r = s.scenarios({ principal: 100_000, monthly: 10_000, months: 120 });
+    const r = s.scenarios({ principal: 100_000, monthly: 10_000, months: 120, annualInflation: 0.04 });
     expect(r.map((x) => x.key)).toEqual(['pessimista', 'base', 'otimista']);
     expect(r[0].final).toBeLessThan(r[1].final);
     expect(r[1].realFinal).toBeLessThan(r[1].final);

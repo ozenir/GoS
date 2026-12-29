@@ -156,6 +156,21 @@ describe('store', () => {
     s().payDebtInstallment(d, a);
     expect(s().transactions[0].categoryId).toBe('transporte');
   });
+  it('meta ligada a um investimento segue o valor dele e o devolve ao ser desligada', () => {
+    const i = s().addInvestment({ name: 'CDB', assetClass: 'cdb', institutionId: 'inter', invested: 100_000, startDate: T, rateLabel: '105% do CDI', liquidity: 'diaria', taxes: 0 });
+    const base = { kind: 'viagem' as const, target: 900_000, saved: 0, deadline: '2027-12-01', monthlyContribution: 5_000 };
+    const g = s().addGoal({ ...base, name: 'Viagem', investmentId: i });
+    const other = s().addGoal({ ...base, name: 'Carro' });
+    expect(() => s().updateGoal(other, { investmentId: i })).toThrow('outra meta');
+    expect(() => s().addGoal({ ...base, name: 'Casa', investmentId: i })).toThrow('outra meta');
+    expect(() => s().contributeToGoal(g, 1_000)).toThrow('investimento');
+    s().removeInvestment(i);
+    expect(s().goals[0]).toMatchObject({ saved: 100_000, plan: { place: { assetClass: 'cdb', rateLabel: '105% do CDI', institutionId: 'inter' } } });
+    expect(s().goals[0].investmentId).toBeUndefined();
+    expect(s().goals[0].plan?.inflation).toBeUndefined();
+    s().contributeToGoal(g, 1_000);
+    expect(s().goals[0].saved).toBe(101_000);
+  });
   it('aporta em metas e investe com histórico', () => {
     const g = s().addGoal({ name: 'Viagem', kind: 'viagem', target: 100_000, saved: 0, deadline: '2026-12-01', monthlyContribution: 5_000 });
     s().contributeToGoal(g, 30_000);

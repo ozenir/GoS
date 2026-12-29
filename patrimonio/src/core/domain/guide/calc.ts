@@ -2,7 +2,8 @@ import type { AssistantAnswer, Cents, DateISO, FinanceData } from '../../types';
 import { formatDateAt } from '../format';
 import { formatMoney, formatPct, roundCents } from '../money';
 import { compoundInterest, financialIndependence, inflation, loan } from '../simulators';
-import { ipcaYear } from '../rates';
+import { ipcaYear, savingsYear } from '../rates';
+import { incomeTaxByMonths, LETTER_TAX, LETTER_TAX_FROM } from '../tax';
 import { parseAmounts, parseMonths, parseRate, plain } from './parse';
 
 /** Contas pedidas em uma frase: "quanto rende 10 mil em 2 anos". */
@@ -20,7 +21,7 @@ export const span = (n: number) => {
 export const yearRate = (data: Pick<FinanceData, 'rates'>, key: 'cdi' | 'ipca'): number => (key === 'cdi' ? data.rates.cdiYear : ipcaYear(data.rates));
 
 /** Tabela regressiva do IR na renda fixa. Seis meses já passam de 180 dias, e um ano, de 360. */
-export const incomeTax = (months: number): number => (months < 6 ? 0.225 : months < 12 ? 0.2 : months < 24 ? 0.175 : 0.15);
+export const incomeTax = incomeTaxByMonths;
 
 function yields(q: string, raw: string, data: FinanceData, today: DateISO): AssistantAnswer | null {
   const amounts = parseAmounts(raw);
@@ -33,11 +34,11 @@ function yields(q: string, raw: string, data: FinanceData, today: DateISO): Assi
   const savings = /\bpoupanca\b/.test(q);
   const letter = /\b(lci|lca)s?\b/.test(q);
   const asked = parseRate(raw, cdi);
-  const rate = asked ?? (savings ? { year: Math.pow(1.005, 12) - 1, label: '0,5% ao mês' } : { year: cdi, label: '100% do CDI' });
+  const rate = asked ?? (savings ? { year: savingsYear(data.rates), label: `${formatPct(Math.pow(1 + savingsYear(data.rates), 1 / 12) - 1, 2)} ao mês` } : { year: cdi, label: '100% do CDI' });
   const r = compoundInterest({ principal, monthly, annualRate: rate.year, months });
   // Cada depósito tem a própria idade, e com ela a própria alíquota.
   const m = Math.pow(1 + rate.year, 1 / 12);
-  const taxOf = (n: number) => (savings ? 0 : letter ? (today >= '2027-01-01' ? 0.05 : 0) : incomeTax(n));
+  const taxOf = (n: number) => (savings ? 0 : letter ? (today >= LETTER_TAX_FROM ? LETTER_TAX : 0) : incomeTax(n));
   let tax = principal * (Math.pow(m, months) - 1) * taxOf(months);
   for (let age = months - 1; age > 0; age--) tax += monthly * (Math.pow(m, age) - 1) * taxOf(age);
   tax = Math.max(0, roundCents(tax));
@@ -54,7 +55,7 @@ function yields(q: string, raw: string, data: FinanceData, today: DateISO): Assi
       ...(tax ? [{ label: 'Imposto de renda', value: money(-tax) }] : []), { label: 'Total no fim', value: money(net) }, { label: 'Em poder de compra de hoje', value: money(roundCents(real)) },
     ],
     series: points.length > 1 ? points.map((p) => ({ label: span(p.month), value: p.total })) : undefined,
-    note: savings ? 'A poupança também paga a TR, que não entra nesta conta.' : `${asked ? '' : `CDI de ${formatDateAt(data.rates.asOf, 'curta', today)}, do Banco Central. `}Supõe taxa constante, sem taxas de corretora.`,
+    note: savings ? 'Rendimento da poupança no último mês, com a TR, segundo o Banco Central. Supõe que ele continue igual.' : `${asked ? '' : `CDI de ${formatDateAt(data.rates.asOf, 'curta', today)}, do Banco Central. `}Supõe taxa constante, sem taxas de corretora.`,
     href: '/simuladores/juros-compostos',
     suggestions: ['O que é CDI?', 'Quanto de imposto pago na renda fixa?', 'Qual o melhor investimento?'],
   };

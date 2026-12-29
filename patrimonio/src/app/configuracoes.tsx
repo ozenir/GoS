@@ -89,14 +89,18 @@ export default function Configuracoes() {
       </Group>
       </Spot>
       {linked && sharing ? (
+        <Spot id="config.modo">
         <SpaceList title="Modo da conta" footer={spaces.length ? 'O app inteiro mostra só o que está no modo escolhido, e é nele que fica o que você registra.' : undefined}>
           <Row icon="users" title="Espaços compartilhados" sub={spaces.length ? 'Pessoas e convites' : 'Para a família registrar junto'} chevron href="/espacos" />
         </SpaceList>
+        </Spot>
       ) : null}
+      <Spot id="config.aparencia">
       <View style={{ gap: space.sm }}>
         <Txt variant="sub" tone="secondary" style={{ marginLeft: space.lg }}>Aparência</Txt>
         <Segmented label="Tema" value={settings.theme} onChange={(theme) => setSettings({ theme })} options={[{ value: 'system', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }]} />
       </View>
+      </Spot>
       <Spot id="config.privacidade">
       <Group title="Privacidade" footer={canLock ? 'Ao sair do app, a tela é coberta e a volta pede biometria ou senha.' : Platform.OS === 'web' ? 'O bloqueio usa a biometria do celular e não funciona no navegador.' : 'Para bloquear o app, ative biometria ou senha nos ajustes deste aparelho.'}>
         <Row first icon="eye-off" title="Ocultar valores" trailing={<Toggle label="Ocultar valores" value={settings.hideValues} onChange={(hideValues) => setSettings({ hideValues })} />} />
@@ -108,12 +112,14 @@ export default function Configuracoes() {
         <Row icon="lightbulb" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
       <Install />
+      <Spot id="config.servidor">
       <Group title={linked ? 'Conta' : 'Servidor'} footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
         {linked
           ? <Row first icon="shield-check" title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />
           : <Row first icon="refresh-cw" title="Sincronização" value="Desligada" chevron href="/servidor" />}
         {manager ? <Row icon="users" title="Usuários" chevron href="/usuarios" /> : null}
       </Group>
+      </Spot>
       <Spot id="config.backup" style={{ gap: space.md }}>
       <Group title="Seus dados" footer={shared ? `O backup leva só o que está em ${shared.name}, sem criptografia. Para restaurar um, volte para o Pessoal.` : 'O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.'}>
         <Row first icon="upload" title="Exportar backup" onPress={() => attempt(async () => { setOut(null); setOut(await exportBackup()); })} chevron />

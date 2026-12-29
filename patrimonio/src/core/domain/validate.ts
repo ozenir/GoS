@@ -1,5 +1,5 @@
 import type {
-  Account, AppSettings, Budget, Category, CategoryRule, Connection, CreditCard, Debt, FinanceData, Goal, GoalPlan, Investment, NetWorthSnapshot, PhysicalAsset,
+  Account, AppSettings, AssetClass, Budget, Category, CategoryRule, Connection, CreditCard, Debt, FinanceData, Goal, GoalPlace, GoalPlan, Investment, NetWorthSnapshot, PhysicalAsset,
   ScheduledItem, Transaction, UserProfile,
 } from '../types';
 import { categoryById, COLOR_SLOTS, isCategoryId, isCustomId, TRANSFER_CATEGORY_ID } from './categories';
@@ -108,12 +108,19 @@ export function transaction(v: unknown): Transaction {
   });
 }
 
-function goalPlan(v: unknown): GoalPlan {
+const ASSET_CLASSES: AssetClass[] = ['cdb', 'tesouro', 'lci_lca', 'fundos', 'acoes', 'etf', 'fii', 'cripto', 'poupanca'];
+function goalPlace(v: unknown): GoalPlace {
+  const o = obj(v, 'Onde guardar');
+  return clean({ assetClass: oneOf(o.assetClass, ASSET_CLASSES, 'tipo de aplicação'), rateLabel: opt(o.rateLabel, (x) => text(x, 'a taxa', 60)), institutionId: opt(o.institutionId, id) });
+}
+
+function goalPlan(v: unknown): Partial<GoalPlan> {
   const o = obj(v, 'Projeção da meta');
-  return {
-    inflation: finite(o.inflation, 0, 1, 'a inflação'), yieldRate: finite(o.yieldRate, 0, 1, 'o rendimento'), raise: finite(o.raise, 0, 1, 'o reajuste'),
-    price: oneOf(o.price, ['inflacao', 'desvaloriza', 'fixo'], 'variação do preço'), depreciation: finite(o.depreciation, 0, 0.9, 'a desvalorização'),
-  };
+  return clean({
+    inflation: opt(o.inflation, (x) => finite(x, 0, 1, 'a inflação')), yieldRate: opt(o.yieldRate, (x) => finite(x, 0, 1, 'o rendimento')), raise: opt(o.raise, (x) => finite(x, 0, 1, 'o reajuste')),
+    price: opt(o.price, (x) => oneOf(x, ['inflacao', 'desvaloriza', 'fixo'], 'variação do preço')), depreciation: opt(o.depreciation, (x) => finite(x, 0, 0.9, 'a desvalorização')),
+    place: opt(o.place, goalPlace), cdiLong: opt(o.cdiLong, (x) => finite(x, 0, 1, 'o CDI')),
+  });
 }
 
 export function goal(v: unknown): Goal {
@@ -123,7 +130,7 @@ export function goal(v: unknown): Goal {
     kind: oneOf(o.kind, ['reserva', 'imovel', 'veiculo', 'viagem', 'independencia', 'patrimonio', 'outro'], 'tipo de meta'),
     target: cents(o.target, 'o valor desejado', { min: 1 }), saved: cents(o.saved, 'o valor acumulado'), deadline: date(o.deadline, 'o prazo'),
     monthlyContribution: cents(o.monthlyContribution, 'o aporte mensal'), createdAt: date(o.createdAt, 'a criação'),
-    plan: opt(o.plan, goalPlan),
+    plan: opt(o.plan, goalPlan), investmentId: opt(o.investmentId, id),
   });
 }
 
@@ -139,7 +146,7 @@ export function investment(v: unknown): Investment {
   if (history.some((h, i) => i > 0 && h.month === history[i - 1].month)) return fail('Histórico: há meses repetidos.');
   return clean({
     id: id(o.id), name: text(o.name, 'o nome do investimento', 80),
-    assetClass: oneOf(o.assetClass, ['cdb', 'tesouro', 'lci_lca', 'fundos', 'acoes', 'etf', 'fii', 'cripto', 'poupanca'], 'tipo de ativo'),
+    assetClass: oneOf(o.assetClass, ASSET_CLASSES, 'tipo de ativo'),
     institutionId: text(o.institutionId, 'a instituição', 60), invested: cents(o.invested, 'o valor aplicado'), startDate: date(o.startDate, 'a aplicação'),
     rateLabel: opt(o.rateLabel, (x) => text(x, 'a taxa', 80)), maturity: opt(o.maturity, (x) => date(x, 'o vencimento')),
     liquidity: oneOf(o.liquidity, ['diaria', 'vencimento', 'd1', 'd2', 'd30'], 'liquidez'), taxes: cents(o.taxes, 'os impostos'),

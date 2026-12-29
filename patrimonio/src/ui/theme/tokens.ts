@@ -46,6 +46,13 @@ export interface Palette {
   scrim: string;
   shadow: string;
   bar: string;
+  /** Vidro: fundo, contorno iluminado, faixa colorida e superfícies sobre ele. */
+  glass: string;
+  glassEdge: string;
+  glassBand: readonly [string, string];
+  glassTail: string;
+  glassFill: string;
+  glassTrack: string;
 }
 
 export const light: Palette = {
@@ -80,6 +87,12 @@ export const light: Palette = {
   scrim: 'rgba(8,8,16,0.42)',
   shadow: '#1B1B3A',
   bar: 'rgba(250,250,252,0.78)',
+  glass: 'rgba(250,249,255,0.68)',
+  glassEdge: 'rgba(255,255,255,0.80)',
+  glassBand: ['rgba(170,104,255,0.26)', 'rgba(112,126,255,0.20)'],
+  glassTail: 'rgba(232,222,255,0.86)',
+  glassFill: 'rgba(255,255,255,0.58)',
+  glassTrack: 'rgba(40,20,80,0.14)',
 };
 
 export const dark: Palette = {
@@ -114,6 +127,12 @@ export const dark: Palette = {
   scrim: 'rgba(0,0,0,0.62)',
   shadow: '#000000',
   bar: 'rgba(24,24,30,0.78)',
+  glass: 'rgba(30,28,40,0.58)',
+  glassEdge: 'rgba(255,255,255,0.20)',
+  glassBand: ['rgba(164,92,255,0.34)', 'rgba(92,104,255,0.22)'],
+  glassTail: 'rgba(62,46,98,0.84)',
+  glassFill: 'rgba(255,255,255,0.12)',
+  glassTrack: 'rgba(255,255,255,0.18)',
 };
 
 /** Cor por posição fixa da categoria; a posição nunca muda com filtros. */

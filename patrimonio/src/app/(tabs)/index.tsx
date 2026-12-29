@@ -110,6 +110,7 @@ function Header() {
   const search = () => router.navigate({ pathname: '/movimentacoes', params: { busca: '1' } });
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <Spot id="inicio.foto" radius={20} style={{ flex: 1 }}>
       <Press accessibilityLabel={`${name}, abrir configurações${mode ? `. Conta no modo ${mode.name}` : ''}`} onPress={() => router.push('/configuracoes')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flex: 1, minHeight: 48 }}>
         {wide ? null : <Avatar name={name} mode />}
         <View style={{ flex: 1 }}>
@@ -117,6 +118,7 @@ function Header() {
           <Txt variant={wide ? 'title' : 'headline'} numberOfLines={1}>{name}</Txt>
         </View>
       </Press>
+      </Spot>
       {wide ? (
         <Press accessibilityLabel="Buscar movimentações" onPress={search} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 320, height: 48, borderRadius: radius.lg, paddingHorizontal: space.lg, backgroundColor: c.surface }}>
           <Icon name="search" size={19} color={c.textSecondary} />

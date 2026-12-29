@@ -22,6 +22,7 @@ import { correctInvestment, openInvestment, reviseInvestment } from '../domain/i
 import { contributionId, debtPaidIn, debtPaymentId, hasFixedCategory, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks, withdrawalId } from '../domain/links';
 import { splitInstallments } from '../domain/money';
 import { rollSnapshots } from '../domain/networth';
+import { liveGoal } from '../domain/goals';
 import { liveInvestments, stampValues, yieldOf } from '../domain/yield';
 import { connectionAccountId, createDemoProvider, type OpenFinanceProvider, syncStart } from '../domain/openfinance';
 import { normalizeMerchant, normalizeText } from '../domain/text';
@@ -169,6 +170,7 @@ export const useFinance = create<FinanceStore>()(
     (set, get) => {
       const uses = (t: Transaction, accountId: ID) => t.accountId === accountId || t.toAccountId === accountId;
       const accountExists = (id: ID) => (get().accounts.some((a) => a.id === id) ? id : check.fail('A conta escolhida não existe mais.'));
+      const freeInvestment = (g: Goal) => { if (g.investmentId && get().goals.some((x) => x.id !== g.id && x.investmentId === g.investmentId)) check.fail('Este investimento já guarda o dinheiro de outra meta.'); };
 
       /** Busca e mescla os dados de uma conexão. O estado é relido depois da espera: o usuário pode ter mexido no meio. */
       const pull = async (connectionId: ID, institutionId: string): Promise<void> => {
@@ -338,14 +340,20 @@ export const useFinance = create<FinanceStore>()(
 
         addGoal(g) {
           const next = check.goal({ createdAt: systemToday(), ...g, id: newId() });
+          freeInvestment(next);
           set((s) => ({ goals: [...s.goals, next] }));
           return next.id;
         },
-        updateGoal(id, patch) { set((s) => ({ goals: replace(s.goals, check.goal({ ...find(s.goals, id, 'Meta'), ...patch, id })) })); },
+        updateGoal(id, patch) {
+          const next = check.goal({ ...find(get().goals, id, 'Meta'), ...patch, id });
+          freeInvestment(next);
+          set((s) => ({ goals: replace(s.goals, next) }));
+        },
         removeGoal(id) { set((s) => ({ goals: without(s.goals, find(s.goals, id, 'Meta').id) })); },
         contributeToGoal(id, amount) {
           const g = find(get().goals, id, 'Meta');
           if (!Number.isSafeInteger(amount) || amount === 0) check.fail('Informe o valor do aporte.');
+          if (liveGoal(g, systemToday(), get()).investment) check.fail('O dinheiro desta meta está em um investimento. Registre o aporte nele.');
           if (g.saved + amount < 0) check.fail('A retirada é maior que o valor guardado na meta.');
           set((s) => ({ goals: replace(s.goals, check.goal({ ...g, saved: g.saved + amount })) }));
         },
@@ -412,7 +420,19 @@ export const useFinance = create<FinanceStore>()(
           const next = check.investment(openInvestment({ ...item, currentValue: item.invested }, systemToday()));
           set((s) => ({ investments: replace(s.investments, next) }));
         },
-        removeInvestment(id) { set((s) => ({ investments: without(s.investments, find(s.investments, id, 'Investimento').id) })); },
+        removeInvestment(id) {
+          find(get().investments, id, 'Investimento');
+          const today = systemToday();
+          set((s) => ({
+            investments: without(s.investments, id),
+            // A meta guarda o último valor e onde o dinheiro estava.
+            goals: s.goals.map((g) => {
+              if (g.investmentId !== id) return g;
+              const { goal: { investmentId: _, ...rest }, plan } = liveGoal(g, today, s);
+              return check.goal({ ...rest, plan: { ...g.plan, place: plan.place } });
+            }),
+          }));
+        },
 
         addAsset(a) {
           const next = check.asset({ ...a, id: newId() });

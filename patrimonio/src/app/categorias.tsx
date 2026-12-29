@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { Spot } from '@/ui/tour/Spot';
 
 import { type Category, isCustomId, useCategories, useCategory, useCategoryMoves, useFinance, type CategoryMove } from '@/core';
 import { EmptyState, InlineError, Toggle } from '@/ui/components/Bits';
@@ -46,11 +47,15 @@ export default function Categorias() {
       ) : null}
 
       {own.length ? (
+        <Spot id="categorias.suas">
         <Group title="Suas categorias">
           {own.map((x, i) => <Row key={x.id} first={i === 0} leading={<CategoryTile categoryId={x.id} size={36} />} title={x.name} sub={x.kind === 'receita' ? 'Receita' : undefined} chevron={!viewOnly} onPress={viewOnly ? undefined : () => setForm({ editing: x })} />)}
         </Group>
+        </Spot>
       ) : viewOnly ? null : (
+        <Spot id="categorias.suas">
         <Card><EmptyState compact icon="tags" title="Falta alguma?" body="Crie uma categoria sua, com o nome, o desenho e a cor que quiser." action="Nova categoria" onAction={() => setForm({})} /></Card>
+        </Spot>
       )}
 
       {(['despesa', 'receita'] as const).map((kind) => (

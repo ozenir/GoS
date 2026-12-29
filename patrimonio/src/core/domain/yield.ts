@@ -1,8 +1,9 @@
 import type { AssetClass, Cents, DateISO, Investment, MarketRates, MonthISO } from '../types';
 import { ACCRUAL_CLASSES } from './categories';
 import { addDays, addMonthsToMonth, dayInMonth, dayOf, diffDays, diffMonthsOfMonth, maxDate, minDate, monthEnd, monthLength, monthOf, monthRange, monthStart } from './dates';
-import { ipcaYear } from './rates';
+import { ipcaYear, savingsYear } from './rates';
 import { PAST_RATES } from './rates-table';
+import { incomeTaxByDays, LETTER_TAX, LETTER_TAX_FROM } from './tax';
 
 /** O que foi contratado. `pct` multiplica o índice (105% do CDI = 1,05); `spread` é ao ano, somado a ele. */
 export interface Yield { index: 'cdi' | 'ipca' | 'pre' | 'poupanca'; pct: number; spread: number }
@@ -37,7 +38,7 @@ export const yieldOf = (i: Pick<Investment, 'rateLabel' | 'assetClass'>): Yield 
 /** Quanto rende em um ano com as taxas de hoje. */
 export function yearlyRate(y: Yield, rates: MarketRates): number {
   const base = y.index === 'cdi' ? Math.pow(1 + (Math.pow(1 + rates.cdiYear, 1 / 252) - 1) * y.pct, 252) - 1
-    : y.index === 'ipca' ? ipcaYear(rates) : y.index === 'poupanca' ? Math.pow(1 + PAST_RATES.savings.at(-1)! / 100, 12) - 1 : 0;
+    : y.index === 'ipca' ? ipcaYear(rates) : y.index === 'poupanca' ? savingsYear(rates) : 0;
   return (1 + base) * (1 + y.spread) - 1;
 }
 
@@ -83,7 +84,7 @@ export function growthFactor(y: Yield, rates: MarketRates, from: DateISO, to: Da
     if (y.index === 'cdi') f *= cdiPart(rates, month, a, b, y.pct);
     else {
       const k = diffMonthsOfMonth(PAST_RATES.from, month);
-      const rate = y.index === 'ipca' ? monthly(rates, month).ipca : (PAST_RATES.savings[Math.max(0, k)] ?? PAST_RATES.savings.at(-1)!) / 100;
+      const rate = y.index === 'ipca' ? monthly(rates, month).ipca : rates.savings[month] ?? (PAST_RATES.savings[Math.max(0, k)] ?? PAST_RATES.savings.at(-1)!) / 100;
       f *= Math.pow(1 + rate, diffDays(a, b) / monthLength(month));
     }
   }
@@ -200,12 +201,13 @@ export function liveInvestments(list: readonly Investment[], rates: MarketRates,
   return out;
 }
 
-/** Imposto se resgatasse hoje: IOF nos primeiros 30 dias e IR regressivo sobre o ganho. LCI, LCA e poupança são isentas. */
+/** Imposto se resgatasse hoje: IOF nos primeiros 30 dias e IR regressivo sobre o ganho. Poupança é isenta. */
 export function estimatedTax(inv: Investment, today: DateISO): { rate: number; amount: Cents } | null {
+  if (inv.assetClass === 'lci_lca' && inv.startDate >= LETTER_TAX_FROM) return { rate: LETTER_TAX, amount: Math.round(Math.max(0, inv.currentValue - inv.invested) * LETTER_TAX) };
   if (inv.assetClass !== 'cdb' && inv.assetClass !== 'tesouro') return null;
   const days = Math.max(1, diffDays(inv.startDate, today));
   const gain = Math.max(0, inv.currentValue - inv.invested);
   const iof = days < 30 ? Math.floor(100 - days * 100 / 30) / 100 : 0;
-  const rate = days <= 180 ? 0.225 : days <= 360 ? 0.2 : days <= 720 ? 0.175 : 0.15;
+  const rate = incomeTaxByDays(days);
   return { rate, amount: Math.round(gain * iof + gain * (1 - iof) * rate) };
 }

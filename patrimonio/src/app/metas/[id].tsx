@@ -16,7 +16,9 @@ import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { GOAL_KIND, monthsText } from '@/ui/domain/format';
 import { goalStatus } from '@/ui/domain/Goal';
-import { GoalProjectionView, NeedText } from '@/ui/domain/GoalProjection';
+import { NeedText } from '@/ui/domain/GoalParts';
+import { GoalProjectionView } from '@/ui/domain/GoalProjection';
+import { InvestmentFlow } from '@/ui/domain/InvestmentFlow';
 import { haptic } from '@/ui/haptics';
 import { Money, useMoney } from '@/ui/money';
 import { space, useTheme } from '@/ui/theme';
@@ -48,7 +50,7 @@ export default function Meta() {
       {done ? null : <GoalProjectionView g={g} />}
       <Group title="Detalhes">
         <Row first title="Valor desejado" sub="A preços de hoje" value={money(g.goal.target)} />
-        <Row title="Acumulado" value={money(g.goal.saved)} />
+        <Row title="Acumulado" sub={g.investment ? `Valor de hoje de ${g.investment.name}` : undefined} value={money(g.goal.saved)} />
         <Row title="Falta" value={money(Math.max(0, g.goal.target - g.goal.saved))} />
         <Row title="Prazo" value={formatDate(g.goal.deadline, 'curta')} sub={done ? undefined : g.monthsLeft > 0 ? `Faltam ${monthsText(g.monthsLeft)}` : 'Prazo encerrado'} />
         {done ? null : (
@@ -59,8 +61,8 @@ export default function Meta() {
           </>
         )}
       </Group>
-      <Sheet visible={adding} onClose={() => setAdding(false)} title="Quanto você guardou?">
-        {adding ? <Contribute id={g.goal.id} suggested={g.goal.monthlyContribution} onDone={() => setAdding(false)} /> : <View style={{ height: 240 }} />}
+      <Sheet visible={adding} onClose={() => setAdding(false)} title={g.investment ? `Aporte em ${g.investment.name}` : 'Quanto você guardou?'}>
+        {adding && g.investment ? <InvestmentFlow id={g.investment.id} suggested={g.goal.monthlyContribution} onDone={() => setAdding(false)} /> : adding ? <Contribute id={g.goal.id} suggested={g.goal.monthlyContribution} onDone={() => setAdding(false)} /> : <View style={{ height: 240 }} />}
       </Sheet>
     </Screen>
   );

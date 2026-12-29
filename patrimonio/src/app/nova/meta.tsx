@@ -1,18 +1,21 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { goalPlan, goalProgress, useFinance, useToday, type GoalKind, type GoalPrice } from '@/core';
+import { formatMoney, goalProgress, liveGoal, useFinance, useToday, type GoalKind, type GoalPrice } from '@/core';
 import { Chip, Notice, Segmented } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
 import { confirm, toast } from '@/ui/components/Feedback';
 import { DateField } from '@/ui/components/Dates';
 import { AmountInput, MoneyField, TextField } from '@/ui/components/Form';
+import { Row } from '@/ui/components/Rows';
 import { goBack, ModalScreen } from '@/ui/components/Screen';
 import { Txt } from '@/ui/components/Txt';
 import { GOAL_KIND } from '@/ui/domain/format';
-import { NeedText, PRICE_HINT, PRICE_OPTIONS } from '@/ui/domain/GoalProjection';
+import { NeedText } from '@/ui/domain/GoalParts';
+import { GoalPlaceSheet, placeName, type PlaceChoice } from '@/ui/domain/GoalPlace';
+import { PRICE_HINT, PRICE_OPTIONS } from '@/ui/domain/GoalProjection';
 import { haptic } from '@/ui/haptics';
 import { space } from '@/ui/theme';
 
@@ -31,14 +34,19 @@ export default function NovaMeta() {
   const [monthly, setMonthly] = useState(existing?.monthlyContribution ?? 0);
   // Sem escolha da pessoa, o comportamento do preço acompanha o tipo da meta.
   const [picked, setPicked] = useState<GoalPrice | undefined>(existing?.plan?.price);
-  const base = goalPlan({ kind, plan: existing?.plan });
-  const price = picked ?? base.price;
-  const plan = { ...base, price };
-  const g = goalProgress({ id: 'rascunho', name, kind, target, saved, deadline, monthlyContribution: monthly, createdAt: today, plan }, today);
+  const [choice, setChoice] = useState<PlaceChoice>({ place: existing?.plan?.place, yieldRate: existing?.plan?.yieldRate, investmentId: existing?.investmentId });
+  const [placing, setPlacing] = useState(false);
+  const investments = useFinance((s) => s.investments);
+  const rates = useFinance((s) => s.rates);
+  const plan = { ...existing?.plan, price: picked, place: choice.place, yieldRate: choice.yieldRate };
+  const market = { investments, rates };
+  const draft = { id: existing?.id ?? 'rascunho', name, kind, target, saved, deadline, monthlyContribution: monthly, createdAt: today, plan, investmentId: choice.investmentId };
+  const g = goalProgress(draft, today, market);
+  const { price } = g.projection.plan;
 
   const save = () => {
     if (target <= 0) throw new Error('Informe o valor da meta.');
-    const data = { name: name.trim() || GOAL_KIND[kind].label, kind, target, saved, deadline, monthlyContribution: monthly, plan: picked ? plan : undefined };
+    const data = { name: name.trim() || GOAL_KIND[kind].label, kind, target, saved, deadline, monthlyContribution: monthly, plan: Object.values(plan).some((v) => v !== undefined) ? plan : undefined, investmentId: choice.investmentId };
     if (existing) update(existing.id, data);
     else add(data);
     haptic.success();
@@ -63,10 +71,14 @@ export default function NovaMeta() {
       </View>
       <Group>
         <TextField first label="Nome" value={name} onChange={setName} placeholder={GOAL_KIND[kind].label} maxLength={40} returnKeyType="done" />
-        <MoneyField label="Já guardado" value={saved} onChange={setSaved} />
+        {g.investment ? null : <MoneyField label="Já guardado" value={saved} onChange={setSaved} />}
         <DateField label="Prazo" quick="prazo" value={deadline} min={today} onChange={(d) => d && setDeadline(d)} />
         <MoneyField label="Aporte mensal" value={monthly} onChange={setMonthly} />
       </Group>
+      <Group footer={g.investment ? `O acumulado da meta é o valor de hoje do investimento: ${formatMoney(g.goal.saved)}.` : choice.place ? undefined : 'CDB, Tesouro, LCI, poupança: compare quanto cada um junta até o prazo.'}>
+        <Row first icon="landmark" title="Onde guardar" sub={g.investment?.name ?? (choice.place ? placeName(choice.place) : 'Escolher')} chevron onPress={() => { Keyboard.dismiss(); setPlacing(true); }} />
+      </Group>
+      <GoalPlaceSheet visible={placing} onClose={() => setPlacing(false)} goal={liveGoal(draft, today, market).goal} onPick={(c) => { if (g.investment && !c.investmentId) setSaved(g.goal.saved); setChoice(c); setPlacing(false); }} />
       <View style={{ gap: space.sm }}>
         <Txt variant="callout" tone="secondary" style={{ marginLeft: space.xs }}>Preço até o prazo</Txt>
         <Segmented label="Preço até o prazo" value={price} onChange={setPicked} options={PRICE_OPTIONS} />

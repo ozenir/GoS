@@ -105,7 +105,7 @@ export function smartAlerts(data: FinanceData, today: DateISO): SmartAlert[] {
     }
   }
 
-  for (const g of data.goals.map((x) => goalProgress(x, today))) {
+  for (const g of data.goals.map((x) => goalProgress(x, today, data))) {
     if (g.onTrack) continue;
     add('atencao', `meta:${g.goal.id}:${month}`, `Meta "${g.goal.name}" abaixo do ritmo`,
       g.goal.deadline < today ? `O prazo terminou com ${formatPct(g.pct, 0)} concluído. Defina uma nova data.`

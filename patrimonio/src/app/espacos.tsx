@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
+import { Spot } from '@/ui/tour/Spot';
 
 import { createSpace, deleteSpace, inviteToSpace, joinSpace, leaveSpace, listSpaces, removeFromSpace, renameSpace, setSpaceAccess, type SpaceAccess, type SpaceMember, type SpaceWithPeople, useFinance } from '@/core';
 import { InlineError, Notice, Skeleton } from '@/ui/components/Bits';
@@ -79,7 +80,7 @@ export default function Espacos() {
     <Screen title="Espaços compartilhados" demoNotice={false}>
       <Txt variant="body" tone="secondary">Em um espaço, vocês veem as mesmas contas e movimentações. O que está no Pessoal continua só com você.</Txt>
       <InlineError message={open ? null : error} />
-      {some ? <SpaceList /> : null}
+      {some ? <Spot id="espacos.como"><SpaceList /></Spot> : null}
       {list?.map((s) => {
         const mine = s.acesso === 'dono';
         const owners = s.pessoas.filter((p) => p.acesso === 'dono').length;
@@ -100,12 +101,14 @@ export default function Espacos() {
       })}
       {!list && !error ? <Skeleton height={160} /> : null}
       {list && !list.length ? (
+        <Spot id="espacos.como">
         <Card style={{ gap: space.md }}>
           <Txt variant="headline">Comece pela casa</Txt>
           <Txt variant="callout" tone="secondary">Crie um espaço, cadastre nele a conta que paga as despesas de todos e convide quem mora com você. Cada pessoa entra com a própria conta, e o app mostra quem registrou o quê.</Txt>
           <Button icon="house" label="Criar espaço" onPress={() => show('criar', null, 'Casa')} />
           <Button kind="plain" label="Entrar com um código" onPress={() => show('entrar')} />
         </Card>
+        </Spot>
       ) : list ? (
         <Group>
           <Row first icon="plus" title="Criar outro espaço" onPress={() => show('criar')} />

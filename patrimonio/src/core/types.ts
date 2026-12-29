@@ -109,6 +109,16 @@ export interface GoalPlan {
   price: GoalPrice;
   /** Perda por uso e idade, além da inflação. Só vale com price 'desvaloriza'. */
   depreciation: number;
+  /** Onde o dinheiro fica. Com taxa conhecida, ela vale no lugar de `yieldRate`. */
+  place?: GoalPlace;
+  /** Para onde o CDI vai em dois anos. Ausente: a previsão do mercado, do Boletim Focus. */
+  cdiLong?: number;
+}
+export interface GoalPlace {
+  assetClass: AssetClass;
+  /** Texto livre, como no investimento. */
+  rateLabel?: string;
+  institutionId?: string;
 }
 export interface Goal {
   id: ID;
@@ -121,7 +131,10 @@ export interface Goal {
   monthlyContribution: Cents;
   createdAt: DateISO;
   /** Ausente: valem as hipóteses padrão do tipo de meta. */
-  plan?: GoalPlan;
+  /** Só o que a pessoa mudou: o resto acompanha as taxas do dia. */
+  plan?: Partial<GoalPlan>;
+  /** Investimento que guarda o dinheiro da meta: o acumulado passa a ser o valor dele. */
+  investmentId?: ID;
 }
 
 export type AssetClass =
@@ -210,6 +223,14 @@ export interface MarketRates {
   /** Taxas do dia, ao ano. */
   cdiYear: number;
   selic: number;
+  /** Rendimento mensal da poupança com aniversário no dia 1º de cada mês da janela. */
+  savings: Record<MonthISO, number>;
+  /** Meta de inflação em vigor. */
+  target: number;
+  /** Boletim Focus: a mediana do mercado para a Selic no fim do ano e o IPCA do ano. */
+  focus: { asOf: DateISO; selic: Record<string, number>; ipca: Record<string, number> };
+  /** Última consulta que deu certo, neste aparelho. */
+  checkedAt?: string;
 }
 
 export interface UserProfile {
@@ -293,10 +314,17 @@ export interface GoalProjection {
   cost: Cents;
   inflation: Cents;
   depreciation: Cents;
-  /** Dinheiro no prazo: hoje + contributions + earnings = balance. */
+  /** Dinheiro no prazo: hoje + contributions + earnings - tax = balance. */
   balance: Cents;
   contributions: Cents;
   earnings: Cents;
+  /** Imposto se tudo fosse resgatado no prazo. */
+  tax: Cents;
+  /** Rendimento médio por ano até o prazo, já sem imposto, e o que sobra dele depois da inflação. */
+  netRate: number;
+  realRate: number;
+  /** Falso quando o rendimento é só a hipótese da pessoa. */
+  priced: boolean;
   /** Positivo sobra, negativo falta. */
   gap: Cents;
   /** O que `balance` compraria, em dinheiro de hoje. */
@@ -309,7 +337,9 @@ export interface GoalProjection {
   series: { month: number; cost: Cents; balance: Cents }[];
 }
 export interface GoalProgress {
+  /** `saved` já é o valor de hoje do investimento ligado, se houver. */
   goal: Goal;
+  investment: Investment | null;
   pct: number;
   monthsLeft: number;
   /** Aporte que, começando agora e reajustado todo ano, chega ao preço no prazo. */

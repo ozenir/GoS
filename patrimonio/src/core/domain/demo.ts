@@ -246,9 +246,9 @@ export function demoData(today: DateISO, name = 'Marina'): FinanceData {
   ];
   data.budgets = budgets.map(([categoryId, amount]) => ({ categoryId, amount }));
   data.goals = [
-    { id: 'demo-m-reserva', name: 'Reserva de emergência', kind: 'reserva', target: 3_600_000, saved: 1_980_000, deadline: addMonths(today, 30), monthlyContribution: 60_000, createdAt: addMonths(today, -14) },
-    { id: 'demo-m-imovel', name: 'Entrada do apartamento', kind: 'imovel', target: 8_000_000, saved: 2_140_000, deadline: addMonths(today, 84), monthlyContribution: 55_000, createdAt: addMonths(today, -12) },
-    { id: 'demo-m-carro', name: 'Trocar de carro', kind: 'veiculo', target: 9_500_000, saved: 2_450_000, deadline: addMonths(today, 42), monthlyContribution: 75_000, createdAt: addMonths(today, -10) },
+    { id: 'demo-m-reserva', name: 'Reserva de emergência', kind: 'reserva', target: 3_600_000, saved: 1_980_000, deadline: addMonths(today, 30), monthlyContribution: 60_000, plan: { place: { assetClass: 'tesouro', rateLabel: 'Selic', institutionId: 'nubank' } }, createdAt: addMonths(today, -14) },
+    { id: 'demo-m-imovel', name: 'Entrada do apartamento', kind: 'imovel', target: 8_000_000, saved: 2_140_000, deadline: addMonths(today, 84), monthlyContribution: 55_000, plan: { place: { assetClass: 'tesouro', rateLabel: 'IPCA + 6%', institutionId: 'xp' } }, createdAt: addMonths(today, -12) },
+    { id: 'demo-m-carro', name: 'Trocar de carro', kind: 'veiculo', target: 9_500_000, saved: 2_450_000, deadline: addMonths(today, 42), monthlyContribution: 75_000, plan: { place: { assetClass: 'cdb', rateLabel: '105% do CDI', institutionId: 'inter' } }, createdAt: addMonths(today, -10) },
     { id: 'demo-m-viagem', name: 'Viagem a Portugal', kind: 'viagem', target: 1_200_000, saved: 890_000, deadline: addMonths(today, 8), monthlyContribution: 40_000, createdAt: addMonths(today, -9) },
   ];
   const from = addMonthsToMonth(now, -2);

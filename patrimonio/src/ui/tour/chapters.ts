@@ -4,9 +4,12 @@ import type { IconName } from '../icons';
 
 export type Pose = 'aceno' | 'feliz' | 'legal' | 'moeda' | 'risada' | 'surpresa';
 
+/** Os dados, mais o vínculo com o servidor quando houver. */
+type Data = FinanceData & { link?: object | null };
+
 export interface Step {
   /** Tela onde a explicação acontece. */
-  path: string | ((s: FinanceData) => string);
+  path: string | ((s: Data) => string);
   /** `id` do <Spot> iluminado; sem ele, o balão fica no centro. */
   target?: string;
   pose: Pose;
@@ -17,7 +20,7 @@ export interface Step {
   /** Convite para mexer no próprio elemento, que fica tocável. */
   play?: string;
   /** O passo só entra quando a tela tem o que mostrar. */
-  when?: (s: FinanceData) => boolean;
+  when?: (s: Data) => boolean;
   /** Se não couber inteiro, mostra o fim: é onde está o gráfico do cartão. */
   end?: boolean;
 }
@@ -43,7 +46,14 @@ const metaAberta = (s: FinanceData) => s.goals.find((g) => g.saved < g.target &&
 const naMeta = (s: FinanceData) => { const g = metaAberta(s); return g ? `/metas/${g.id}` : '/planejamento'; };
 const comProjecao = (s: FinanceData) => !!metaAberta(s);
 const comSalario = (s: FinanceData) => s.transactions.some((t) => t.type === 'receita' && t.categoryId === 'salario');
-const sem = (f: (s: FinanceData) => boolean) => (s: FinanceData) => !f(s);
+const sem = (f: (s: Data) => boolean) => (s: Data) => !f(s);
+const noServidor = (s: Data) => !!s.link;
+const lancamento = (s: FinanceData) => { const t = s.transactions.find((x) => x.type === 'despesa') ?? s.transactions[0]; return t ? `/transacao/${t.id}` : '/movimentacoes'; };
+/** O investimento com taxa contratada é o que tem comparação para explicar. */
+const comTaxa = (s: FinanceData) => s.investments.find((x) => x.rateLabel);
+const noInvestimento = (s: FinanceData) => { const x = comTaxa(s); return x ? `/investimentos/${x.id}` : '/investimentos'; };
+/** Celular com o app ainda aberto pelo navegador. */
+const noNavegador = () => typeof document !== 'undefined' && /iPhone|iPad|Android/.test(navigator.userAgent) && !globalThis.matchMedia?.('(display-mode: standalone)').matches;
 
 export const CHAPTERS: Chapter[] = [
   {
@@ -143,6 +153,18 @@ export const CHAPTERS: Chapter[] = [
         tip: 'Arraste a linha para a esquerda para trocar a categoria ou excluir.',
       },
       {
+        path: lancamento, target: 'transacao.detalhes', when: mov, pose: 'moeda',
+        title: 'Por dentro de um lançamento',
+        body: 'Conta, forma de pagamento, parcela: está tudo aqui. Toque em **Categoria** para corrigir só ela, ou no lápis, no alto da tela, para mudar o resto.',
+        tip: 'Se você pedir, o app aprende a categoria e faz igual nas próximas compras do mesmo lugar.',
+      },
+      {
+        path: '/categorias', target: 'categorias.suas', pose: 'feliz',
+        title: 'Categorias do seu jeito',
+        body: 'O app já vem com mais de 30. Faltou alguma? Crie a sua com nome, desenho e cor, e ela passa a aparecer na hora de registrar.',
+        tip: 'Você volta a esta tela por Mais, em Configurações.',
+      },
+      {
         path: '/movimentacoes', target: 'extrato.busca', pose: 'legal',
         title: 'Ache qualquer gasto',
         body: 'Escreva o nome da loja, uma categoria ou o valor. A lista vai diminuindo enquanto você digita.',
@@ -228,7 +250,7 @@ export const CHAPTERS: Chapter[] = [
         path: '/planejamento', target: 'planejar.proximos', pose: 'feliz',
         title: 'O que vem por aí',
         body: 'As próximas contas a pagar, faturas e valores a receber, em ordem de data. Nada de vencimento esquecido.',
-        tip: 'Deslize uma linha para a esquerda: aparecem **Categoria** e **Excluir**.',
+        tip: 'Deslize uma linha para a esquerda: aparecem **Categoria** e **Excluir**. Em uma conta que se repete, dá para tirar só aquela data.',
       },
       {
         path: '/calendario', target: 'calendario.mes', pose: 'feliz',
@@ -263,16 +285,21 @@ export const CHAPTERS: Chapter[] = [
         play: 'Deslize o dedo no gráfico e compare as duas linhas mês a mês.',
       },
       {
+        path: naMeta, target: 'meta.lugar', when: comProjecao, pose: 'legal',
+        title: 'Onde guardar o dinheiro',
+        body: 'Toque aqui para comparar CDB, Tesouro, LCI e poupança no **prazo da sua meta**, já sem imposto. Escolha a **taxa** e o **banco**, ou ligue a meta a um investimento que você já tem.',
+        tip: 'Acima da inflação é o ganho de verdade: o que sobra depois que os preços sobem.',
+      },
+      {
         path: naMeta, target: 'meta.custo', when: comProjecao, pose: 'moeda',
         title: 'Como o preço futuro é feito',
         body: 'Partimos do **preço de hoje** e somamos a **inflação**. Se for algo que perde valor com o uso, como um carro, também descontamos a **desvalorização**.',
-        tip: 'Tudo pode ser mudado em Ajustar, no cartão da projeção.',
+        tip: 'A inflação é a previsão do mercado reunida pelo Banco Central. Prefere outro número? Toque em Ajustar.',
       },
       {
         path: naMeta, target: 'meta.dinheiro', when: comProjecao, pose: 'feliz',
         title: 'Quanto você vai ter',
-        body: 'É o que já guardou, mais os aportes, mais os rendimentos. A última linha, **em dinheiro de hoje**, mostra o que esse total compraria agora.',
-        tip: 'Se rende menos que a inflação, o número sobe, mas compra menos. Por isso as duas linhas importam.',
+        body: 'É o que já guardou, mais os aportes e os rendimentos, menos o imposto. A última linha, **em dinheiro de hoje**, mostra o que esse total compraria agora.',
       },
       {
         path: naMeta, target: 'meta.salario', when: (s) => comProjecao(s) && comSalario(s), pose: 'legal',
@@ -324,7 +351,7 @@ export const CHAPTERS: Chapter[] = [
       {
         path: '/investimentos', target: 'investimentos.retorno', when: invest, pose: 'moeda',
         title: 'Quanto rendeu de verdade',
-        body: 'Os dois primeiros números são o rendimento no mês e no período. **Acima da inflação** é o ganho real: o que sobra depois de descontar a alta dos preços.',
+        body: 'O primeiro número é o rendimento do mês; o segundo, o acumulado do período. **Acima da inflação** é o ganho real: o que sobra depois de descontar a alta dos preços.',
         tip: 'Rendeu 10% com inflação de 4%? Seu dinheiro cresceu perto de 6% em poder de compra.',
       },
       {
@@ -332,6 +359,12 @@ export const CHAPTERS: Chapter[] = [
         title: 'Seu dinheiro contra o CDI',
         body: 'O **CDI** é a referência da renda fixa: ficar perto ou acima dele é um bom sinal. O **IPCA** é a inflação: abaixo dele, você perde poder de compra.',
         play: 'Deslize o dedo no gráfico para comparar as três linhas em cada mês.',
+      },
+      {
+        path: '/investimentos', target: 'investimentos.taxas', when: invest, pose: 'legal',
+        title: 'Direto do Banco Central',
+        body: '**Selic**, **CDI** e **IPCA** oficiais, conferidos ao abrir o app e a cada 5 horas de uso. É com eles que um CDB de 105% do CDI rende aqui sozinho, sem você digitar nada.',
+        tip: 'Ações, fundos imobiliários e cripto não têm cotação automática. Atualize o valor deles de vez em quando.',
       },
       {
         path: '/investimentos', target: 'investimentos.crescimento', when: invest, pose: 'moeda',
@@ -343,6 +376,16 @@ export const CHAPTERS: Chapter[] = [
         title: 'Não ponha tudo na mesma cesta',
         body: 'Veja como seu dinheiro se divide por tipo de investimento ou por instituição. Uma fatia grande demais significa depender muito de um lugar só.',
         play: 'Troque entre Por classe e Por instituição e toque nas fatias.',
+      },
+      {
+        path: noInvestimento, target: 'investimento.comparacao', when: (s) => !!comTaxa(s), pose: 'surpresa',
+        title: 'Um investimento por dentro',
+        body: 'Aqui você compara o que ele rendeu com o **CDI** e a **inflação** nos mesmos dias. Logo abaixo ficam o imposto estimado e o **valor líquido**, o que sobraria se resgatasse hoje.',
+      },
+      {
+        path: noInvestimento, target: 'investimento.acoes', when: (s) => !!comTaxa(s), pose: 'moeda',
+        title: 'Colocou mais ou tirou?',
+        body: 'Use **Aportar** quando investir mais e **Resgatar** quando tirar dinheiro. O saldo da conta muda junto, e o resgate não é confundido com prejuízo.',
       },
     ],
     done: { title: 'Você enxerga o todo!', body: 'Faltam as ferramentas que transformam esses números em decisões.' },
@@ -386,7 +429,50 @@ export const CHAPTERS: Chapter[] = [
         body: 'São os avisos do sino. Cada um tem uma etiqueta que diz se é urgente ou só informação, e um toque leva ao lugar certo.',
       },
     ],
-    done: { title: 'Decisões com base em fatos!', body: 'Só falta um capítulo, curtinho e importante: cuidar dos seus dados.' },
+    done: { title: 'Decisões com base em fatos!', body: 'Agora, como usar o app em mais de um aparelho e dividir as contas com quem mora com você.' },
+  },
+  {
+    id: 'familia',
+    title: 'Família e sua conta',
+    sub: 'Modo da conta, convites e segurança',
+    icon: 'users',
+    steps: [
+      {
+        path: '/configuracoes', target: 'config.servidor', when: sem(noServidor), pose: 'surpresa',
+        title: 'Um app para a casa toda',
+        body: 'Com um **servidor** no seu computador, os mesmos dados aparecem em todos os seus aparelhos, e cada pessoa da família entra com a própria conta.',
+        tip: 'Dá para dividir as contas da casa e manter o que é só seu separado.',
+      },
+      {
+        path: '/', target: 'inicio.foto', when: noServidor, pose: 'aceno',
+        title: 'Pessoal ou da família?',
+        body: 'O desenho no canto da sua foto mostra o **modo da conta**. O cadeado é o **Pessoal**, que só você vê. A casa é um espaço **compartilhado** com outras pessoas.',
+        tip: 'O desenho aparece quando você participa de algum espaço. Antes de lançar um gasto, dê uma olhada nele.',
+      },
+      {
+        path: '/configuracoes', target: 'config.modo', when: noServidor, pose: 'legal',
+        title: 'Troque de modo aqui',
+        body: 'O app inteiro passa a mostrar só o que está no modo escolhido, e é nele que fica o que você registrar. Um modo não mistura os números do outro.',
+      },
+      {
+        path: '/espacos', target: 'espacos.como', when: noServidor, pose: 'feliz',
+        title: 'Convide quem mora com você',
+        body: 'Crie um espaço, como a **Casa**, e envie um código para cada pessoa. Você decide se ela pode registrar ou só ver, e cada movimentação mostra quem a fez.',
+        tip: 'O código vale por 24 horas e serve para uma pessoa só.',
+      },
+      {
+        path: '/servidor', target: 'conta.dados', when: noServidor, pose: 'moeda',
+        title: 'Sua conta, sua senha',
+        body: 'Aqui você troca a **senha** e cadastra um **e-mail** para recuperá-la. Ninguém consegue ver a sua senha, nem quem administra o servidor.',
+      },
+      {
+        path: '/servidor', target: 'conta.aparelhos', when: noServidor, pose: 'surpresa',
+        title: 'Onde sua conta está aberta',
+        body: 'Cada celular ou computador conectado aparece nesta lista. Viu algum que não é seu? Toque em **Desconectar** e troque a senha.',
+        tip: 'Em Atividade da conta você vê os últimos acessos.',
+      },
+    ],
+    done: { title: 'Cada um no seu espaço!', body: 'Só falta um capítulo, curtinho e importante: cuidar dos seus dados.' },
   },
   {
     id: 'dados',
@@ -400,13 +486,30 @@ export const CHAPTERS: Chapter[] = [
         body: 'Toque na foto para escolher uma imagem sua e, logo abaixo, mude o nome que o app usa para falar com você.',
       },
       {
+        path: '/configuracoes', target: 'config.aparencia', pose: 'legal',
+        title: 'Claro ou escuro?',
+        body: 'No **Automático**, o app acompanha o ajuste do seu aparelho. Se preferir, deixe sempre **Claro** ou sempre **Escuro**.',
+        play: 'Toque em Escuro e veja o app mudar. Depois, volte para o que preferir.',
+      },
+      {
+        path: '/configuracoes', target: 'config.instalar', when: noNavegador, pose: 'feliz',
+        title: 'Um ícone na tela inicial',
+        body: 'Instalado, o app abre pelo próprio ícone, em **tela cheia**, e se atualiza sozinho. O passo a passo para o seu aparelho está aqui.',
+      },
+      {
         path: '/configuracoes', target: 'config.privacidade', pose: 'surpresa',
         title: 'Sua privacidade',
         body: '**Ocultar valores** faz o mesmo que o olho do Início. **Bloquear o app** pede a biometria ou a senha do aparelho toda vez que você voltar.',
         tip: 'O bloqueio funciona no app instalado no celular, não na versão aberta pelo navegador.',
       },
       {
-        path: '/configuracoes', target: 'config.backup', pose: 'moeda',
+        path: '/configuracoes', target: 'config.backup', when: noServidor, pose: 'moeda',
+        title: 'Seus dados têm cópia',
+        body: 'Tudo fica nos seus aparelhos e no **seu servidor**, que faz um backup por dia. **Exportar backup** gera um arquivo com tudo, para você ter uma cópia a mais.',
+        tip: 'O arquivo não tem senha. Guarde em um lugar só seu.',
+      },
+      {
+        path: '/configuracoes', target: 'config.backup', when: sem(noServidor), pose: 'moeda',
         title: 'Faça backup de vez em quando',
         body: 'Seus dados ficam **neste aparelho**. Se ele se perder, eles vão junto. **Exportar backup** gera um arquivo com tudo. Com um **servidor** seu, o backup é automático e os aparelhos conversam entre si.',
         tip: 'O arquivo não tem senha. Guarde em um lugar só seu.',
@@ -421,5 +524,5 @@ export const CHAPTERS: Chapter[] = [
   },
 ];
 
-export const stepsFor = (chapter: Chapter, s: FinanceData) => chapter.steps.filter((x) => !x.when || x.when(s));
-export const pathOf = (step: Step, s: FinanceData) => (typeof step.path === 'string' ? step.path : step.path(s));
+export const stepsFor = (chapter: Chapter, s: Data) => chapter.steps.filter((x) => !x.when || x.when(s));
+export const pathOf = (step: Step, s: Data) => (typeof step.path === 'string' ? step.path : step.path(s));

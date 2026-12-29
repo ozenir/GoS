@@ -83,7 +83,7 @@ export const useCategory = (id: string): Category => useCategories().find((c) =>
 export const useFirstDate = (): DateISO => useDerived('first', [], (d, today) => d.transactions.reduce((m, t) => (t.date < m ? t.date : m), today));
 export const useCategoryMoves = (): CategoryMove[] => useDerived('moves', [], categoryMoves);
 export const useBudget = (month: MonthISO): BudgetSummary => useDerived('budget', [month], (d, today) => budgetSummary(d, month, today));
-export const useGoals = (): GoalProgress[] => useDerived('goals', [], (d, today) => d.goals.map((g) => goalProgress(g, today)));
+export const useGoals = (): GoalProgress[] => useDerived('goals', [], (d, today) => d.goals.map((g) => goalProgress(g, today, d)));
 /** Salário de um mês comum; null se nenhum foi registrado. */
 export const useMonthlySalary = (): Cents | null => useDerived('salary', [], (d, today) => monthlySalary(d.transactions, today));
 export const useCards = (): CardSummary[] => useDerived('cards', [], (d, today) => d.cards.map((c) => cardSummary(d, c, today)));

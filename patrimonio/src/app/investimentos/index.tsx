@@ -20,6 +20,8 @@ import { Spot } from '@/ui/tour/Spot';
 /** Posição fixa por classe de ativo, para a cor nunca mudar quando a carteira muda. */
 const CLASS_SLOT = { cdb: 0, tesouro: 1, lci_lca: 2, fundos: 3, acoes: 4, etf: 5, fii: 6, cripto: 7, poupanca: 8 } as const;
 
+import { when } from '@/ui/domain/when';
+
 export default function Investimentos() {
   const { cat, c } = useTheme();
   const { width, bigText } = useLayout();
@@ -106,6 +108,7 @@ export default function Investimentos() {
         </Spot>
       ) : null}
 
+      <Spot id="investimentos.taxas">
       <Card style={{ gap: space.md }}>
         <SectionHeader title="Taxas oficiais" sub={`Banco Central, ${formatDate(rates.asOf)}`} />
         <View style={{ flexDirection: 'row' }}>
@@ -117,8 +120,9 @@ export default function Investimentos() {
             </View>
           ))}
         </View>
-        <Txt variant="caption" tone="secondary">{`IPCA do IBGE até ${formatMonth(rates.ipcaUntil, 'longo')}. Atualiza sozinho ao abrir o app com internet.`}</Txt>
+        <Txt variant="caption" tone="secondary">{`IPCA do IBGE até ${formatMonth(rates.ipcaUntil, 'longo')}. ${rates.checkedAt ? `Conferido ${when(Date.parse(rates.checkedAt))}. ` : ''}O app confere ao abrir e a cada 5 horas de uso.`}</Txt>
       </Card>
+      </Spot>
 
       {months > 0 ? (
         <Spot id="investimentos.crescimento">

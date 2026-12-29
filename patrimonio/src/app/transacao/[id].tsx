@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Spot } from '@/ui/tour/Spot';
 
 import { formatDate, useCategory, useFinance, useTransactionFlags } from '@/core';
 import { EmptyState, InlineError, Notice, Tag } from '@/ui/components/Bits';
@@ -104,6 +105,7 @@ export default function Detalhe() {
       {flags.includes('duplicada') ? <Notice icon="copy" tone="warning">Há outra movimentação com o mesmo valor, data e nome. Se for repetida, exclua uma delas.</Notice> : null}
       {linked ? <Notice icon="link">{linked === 'fatura' ? 'Este pagamento quitou uma fatura.' : linked === 'dívida' ? 'Este pagamento abateu uma dívida.' : 'Este aporte entrou em um investimento.'} Para mudar o valor, exclua e registre de novo: tudo volta ao que era.</Notice> : null}
 
+      <Spot id="transacao.detalhes">
       <Group>
         {transfer ? null : (
           <Row first title="Categoria" value={category} chevron={!fixed && !viewOnly} onPress={fixed || viewOnly ? undefined : () => setEditing(true)} a11y={`Categoria: ${category}${fixed || viewOnly ? '' : '. Mudar'}`} />
@@ -118,6 +120,7 @@ export default function Detalhe() {
         {author ? <Row title="Registrada por" value={author} /> : null}
         <Row title="Origem" value={author && t.source === 'manual' ? 'Lançamento no app' : SOURCE[t.source]} />
       </Group>
+      </Spot>
 
       <Card style={{ gap: space.md }}>
         <Txt variant="headline" accessibilityRole="header">Comprovante</Txt>
