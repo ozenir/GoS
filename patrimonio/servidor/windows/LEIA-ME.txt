@@ -20,7 +20,8 @@ CRIAR SUA CONTA
 2. No celular, aponte a câmera para o código QR do painel.
 3. No app: Tenho um código de convite. A primeira conta administra o
    servidor e pode convidar outras pessoas pelo próprio app.
-4. No iPhone: Compartilhar > Adicionar à Tela de Início.
+4. Android: toque em Instalar na tela de entrada. iPhone: antes de
+   entrar, Compartilhar > Adicionar à Tela de Início.
 5. Nos outros aparelhos, abra o mesmo endereço e entre.
 
 TRAZER OS DADOS QUE JÁ ESTÃO NO CELULAR
@@ -50,6 +51,7 @@ TROCAR DE PC
 3. No painel, clique em Restaurar e informe a chave do PC antigo.
 4. Abra o app pelo endereço novo e entre.
 
-ATUALIZAR: rode o "instalar.bat" da versão nova. Nada se perde.
+ATUALIZAR: rode o "instalar.bat" da versão nova. Nada se perde, e os
+celulares pegam a versão nova sozinhos quando o app é aberto.
 REMOVER: rode o "desinstalar.bat". Os dados ficam até você apagar
 C:\ProgramData\Patrimonio.

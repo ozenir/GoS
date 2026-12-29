@@ -49,6 +49,8 @@ O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
 `npm run netlify` gera `patrimonio-netlify.zip`. Descompacte e arraste a pasta para o painel do Netlify. No iPhone, abra o endereço no Safari e use Compartilhar → Adicionar à Tela de Início. Os dados ficam só no navegador de cada aparelho.
 
+No Android, o botão Instalar (`src/ui/install.web.ts`) usa o convite do próprio Chrome. A versão nova entra ao abrir ou ao voltar ao app depois de um minuto fora, sem aviso e nunca com algo por salvar (`src/ui/webApp.web.ts`).
+
 ## Servidor
 
 `servidor/` é o servidor que a pessoa instala no próprio PC: o app, as contas, a sincronização e o backup diário criptografado, em Node com SQLite embutido. Sem ele o app funciona igual, só que com os dados em um aparelho e sem conta. Decisões, limites e correspondência com a OWASP estão em `servidor/SEGURANCA.md`.

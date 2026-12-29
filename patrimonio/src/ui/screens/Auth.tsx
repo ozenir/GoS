@@ -12,6 +12,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { Txt } from '../components/Txt';
 import { AUTH_TITLE, AuthForm, type AuthMode } from '../domain/AuthForm';
+import { Install } from '../domain/Install';
 import { KeyboardForm } from '../keyboard';
 import { GUTTER, elevation, radius, space, useLayout, useTheme } from '../theme';
 
@@ -46,6 +47,7 @@ export function AuthScreen() {
           {wide ? null : <Glow top={0} height={560} />}
           <View style={[{ width: '100%', maxWidth: wide ? 440 : 480, paddingHorizontal: GUTTER + 4, gap: space.xxl }]}>
             {wide ? null : <Logo size={52} />}
+            {wide || link ? null : <Install card />}
             {form}
           </View>
         </KeyboardForm>

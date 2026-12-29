@@ -14,6 +14,7 @@ import { Screen } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { capitalize } from '@/ui/domain/format';
+import { Install } from '@/ui/domain/Install';
 import { ProfilePhoto } from '@/ui/domain/ProfilePhoto';
 import { space, useTheme } from '@/ui/theme';
 import { SYNC } from '@/ui/domain/syncLabel';
@@ -94,6 +95,7 @@ export default function Configuracoes() {
       <Group title="Categorias">
         <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
+      <Install />
       <Group title={linked ? 'Conta' : 'Servidor'} footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
         {linked
           ? <Row first icon="shield-check" title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />

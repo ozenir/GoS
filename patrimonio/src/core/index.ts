@@ -9,7 +9,7 @@ import { useFinance } from './store/finance';
 export * from './types';
 
 // Store
-export { lastStorageError, setOpenFinanceProvider, useFinance, useHydrated } from './store/finance';
+export { flushStorage, lastStorageError, setOpenFinanceProvider, useFinance, useHydrated } from './store/finance';
 export type { FinanceActions, FinanceStore, NewInvestment, NewScheduled, NewTransaction } from './store/finance';
 export { useToday } from './store/clock';
 export * from './store/hooks';

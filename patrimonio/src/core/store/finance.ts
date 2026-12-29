@@ -512,3 +512,5 @@ export function useHydrated(): boolean {
     () => false,
   );
 }
+
+export const flushStorage = (): Promise<void> => financeStorage.flush();
