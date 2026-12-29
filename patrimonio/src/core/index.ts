@@ -67,6 +67,9 @@ export { clearExports, deliverAgain, exportBackup, type Exported, exportReport }
 export { pickStatement } from './platform/pick';
 export { lock } from './platform/lock';
 
-// Servidor da pessoa: contas e sincronização entre aparelhos
-export { cancelChoice, changePassword, choose as chooseData, type Choice, listDevices, removeDevice, removeServerAccount, signIn, type SignInMode, signOut, syncNow, type SyncStatus, useSync, watchSync } from './sync/client';
-export type { Device } from './sync/api';
+// Servidor: contas, segurança e sincronização entre aparelhos
+export { cancelChoice, choose as chooseData, type Choice, refreshMe, removeServerAccount, signIn, type SignInMode, signOut, syncNow, type SyncStatus, useAccount, useSync, watchSync } from './sync/client';
+export * from './sync/account';
+export * from './sync/rules';
+export { type AuditItem, type Device, type Me, type Person, type Role, ServerError, serverUrl, setDeviceName } from './sync/api';
+export { emailLink, hideLink, host, leaveLink } from './platform/host';

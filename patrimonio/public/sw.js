@@ -16,10 +16,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/v1/')) return;
   if (e.request.mode === 'navigate') {
-    // Página: sempre a versão publicada mais nova; a guardada só entra sem conexão.
-    e.respondWith(fetch(e.request).catch(() => caches.match('/')));
+    // Página: sempre a versão publicada mais nova; a guardada só entra sem conexão ou com o servidor desligado.
+    const saved = () => caches.match('/');
+    e.respondWith(fetch(e.request).then(async (r) => (r.status >= 500 ? (await saved()) || r : r), saved));
   } else {
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
   }

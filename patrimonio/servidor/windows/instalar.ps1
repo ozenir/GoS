@@ -3,7 +3,8 @@
 param(
   [string]$PastaExtra = '',   # segunda pasta dos backups
   [switch]$SemInternet,       # pula o Tailscale: o servidor fica só neste PC
-  [switch]$Silencioso         # sem perguntas e sem abrir o navegador
+  [switch]$Silencioso,        # sem perguntas e sem abrir o navegador
+  [string]$Dono = ''          # quem abriu o instalador: só essa pessoa e os administradores leem o atalho do painel
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -24,16 +25,29 @@ function Invoke-Checked([string]$Falha, [scriptblock]$Bloco) {
   & $Bloco
   if ($LASTEXITCODE -ne 0) { throw $Falha }
 }
+# Devolve o motivo quando a pasta não serve. Um disco que recusa a pasta não pode impedir a instalação.
+function Set-BackupFolder([string]$Pasta) {
+  try {
+    if (-not [IO.Path]::IsPathRooted($Pasta)) { throw 'escreva o caminho completo, como D:\Pasta' }
+    New-Item -ItemType Directory -Force $Pasta | Out-Null
+    Invoke-Checked 'o Windows não deixou liberar esta pasta' { icacls $Pasta /grant "${ServicoLocal}:(OI)(CI)M" /Q | Out-Null }
+    [IO.File]::WriteAllText((Join-Path $Dados 'segunda-pasta.txt'), $Pasta)
+    Write-Host "Cópia dos backups em: $Pasta"
+    return $null
+  } catch { return $_.Exception.Message }
+}
 function Confirm-Choice([string]$Pergunta) {
   if ($Silencioso) { return $false }
   return (Read-Host "$Pergunta (S/N)") -match '^\s*s'
 }
 
 # ---------- Administrador ----------
-$eu = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+$atual = [Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $Dono) { $Dono = $atual.User.Value }
+$eu = New-Object Security.Principal.WindowsPrincipal($atual)
 if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
   Write-Host 'O Windows vai pedir permissão de administrador. Escolha Sim.'
-  $lista = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+  $lista = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Dono', $Dono)
   if ($PastaExtra) { $lista += @('-PastaExtra', "`"$PastaExtra`"") }
   if ($SemInternet) { $lista += '-SemInternet' }
   if ($Silencioso) { $lista += '-Silencioso' }
@@ -57,7 +71,7 @@ try {
   # Só o processo deste servidor, pelo caminho completo do executável.
   Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
   New-Item -ItemType Directory -Force $Programa, $Dados | Out-Null
-  foreach ($d in 'src', 'node_modules') {
+  foreach ($d in 'src', 'web', 'node_modules') {
     $destino = Join-Path $Programa $d
     if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
     Copy-Item (Join-Path $Origem $d) $destino -Recurse
@@ -88,11 +102,14 @@ try {
     } | Select-Object -First 1
     if ($outro) { $PastaExtra = "$($outro.DriveLetter):\Backups do Patrimonio" }
   }
-  if ($PastaExtra) {
-    New-Item -ItemType Directory -Force $PastaExtra | Out-Null
-    Invoke-Checked 'Não foi possível liberar a pasta dos backups.' { icacls $PastaExtra /grant "${ServicoLocal}:(OI)(CI)M" /Q | Out-Null }
-    [IO.File]::WriteAllText((Join-Path $Dados 'segunda-pasta.txt'), $PastaExtra)
-    Write-Host "Cópia dos backups em: $PastaExtra"
+  while ($PastaExtra) {
+    $motivo = Set-BackupFolder $PastaExtra
+    if (-not $motivo) { break }
+    Write-Host "Não foi possível usar ${PastaExtra}: $motivo" -ForegroundColor Yellow
+    Write-Host 'Os backups continuam sendo feitos na pasta do servidor. A segunda cópia é uma proteção a mais.'
+    if ($Silencioso) { break }
+    Write-Host 'Se quiser a segunda cópia, cole o caminho de uma pasta dentro de outra que já existe no outro disco.'
+    $PastaExtra = (Read-Host 'Pasta (ou só Enter para seguir sem ela)').Trim().Trim('"')
   }
 
   # ---------- Início automático ----------
@@ -153,12 +170,16 @@ try {
 
   # ---------- Atalho ----------
   $atalho = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Painel do Patrimonio.url'
-  [IO.File]::WriteAllText($atalho, "[InternetShortcut]`r`nURL=http://localhost:8788/`r`n")
+  $painel = 'http://localhost:8788/#' + [IO.File]::ReadAllText((Join-Path $Dados 'painel.txt')).Trim()
+  # O atalho leva a chave do painel: a permissão vem antes do conteúdo.
+  [IO.File]::WriteAllText($atalho, '')
+  Invoke-Checked 'Não foi possível proteger o atalho do painel.' { icacls $atalho /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' "*${Dono}:RX" /Q | Out-Null }
+  [IO.File]::WriteAllText($atalho, "[InternetShortcut]`r`nURL=$painel`r`n")
 
   Write-Step 'Pronto'
   Write-Host 'O painel fica no atalho "Painel do Patrimonio", na área de trabalho.'
-  Write-Host 'Abra o painel, guarde a chave de recuperação fora deste PC e gere o código da sua conta.'
-  if (-not $Silencioso) { Start-Process 'http://localhost:8788/'; Read-Host 'Aperte Enter para fechar' | Out-Null }
+  Write-Host 'Abra o painel, gere o convite da sua conta e guarde a chave de recuperação fora deste PC.'
+  if (-not $Silencioso) { Start-Process $painel; Read-Host 'Aperte Enter para fechar' | Out-Null }
   $saida = 0
 } catch {
   Write-Host ''

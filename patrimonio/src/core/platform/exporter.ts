@@ -93,3 +93,5 @@ export async function exportReport(kind: ReportKind, format: ReportFormat, perio
 export async function exportBackup(): Promise<Exported> {
   return deliver(`patrimonio-backup-${systemToday()}.json`, serializeBackup(useFinance.getState(), new Date().toISOString()), 'json');
 }
+
+export const deliverJson = (name: string, data: unknown): Promise<Exported> => deliver(`${name}-${systemToday()}.json`, JSON.stringify(data, null, 1), 'json');

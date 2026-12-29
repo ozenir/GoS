@@ -12,12 +12,15 @@ import * as SystemUI from 'expo-system-ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useFinance, useHydrated, watchRates, watchSync } from '@/core';
+import { emailLink, host, useAccount, useFinance, useHydrated, useSync, watchRates, watchSync } from '@/core';
 import { watchReceipts } from '@/ui/attachments';
 import { FeedbackHost } from '@/ui/components/Feedback';
+import { IdentityHost } from '@/ui/components/Identity';
 import { LockGate } from '@/ui/components/LockGate';
 import { StackHeader } from '@/ui/components/Screen';
 import { Rail } from '@/ui/components/TabBar';
+import { nameDevice } from '@/ui/domain/device';
+import { AuthScreen } from '@/ui/screens/Auth';
 import { Onboarding } from '@/ui/screens/Onboarding';
 import { ErrorScreen, LoadingScreen } from '@/ui/screens/Status';
 import { KeyboardProvider } from '@/ui/keyboard';
@@ -46,6 +49,8 @@ export default function RootLayout() {
     if (Platform.OS !== 'web') Appearance.setColorScheme(pref === 'system' ? 'auto' : pref);
   }, [pref]);
 
+  // Antes de watchSync, que já fala com o servidor.
+  useEffect(nameDevice, []);
   useEffect(watchReceipts, []);
   useEffect(startWebApp, []);
   useEffect(watchRates, []);
@@ -73,6 +78,11 @@ function Shell() {
   const hydrated = useHydrated();
   const onboarded = useFinance((s) => s.profile.onboarded);
 
+  const linked = useFinance((s) => !!s.link);
+  const signedOut = useSync((s) => s.status === 'entrar');
+  const checking = useAccount((s) => s.phase === 'verificando');
+  const gate = host.hosted && (!linked || signedOut || !!emailLink());
+
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
     paintBrowser(c.bg);
@@ -84,8 +94,10 @@ function Shell() {
   return (
     <NavigationTheme value={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      {!hydrated ? (
+      {!hydrated || (checking && !emailLink()) ? (
         <LoadingScreen />
+      ) : gate ? (
+        <AuthScreen />
       ) : !onboarded ? (
         <Onboarding />
       ) : (
@@ -123,6 +135,7 @@ function Shell() {
           <TourHost />
         </LockGate>
       )}
+      <IdentityHost />
       <FeedbackHost />
     </NavigationTheme>
   );

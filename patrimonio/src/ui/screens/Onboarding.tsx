@@ -3,11 +3,11 @@ import { TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { useFinance } from '@/core';
+import { host, useFinance } from '@/core';
 
 import { InlineError } from '../components/Bits';
 import { Button } from '../components/Button';
-import { ServerSignIn } from '../domain/ServerSignIn';
+import { AuthForm } from '../domain/AuthForm';
 import { Icon, type IconName } from '../components/Icon';
 import { errorMessage } from '../components/Feedback';
 import { Glow } from '../components/Glow';
@@ -83,20 +83,20 @@ export function Onboarding() {
 
           <Animated.View entering={enter(2)} style={{ gap: space.md }}>
             <Choice primary icon="sprout" title="Começar do zero" body="Cadastre suas contas e veja tudo ganhar forma." onPress={() => begin(false)} />
-            <Choice icon="sparkles" title="Explorar com dados de demonstração" body="Um ano de movimentações fictícias, sempre identificadas. Apague quando quiser." onPress={() => begin(true)} />
-            <Button kind="plain" label="Já uso em outro aparelho" onPress={() => setServer(true)} />
+            {host.hosted ? null : <Choice icon="sparkles" title="Explorar com dados de demonstração" body="Um ano de movimentações fictícias, sempre identificadas. Apague quando quiser." onPress={() => begin(true)} />}
+            {host.kind === 'web' ? null : <Button kind="plain" label="Já uso em outro aparelho" onPress={() => setServer(true)} />}
           </Animated.View>
 
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
             <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="lock" size={15} color={c.textSecondary} />
-              <Txt variant="caption" tone="secondary" style={{ flexShrink: 1 }}>Seus dados ficam neste aparelho.</Txt>
+              <Txt variant="caption" tone="secondary" style={{ flexShrink: 1 }}>{host.hosted ? 'Seus dados ficam no seu servidor.' : 'Seus dados ficam neste aparelho.'}</Txt>
             </View>
           </View>
         </View>
       </KeyboardForm>
       <Sheet visible={server} onClose={() => setServer(false)} title="Conectar ao meu servidor">
-        <ServerSignIn onDone={() => setServer(false)} />
+        <AuthForm onDone={() => setServer(false)} />
       </Sheet>
     </View>
   );

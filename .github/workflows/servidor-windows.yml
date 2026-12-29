@@ -19,9 +19,12 @@ jobs:
         with: { node-version: 24 }
       - name: Gerar o pacote
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts --prefix "$env:RUNNER_TEMP\dep" fflate@0.8.3 qrcode-generator@2.0.4
+          npm install --no-save --no-package-lock --ignore-scripts --prefix "$env:RUNNER_TEMP\dep" fflate@0.8.3 qrcode-generator@2.0.4 nodemailer@11.4.1
           New-Item -ItemType Directory node_modules | Out-Null
           Copy-Item "$env:RUNNER_TEMP\dep\node_modules\*" node_modules -Recurse
+          # Uma página mínima no lugar do app: aqui se testa a instalação.
+          New-Item -ItemType Directory dist | Out-Null
+          [IO.File]::WriteAllText("$PWD\dist\index.html", '<!doctype html><html><head><title>app</title></head></html>')
           node scripts/servidor.mjs
           Expand-Archive patrimonio-servidor-windows.zip "$env:RUNNER_TEMP\pacote com espaço"
       - name: Instalar
@@ -36,11 +39,21 @@ jobs:
           if ($dono -ne 'S-1-5-19') { throw "Rodando como $dono" }
           $acl = (Get-Acl C:\ProgramData\Patrimonio\dados).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
           if (Compare-Object $acl @('S-1-5-18', 'S-1-5-19', 'S-1-5-32-544')) { throw "Acesso inesperado: $acl" }
+          $dono = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $atalho = "$env:PUBLIC\Desktop\Painel do Patrimonio.url"
+          $acl = (Get-Acl $atalho).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+          if (Compare-Object $acl (@('S-1-5-18', 'S-1-5-32-544', $dono) | Sort-Object -Unique)) { throw "Atalho aberto a: $acl" }
+          if ((Get-Content $atalho -Raw) -notmatch 'URL=http://localhost:8788/#[\w-]{32}') { throw 'Atalho sem a chave do painel' }
           if (-not (Get-ChildItem "$env:RUNNER_TEMP\Outra Pasta" -Filter *.backup)) { throw 'Sem cópia na segunda pasta' }
-      - name: Atualizar por cima mantém os dados
+      - name: Atualizar por cima mantém os dados, mesmo com um disco que recusa a pasta dos backups
         run: |
-          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet
+          $trancada = "$env:RUNNER_TEMP\Disco trancado"
+          New-Item -ItemType Directory $trancada | Out-Null
+          icacls $trancada /deny '*S-1-1-0:(OI)(CI)(WD,AD)' | Out-Null
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet -PastaExtra "$trancada\Backups"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path "$trancada\Backups") { throw 'A pasta deveria ter sido recusada' }
+          if ((Get-Content C:\ProgramData\Patrimonio\dados\segunda-pasta.txt) -ne "$env:RUNNER_TEMP\Outra Pasta") { throw 'Perdeu a segunda pasta que funcionava' }
           node servidor/test/instalado.mjs conferir
       - name: Remover mantém os dados
         run: |

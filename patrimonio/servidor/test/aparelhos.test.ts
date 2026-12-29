@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../src/api.ts';
-import { createCode, resetFailures } from '../src/auth.ts';
+import { createInvite } from '../src/accounts.ts';
 import { openState, type State } from '../src/state.ts';
 import type { FinanceStore, NewTransaction } from '@/core/store/finance';
 
@@ -15,10 +15,10 @@ const real = globalThis.fetch;
 let dir: string, st: State, api: Server, port: number, online = true, stops: (() => void)[] = [];
 
 beforeEach(async () => {
-  resetFailures();
   online = true;
   dir = mkdtempSync(join(tmpdir(), 'patrimonio-'));
   st = openState(dir, 'teste');
+  st.db.run("INSERT INTO organizacoes (uid, nome, criada) VALUES ('o', 'Casa', 0)");
   api = createApi(st);
   port = await new Promise((ok) => { api.listen(0, '127.0.0.1', () => ok((api.address() as AddressInfo).port)); });
   vi.stubGlobal('window', {});
@@ -29,6 +29,7 @@ afterEach(() => { stops.forEach((f) => f()); stops = []; api.close(); api.closeA
 /** Um aparelho: cópia própria do app, com armazenamento e cofre próprios. */
 async function aparelho(disk = new Map<string, string>(), vault: { v: string | null } = { v: null }) {
   vi.resetModules();
+  vi.doMock('@/core/platform/exporter', () => ({ deliverJson: vi.fn() }));
   vi.doMock('@react-native-async-storage/async-storage', () => ({ default: {
     getItem: async (k: string) => disk.get(k) ?? null, setItem: async (k: string, v: string) => { disk.set(k, v); }, removeItem: async (k: string) => { disk.delete(k); },
     getAllKeys: async () => [...disk.keys()], multiRemove: async (ks: string[]) => { ks.forEach((k) => disk.delete(k)); },
@@ -36,15 +37,15 @@ async function aparelho(disk = new Map<string, string>(), vault: { v: string | n
   vi.doMock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } }));
   vi.doMock('expo-secure-store', () => ({ WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6, getItemAsync: async () => vault.v, setItemAsync: async (_: string, v: string) => { vault.v = v; }, deleteItemAsync: async () => { vault.v = null; } }));
   const store = await import('@/core/store/finance');
-  const sync = await import('@/core/sync/client');
+  const sync = { ...await import('@/core/sync/client'), ...await import('@/core/sync/account') };
   const { hash, split } = await import('@/core/sync/records');
   await vi.waitFor(() => { if (!store.useFinance.persist.hasHydrated()) throw new Error('aguarde'); });
   const s = (): FinanceStore => store.useFinance.getState();
   return {
     s, sync, disk, vault, store,
     status: () => sync.useSync.getState().status,
-    entrar: (user = 'ana') => sync.signIn('entrar', { url: 'pc.teste.ts.net/', user, password: SENHA, device: 'x' }),
-    criar: (user = 'ana') => sync.signIn('conta', { url: URL_APP, user, password: SENHA, device: 'x', code: createCode(st.db, null, Date.now()) }),
+    entrar: (user = 'ana') => sync.signIn('entrar', { url: 'pc.teste.ts.net/', user, password: SENHA }),
+    criar: (user = 'ana') => sync.signIn('conta', { url: URL_APP, user, password: SENHA, code: createInvite(st.db, 1, 'administrador', Date.now()) }),
     /** Impressão do conjunto, sem depender da ordem. */
     tudo: () => [...split(s())].map(([k, v]) => `${k}=${hash(v)}`).sort(),
   };
@@ -221,16 +222,33 @@ describe('entrar e sair', () => {
     await ambos(a2, b);
     expect(nomes(b)).toEqual(['Offline']);
   });
-  it('sessão removida pede a senha e retoma sem perguntas nem perdas', async () => {
+  it('sessão vencida pede a senha e retoma sem perguntas nem perdas', async () => {
     const { a, b, id } = await dupla();
     const other = (await a.sync.listDevices()).find((d) => !d.este)!;
-    await a.sync.removeDevice(other.id);
+    st.db.run('UPDATE sessoes SET vista = 0 WHERE id = ?', other.id);
     b.s().addTransaction(gasto(id, 'Pendente'));
     await b.sync.syncNow();
     expect(b.status()).toBe('entrar');
     expect(await b.entrar()).toBe('pronto');
     await a.sync.syncNow();
     expect(nomes(a)).toEqual(['Pendente']);
+  });
+  it('desconectar um aparelho perdido apaga os dados que estavam nele', async () => {
+    const { a, b } = await dupla();
+    await a.sync.removeDevice((await a.sync.listDevices()).find((d) => !d.este)!.id);
+    await b.sync.syncNow();
+    expect([b.s().link, b.s().accounts.length, b.sync.useAccount.getState().notice]).toEqual([null, 0, expect.stringContaining('foram apagados')]);
+    expect(a.s().accounts).toHaveLength(1);
+  });
+  it('a chave do celular se renova sozinha e a antiga deixa de valer', async () => {
+    const { a } = await dupla();
+    const antiga = a.vault.v;
+    st.db.run('UPDATE sessoes SET trocada = 0');
+    await a.sync.syncNow();
+    expect(a.vault.v).not.toBe(antiga);
+    await a.sync.syncNow();
+    expect(a.status()).toBe('em-dia');
+    expect(st.db.get('SELECT COUNT(*) AS n FROM sessoes WHERE proxima IS NULL AND anterior IS NOT NULL')?.n).toBe(1);
   });
   it('servidor restaurado de um backup: a pessoa escolhe de onde continuar', async () => {
     const { a, b, id } = await dupla();
@@ -251,12 +269,12 @@ describe('entrar e sair', () => {
   it('senha errada, endereço errado e servidor fora do ar têm mensagem própria', async () => {
     const { a } = await dupla();
     const c = await aparelho();
-    await expect(c.sync.signIn('entrar', { url: 'pc.teste.ts.net', user: 'ana', password: 'x', device: 'x' })).rejects.toThrow('incorretos');
-    await expect(c.sync.signIn('entrar', { url: 'http://pc', user: 'ana', password: SENHA, device: 'x' })).rejects.toThrow('Confira o endereço');
+    await expect(c.sync.signIn('entrar', { url: 'pc.teste.ts.net', user: 'ana', password: 'x' })).rejects.toThrow('incorretos');
+    await expect(c.sync.signIn('entrar', { url: 'http://pc', user: 'ana', password: SENHA })).rejects.toThrow('Confira o endereço');
     online = false;
     await expect(c.entrar()).rejects.toThrow('PC está ligado');
     online = true;
-    await expect(a.sync.removeServerAccount('errada')).rejects.toThrow('incorretos');
+    await expect(a.sync.removeServerAccount('errada')).rejects.toThrow('incorreta');
     await a.sync.removeServerAccount(SENHA);
     expect([a.s().link, a.s().accounts.length]).toEqual([null, 1]);
   });

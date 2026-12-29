@@ -1,11 +1,12 @@
 import type { Db } from './db.ts';
 import { fail } from './errors.ts';
+import { KEEP } from './policy.ts';
+import type { Vault } from './vault.ts';
 
 const KINDS = 'accounts|cards|transactions|rules|budgets|goals|investments|assets|debts|scheduled|connections|netWorthHistory|paidInvoices|profile|tutorial';
 const KEY = new RegExp(`^(${KINDS})/.{1,200}$`, 's');
 const MAX_VALUE = 600_000;
 const MAX_RECORDS = 300_000;
-const KEEP_HISTORY = 90 * 86_400_000;
 
 /** [chave, valor]; valor null = apagado. */
 export type Entry = [string, unknown];
@@ -19,8 +20,14 @@ export type SyncReply =
 
 export const spaceRev = (db: Db, spaceId: number): number => Number(db.get('SELECT rev FROM espacos WHERE id = ?', spaceId)?.rev ?? 0);
 
+interface Store { db: Db; vault: Vault }
+/** Cada valor é cifrado com a chave do espaço e preso ao espaço e ao nome do registro. */
+const scopeOf = (spaceId: number) => `espaco:${spaceId}`;
+const labelOf = (spaceId: number, key: string) => `${spaceId}/${key}`;
+const open = (vault: Vault, spaceId: number, key: string, v: unknown): unknown => JSON.parse(vault.open(scopeOf(spaceId), labelOf(spaceId, key), v as Uint8Array));
+
 /** O servidor não junta nada: recusa quem está atrasado, e quem conhece os dados (o app) resolve. */
-export function sync(db: Db, spaceId: number, b: Record<string, unknown>, now: number): SyncReply {
+export function sync({ db, vault }: Store, spaceId: number, b: Record<string, unknown>, now: number): SyncReply {
   const since = b.desde;
   const schema = b.esquema;
   if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0 || typeof schema !== 'number' || !Number.isSafeInteger(schema) || !Array.isArray(b.registros)) {
@@ -43,12 +50,12 @@ export function sync(db: Db, spaceId: number, b: Record<string, unknown>, now: n
 
     if (since < rev) {
       const registros = db.all(`SELECT chave, valor FROM registros WHERE espaco_id = ? AND rev > ? ${since === 0 ? 'AND valor IS NOT NULL' : ''} ORDER BY rowid`, spaceId, since)
-        .map((r): Entry => [String(r.chave), r.valor === null ? null : JSON.parse(String(r.valor))]);
+        .map((r): Entry => [String(r.chave), r.valor === null ? null : open(vault, spaceId, String(r.chave), r.valor)]);
       const bases: Record<string, unknown> = {};
       if (since > 0) {
         for (const [k] of entries) {
           const base = db.get('SELECT valor FROM historico WHERE espaco_id = ? AND chave = ? AND rev <= ? ORDER BY rev DESC LIMIT 1', spaceId, k, since)?.valor;
-          if (typeof base === 'string') bases[k] = JSON.parse(base);
+          if (base) bases[k] = open(vault, spaceId, k, base);
         }
       }
       return { situacao: 'juntar', epoca, rev, registros, bases };
@@ -56,7 +63,8 @@ export function sync(db: Db, spaceId: number, b: Record<string, unknown>, now: n
 
     if (!entries.length) return { situacao: 'em-dia', epoca, rev };
     const next = rev + 1;
-    for (const [k, v] of entries) {
+    for (const [k, text] of entries) {
+      const v = text === null ? null : vault.seal(scopeOf(spaceId), labelOf(spaceId, k), text);
       db.run('INSERT INTO registros VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET rev = excluded.rev, valor = excluded.valor', spaceId, k, next, v);
       db.run('INSERT INTO historico VALUES (?, ?, ?, ?, ?)', spaceId, k, next, v, now);
     }
@@ -67,6 +75,10 @@ export function sync(db: Db, spaceId: number, b: Record<string, unknown>, now: n
   });
 }
 
+/** Tudo o que está guardado agora, para a pessoa levar embora. */
+export const exportSpace = ({ db, vault }: Store, spaceId: number): Record<string, unknown> => Object.fromEntries(
+  db.all('SELECT chave, valor FROM registros WHERE espaco_id = ? AND valor IS NOT NULL ORDER BY chave', spaceId).map((r) => [String(r.chave), open(vault, spaceId, String(r.chave), r.valor)]));
+
 /** Descarta versões substituídas há mais de 90 dias. A atual fica sempre. */
 export const pruneHistory = (db: Db, now: number): number => db.run(
-  'DELETE FROM historico AS h WHERE EXISTS (SELECT 1 FROM historico n WHERE n.espaco_id = h.espaco_id AND n.chave = h.chave AND n.rev > h.rev AND n.quando < ?)', now - KEEP_HISTORY);
+  'DELETE FROM historico AS h WHERE EXISTS (SELECT 1 FROM historico n WHERE n.espaco_id = h.espaco_id AND n.chave = h.chave AND n.rev > h.rev AND n.quando < ?)', now - KEEP.history);

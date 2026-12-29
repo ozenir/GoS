@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { categoryById, clearExports, type Exported, exportBackup, lastStorageError, lock, pickStatement, useFinance, useSync } from '@/core';
+import { categoryById, clearExports, type Exported, exportBackup, host, lastStorageError, lock, pickStatement, useAccount, useFinance, useSync } from '@/core';
 import { DemoTag, InlineError, Notice, Segmented, Toggle } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -33,6 +33,8 @@ export default function Configuracoes() {
   const erase = useFinance((s) => s.eraseAll);
   const startEmpty = useFinance((s) => s.startEmpty);
   const linked = useFinance((s) => !!s.link);
+  const user = useFinance((s) => s.link?.user);
+  const manager = useAccount((s) => !!s.me?.permissoes.includes('usuarios:ver'));
   const sync = useSync((s) => s.status);
   const [name, setName] = useState(profile.name);
   const [error, setError] = useState<string | null>(null);
@@ -92,8 +94,11 @@ export default function Configuracoes() {
       <Group title="Categorias">
         <Row first icon="tags" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
-      <Group title="Servidor" footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
-        <Row first icon="refresh-cw" title="Sincronização" value={linked ? SYNC[sync].short : 'Desligada'} chevron href="/servidor" />
+      <Group title={linked ? 'Conta' : 'Servidor'} footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
+        {linked
+          ? <Row first icon="shield-check" title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />
+          : <Row first icon="refresh-cw" title="Sincronização" value="Desligada" chevron href="/servidor" />}
+        {manager ? <Row icon="users" title="Usuários" chevron href="/usuarios" /> : null}
       </Group>
       <Spot id="config.backup" style={{ gap: space.md }}>
       <Group title="Seus dados" footer="O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.">
@@ -121,14 +126,15 @@ export default function Configuracoes() {
           <Button label="Começar do zero" onPress={() => attempt(async () => { if (await confirm({ title: 'Apagar a demonstração?', message: 'Tudo o que é fictício sai e o app fica pronto para você.', confirmLabel: 'Começar do zero', destructive: true })) { startEmpty(profile.name); toast('Tudo pronto para começar'); } })} />
         </Card>
       ) : null}
-      <Button
+      {/* No endereço do servidor, quem quer limpar o navegador sai da conta; quem quer apagar tudo, exclui a conta. */}
+      {host.hosted ? null : <Button
         kind="danger"
         icon="trash-2"
         label="Apagar todos os dados"
         onPress={() => attempt(async () => {
           if (await confirm({ title: 'Apagar tudo?', message: `Contas, movimentações, metas e ajustes são apagados deste aparelho. ${linked ? 'O que está no servidor continua lá, e este aparelho deixa de sincronizar.' : 'Não dá para desfazer.'}`, confirmLabel: 'Apagar tudo', destructive: true })) { clearExports(); erase(); }
         })}
-      />
+      />}
       <Notice icon="shield-check">{linked ? 'Seus dados ficam nos seus aparelhos e no seu servidor. Fora isso, o app só consulta as taxas públicas do Banco Central.' : 'Seus dados ficam neste aparelho e não são enviados. O app só consulta as taxas públicas do Banco Central.'}</Notice>
 
       <Sheet visible={showRules} onClose={() => setShowRules(false)} title="Regras aprendidas">

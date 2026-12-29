@@ -1,10 +1,11 @@
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { emptyData, SCHEMA_VERSION } from '../domain/empty';
+import { host, markVisit, sameVisit } from '../platform/host';
 import { token } from '../platform/token';
 import { systemToday } from '../store/clock';
 import { financeStorage, type FinanceStore, type Link, useFinance } from '../store/finance';
-import { call, type Device, ServerError, serverUrl, type SignedIn, type SyncReply } from './api';
+import { call, type Me, ServerError, serverUrl, type SignedIn, type SyncReply } from './api';
 import { changes, type Entry, join, merge, type Records, remember, split } from './records';
 
 export type SyncStatus =
@@ -17,6 +18,10 @@ export type SyncStatus =
   | 'erro';
 interface SyncState { status: SyncStatus; lastSync: number | null; message: string | null }
 export const useSync = create<SyncState>()(() => ({ status: 'aguardando', lastSync: null, message: null }));
+
+/** `me` só existe depois de falar com o servidor; sem internet, o app segue com o que já está neste aparelho. */
+interface AccountState { phase: 'verificando' | 'pronto'; me: Me | null; notice: string | null }
+export const useAccount = create<AccountState>()(() => ({ phase: host.hosted ? 'verificando' : 'pronto', me: null, notice: null }));
 
 const finance = () => useFinance.getState();
 const show = (status: SyncStatus, message: string | null = null) => {
@@ -67,7 +72,8 @@ export function syncNow(): Promise<void> {
   running = round().then(() => { failures = 0; }, (e: unknown) => {
     failures++;
     const status = e instanceof ServerError ? e.status : -1;
-    if (status === 401) { void token.clear(); show('entrar'); }
+    if (status === 401 && (e as ServerError).code === 'removida') wipe((e as Error).message);
+    else if (status === 401) { void token.clear(); show('entrar'); }
     else if (status === 0 || status === 429 || status >= 500) show('sem-conexao', (e as Error).message);
     else show('erro', status > 0 ? (e as Error).message : 'Os dados do servidor não puderam ser lidos neste aparelho. Atualize o app e tente de novo.');
   }).finally(() => {
@@ -77,13 +83,20 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
+/** Desconectado por outro aparelho, como quando este foi perdido: a cópia dos dados sai daqui. */
+function wipe(message: string): void {
+  finance().eraseAll();
+  useAccount.setState({ me: null, notice: `${message} Os dados que estavam nele foram apagados.` });
+}
+
 const POLL = 20_000;
 /** Ao abrir, ao voltar ao app, logo depois de cada mudança e, com o app aberto, a cada 20 s. */
 export function watchSync(): () => void {
   let soon: ReturnType<typeof setTimeout> | undefined;
   let last = 0;
   const go = () => { last = Date.now(); void syncNow(); };
-  const offHydrate = useFinance.persist.onFinishHydration(go);
+  const open = () => { void resume().then(go); };
+  const offHydrate = useFinance.persist.onFinishHydration(open);
   const offStore = useFinance.subscribe((now: FinanceStore, before: FinanceStore) => {
     // "Apagar tudo" e a demonstração desfazem o vínculo sem mexer no que está no servidor.
     if (before.link && !now.link) { void forget(before.link); return; }
@@ -96,14 +109,14 @@ export function watchSync(): () => void {
     // Sem resposta, espaça as tentativas até uma por minuto.
     if (AppState.currentState === 'active' && Date.now() - last >= Math.min(POLL * (failures + 1), 60_000) - 500) go();
   }, POLL);
-  go();
+  if (useFinance.persist.hasHydrated()) open();
   return () => { offHydrate(); offStore(); app.remove(); clearInterval(timer); clearTimeout(soon); };
 }
 
 // ───────────── Entrar e sair ─────────────
 
-export interface Credentials { url: string; user: string; password: string; device: string; code?: string }
-export type SignInMode = 'entrar' | 'conta' | 'recuperar';
+export interface Credentials { url: string; user: string; password: string; code?: string; email?: string; keep?: boolean }
+export type SignInMode = 'entrar' | 'conta';
 /** De onde continuar quando os dois lados têm dados. */
 export type Choice = 'servidor' | 'juntar';
 
@@ -123,7 +136,7 @@ async function start(link: Link, key: string, choice: Choice | null): Promise<vo
   } else if (link.rev === 0) {
     await token.write(key);
     // Demonstração não vai para o servidor: a conta nova começa limpa.
-    if (s.demo || !s.profile.onboarded) s.startEmpty(s.profile.name || link.user);
+    if (s.demo || !s.profile.onboarded) s.startEmpty(s.profile.name || link.user[0].toUpperCase() + link.user.slice(1));
     useFinance.setState({ link: fresh });
   } else {
     const r = await send(fresh, key, []);
@@ -138,26 +151,54 @@ async function start(link: Link, key: string, choice: Choice | null): Promise<vo
   await syncNow();
 }
 
+const keyOf = (r: SignedIn) => r.chave ?? 'cookie';
+const linkOf = (url: string, me: Me, brief?: boolean): Link => ({ url, user: me.usuario, epoch: me.epoca, rev: me.rev, seen: {}, ...(brief ? { brief } : {}) });
+
 /** 'escolher' quando há dados aqui e no servidor: nada muda até `choose`. */
 export async function signIn(mode: SignInMode, c: Credentials): Promise<'pronto' | 'escolher'> {
-  const url = serverUrl(c.url);
-  if (!c.password || (mode !== 'recuperar' && !c.user.trim())) throw new ServerError(400, 'Preencha o usuário e a senha.');
-  if (mode !== 'entrar' && !c.code?.trim()) throw new ServerError(400, 'Informe o código gerado no painel do servidor.');
-  const path = { entrar: '/v1/entrar', conta: '/v1/conta', recuperar: '/v1/recuperar' }[mode];
-  const r = await call<SignedIn>(url, path, null, { usuario: c.user, senha: c.password, codigo: c.code, aparelho: c.device });
+  const url = host.hosted ? host.origin : serverUrl(c.url);
+  if (!c.password || !c.user.trim()) throw new ServerError(400, 'Preencha o usuário e a senha.');
+  const body = mode === 'entrar' ? { usuario: c.user, senha: c.password, manter: !!c.keep } : { usuario: c.user, senha: c.password, codigo: c.code, email: c.email?.trim() ?? '', manter: !!c.keep };
+  const r = await call<SignedIn>(url, mode === 'entrar' ? '/v1/entrar' : '/v1/conta', null, body);
+  return enter(linkOf(url, r, host.hosted && !c.keep), r);
+}
+async function enter(link: Link, r: SignedIn): Promise<'pronto' | 'escolher'> {
   const old = finance().link;
-  const link: Link = { url, user: r.usuario, epoch: r.epoca, rev: r.rev, seen: {} };
+  markVisit();
+  useAccount.setState({ me: r, notice: null });
   // Mesma conta, sessão vencida: continua de onde parou, sem perguntar nada.
   if (sameLink(old, link)) {
-    await token.write(r.chave);
+    await token.write(keyOf(r));
+    if (!!old?.brief !== !!link.brief) useFinance.setState({ link: { ...old!, brief: link.brief } });
     show('aguardando');
     await syncNow();
     return 'pronto';
   }
-  if (r.rev > 0 && hasData()) { pending = { link, key: r.chave }; return 'escolher'; }
-  await start(link, r.chave, null);
+  // No navegador, os dados de outra conta não se misturam com os desta.
+  if (host.hosted && old && old.user !== link.user) finance().eraseAll();
+  if (r.rev > 0 && hasData()) { pending = { link, key: keyOf(r) }; return 'escolher'; }
+  await start(link, keyOf(r), null);
   return 'pronto';
 }
+
+/** Ao abrir no endereço do servidor: descobre se a sessão do cookie ainda vale. */
+async function resume(): Promise<void> {
+  const { link } = finance();
+  if (host.hosted && link?.brief && !sameVisit()) finance().eraseAll();
+  if (host.hosted) {
+    try {
+      const me = await call<Me>(host.origin, '/v1/sessao', null);
+      useAccount.setState({ me });
+      const now = finance().link;
+      if (!now || now.user !== me.usuario) await enter(linkOf(host.origin, me, !!now?.brief), me);
+    } catch (e) {
+      if (e instanceof ServerError && e.status === 401) { if (e.code === 'removida' && finance().link) wipe(e.message); else show('entrar'); }
+      // Sem resposta do servidor: quem já tinha entrado continua com a cópia deste aparelho.
+    }
+    useAccount.setState({ phase: 'pronto' });
+  } else if (link) void refreshMe().catch(() => {});
+}
+export const refreshMe = async (): Promise<Me> => { const me = await authed<Me>('/v1/sessao'); useAccount.setState({ me }); return me; };
 
 export async function choose(choice: Choice): Promise<void> {
   if (pending) {
@@ -183,22 +224,36 @@ async function forget(link: Link): Promise<void> {
   const key = await token.read();
   await token.clear();
   useSync.setState({ status: 'aguardando', message: null, lastSync: null });
-  if (key) await call(link.url, '/v1/sair', key, {}).catch(() => {});
+  if (!host.hosted && key) await call(link.url, '/v1/sair', key, {}).catch(() => {});
 }
-/** Os dados continuam neste aparelho e no servidor; só param de conversar. */
-export const signOut = (): void => { useFinance.setState({ link: null }); };
+/**
+ * No celular, os dados continuam no aparelho e no servidor; só param de conversar.
+ * No navegador, que pode ser de outra pessoa, o que falta é enviado e a cópia sai daqui.
+ */
+export async function signOut(): Promise<void> {
+  if (host.hosted) {
+    await syncNow();
+    if (useSync.getState().status === 'sem-conexao') throw new ServerError(0, 'O servidor não respondeu, e suas últimas mudanças ainda não foram enviadas. Tente sair quando ele voltar.');
+    await call(host.origin, '/v1/sair', null, {}).catch((e: unknown) => { if (!(e instanceof ServerError) || e.status !== 401) throw e; });
+    finance().eraseAll();
+    useAccount.setState({ me: null, notice: null });
+    return;
+  }
+  useFinance.setState({ link: null });
+  useAccount.setState({ me: null });
+}
 
-async function authed<T>(path: string, body?: unknown): Promise<T> {
+/** Um pedido com a sessão deste aparelho. */
+export async function authed<T>(path: string, body?: unknown): Promise<T> {
   const { link } = finance();
   const key = await token.read();
   if (!link || !key) throw new ServerError(401, 'Entre novamente para continuar.');
   return call<T>(link.url, path, key, body);
 }
-export const listDevices = async (): Promise<Device[]> => (await authed<{ aparelhos: Device[] }>('/v1/aparelhos')).aparelhos;
-export const removeDevice = (id: string): Promise<unknown> => authed('/v1/aparelhos/remover', { id });
-export const changePassword = (atual: string, nova: string): Promise<unknown> => authed('/v1/senha', { atual, nova });
-/** Apaga a conta e os dados do servidor. O que está neste aparelho fica. */
+/** Apaga a conta e os dados do servidor. No celular, o que está no aparelho fica. */
 export async function removeServerAccount(senha: string): Promise<void> {
-  await authed('/v1/conta/apagar', { senha });
-  signOut();
+  await authed('/v1/conta/excluir', { senha });
+  if (host.hosted) finance().eraseAll();
+  else useFinance.setState({ link: null });
+  useAccount.setState({ me: null, notice: host.hosted ? 'Sua conta foi excluída.' : null });
 }

@@ -1,7 +1,7 @@
-const KEY = 'patrimonio:servidor';
-/** O navegador não tem cofre: a chave fica junto dos dados, que ela não protege mais do que já estão. Dá para revogar em outro aparelho. */
+// No navegador a sessão fica em um cookie HttpOnly, que nenhum script lê: aqui não há chave para guardar.
+try { localStorage.removeItem('patrimonio:servidor'); } catch { /* sem armazenamento */ }
 export const token = {
-  read: async (): Promise<string | null> => { try { return localStorage.getItem(KEY); } catch { return null; } },
-  write: async (v: string): Promise<void> => { localStorage.setItem(KEY, v); },
-  clear: async (): Promise<void> => { try { localStorage.removeItem(KEY); } catch { /* sem armazenamento */ } },
+  read: async (): Promise<string | null> => 'cookie',
+  write: async (_v: string): Promise<void> => {},
+  clear: async (): Promise<void> => {},
 };

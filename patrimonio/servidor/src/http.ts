@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { ApiError, fail } from './errors.ts';
 
@@ -32,6 +33,7 @@ export function sendError(req: IncomingMessage, res: ServerResponse, e: unknown,
   if (res.headersSent) { res.destroy(); return; }
   if (e instanceof ApiError) {
     if (e.status === 413) res.setHeader('Connection', 'close');
+    if (e.retry) res.setHeader('Retry-After', e.retry);
     sendJson(req, res, e.status, { erro: e.code, mensagem: e.message });
     return;
   }
@@ -40,10 +42,44 @@ export function sendError(req: IncomingMessage, res: ServerResponse, e: unknown,
   sendJson(req, res, 500, { erro: 'interno', mensagem: 'O servidor teve um problema. Tente de novo em instantes.' });
 }
 
+export function secureHeaders(res: ServerResponse): void {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(), microphone=(), payment=(), usb=()');
+}
+
+// ───────────── Cookie da sessão ─────────────
+
+/** "__Host-": o navegador só aceita com Secure, sem Domain e em "/". Nenhum outro site ou subdomínio consegue gravar por cima. */
+const COOKIE = '__Host-sessao';
+export function readCookie(req: IncomingMessage): string {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const i = part.indexOf('=');
+    if (part.slice(0, i).trim() === COOKIE) return part.slice(i + 1).trim();
+  }
+  return '';
+}
+/** Sem `maxAge`, o cookie some quando o navegador fecha. Vazio, apaga. */
+export function setCookie(res: ServerResponse, token: string, maxAge: number | null): void {
+  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict${token ? (maxAge === null ? '' : `; Max-Age=${Math.floor(maxAge / 1000)}`) : '; Max-Age=0'}`);
+}
+
+/** Atrás do túnel, o endereço de quem chama vem no cabeçalho que ele escreve. Só o túnel, neste PC, alcança esta porta. */
+export function clientIp(req: IncomingMessage): string {
+  const via = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim();
+  return isIP(via) ? via : (req.socket.remoteAddress ?? '').replace('::ffff:', '') || 'local';
+}
+
 /** Páginas próprias: nada de fora, nada embutido por terceiros. */
 export function sendPage(res: ServerResponse, html: string, nonce: string): void {
+  secureHeaders(res);
   res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
     'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   }).end(html);
 }

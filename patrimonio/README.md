@@ -51,12 +51,13 @@ O contrato entre as camadas está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
 ## Servidor
 
-`servidor/` é o servidor que a pessoa instala no próprio PC: contas, sincronização e backup diário criptografado, em Node com SQLite embutido. Sem ele o app funciona igual, só que com os dados em um aparelho.
+`servidor/` é o servidor que a pessoa instala no próprio PC: o app, as contas, a sincronização e o backup diário criptografado, em Node com SQLite embutido. Sem ele o app funciona igual, só que com os dados em um aparelho e sem conta. Decisões, limites e correspondência com a OWASP estão em `servidor/SEGURANCA.md`.
 
-- `npm run servidor` abre a API em `127.0.0.1:8787` e o painel em `127.0.0.1:8788`. Só a primeira porta é publicada, pelo Tailscale Funnel, em um endereço `*.ts.net`. Em outro domínio, libere-o na `Content-Security-Policy` de `public/_headers`.
-- `npm run servidor:pacote` gera `patrimonio-servidor-windows.zip`, com instalador, desinstalador e instruções.
+- `npm run servidor` (Node 24.7 ou mais novo, depois de `npm run netlify`) abre o app e a API em `127.0.0.1:8787` e o painel em `127.0.0.1:8788/#chave`, com a chave de `servidor/dados/painel.txt`. Só a primeira porta é publicada, pelo Tailscale Funnel, em um endereço `*.ts.net`.
+- No navegador, a conta só existe no endereço do servidor, onde a sessão fica em um cookie que nenhum script lê. A versão do Netlify é a local, sem conta.
+- `npm run servidor:pacote` (depois de `npm run netlify`) gera `patrimonio-servidor-windows.zip`, com instalador, desinstalador e instruções.
 - Os dados viram registros `tipo/id` (`src/core/sync/records.ts`). O servidor só aceita quem está na versão mais nova; quem está atrasado recebe as mudanças, junta no aparelho e envia de novo. Campos diferentes do mesmo registro se somam, e entre apagar e editar vale a edição.
-- `servidor/test/aparelhos.test.ts` põe duas cópias do app contra o servidor de verdade.
+- `servidor/test/aparelhos.test.ts` põe duas cópias do app contra o servidor de verdade; `seguranca.test.ts` ataca o servidor.
 
 ## O que ainda é demonstração
 

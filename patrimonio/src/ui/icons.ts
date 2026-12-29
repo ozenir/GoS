@@ -86,10 +86,22 @@ import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import Umbrella from 'lucide-react-native/icons/umbrella';
 import Unlink from 'lucide-react-native/icons/unlink';
 import Upload from 'lucide-react-native/icons/upload';
+import Ban from 'lucide-react-native/icons/ban';
+import KeyRound from 'lucide-react-native/icons/key-round';
+import LogOut from 'lucide-react-native/icons/log-out';
+import Mail from 'lucide-react-native/icons/mail';
+import Monitor from 'lucide-react-native/icons/monitor';
+import Users from 'lucide-react-native/icons/users';
 import Wallet from 'lucide-react-native/icons/wallet';
 import X from 'lucide-react-native/icons/x';
 
 export const ICONS = {
+  users: Users,
+  monitor: Monitor,
+  mail: Mail,
+  'log-out': LogOut,
+  'key-round': KeyRound,
+  ban: Ban,
   activity: Activity,
   'arrow-down-right': ArrowDownRight,
   'arrow-left-right': ArrowLeftRight,

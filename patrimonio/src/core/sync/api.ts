@@ -1,3 +1,5 @@
+import { host } from '../platform/host';
+import { token as vault } from '../platform/token';
 import type { Entry } from './records';
 
 const TIMEOUT = 20_000;
@@ -5,9 +7,15 @@ const TIMEOUT = 20_000;
 export class ServerError extends Error {
   /** 0 quando o servidor não respondeu. */
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Nome curto do motivo, dado pelo servidor. */
+  readonly code: string;
+  /** Segundos até poder tentar de novo. */
+  readonly retry: number;
+  constructor(status: number, message: string, code = '', retry = 0) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.retry = retry;
   }
 }
 
@@ -18,18 +26,27 @@ export function serverUrl(raw: string): string {
   return `https://${host}`;
 }
 
+let device = '';
+/** Nome que aparece na lista de aparelhos conectados. */
+export const setDeviceName = (name: string): void => { device = encodeURIComponent(name.slice(0, 60)); };
+
+/** No navegador quem autoriza é o cookie, que só vai para o próprio servidor; no celular, a chave no cabeçalho. */
 export async function call<T>(url: string, path: string, token: string | null, body?: unknown): Promise<T> {
+  const web = host.kind === 'web';
+  if (web && !(host.hosted && url === host.origin)) throw new ServerError(400, 'Abra o endereço do servidor no navegador para entrar.');
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT);
   let r: Response;
   let data: unknown;
   try {
     r = await fetch(url + path, {
-      method: body === undefined ? 'GET' : 'POST', signal: abort.signal, cache: 'no-store', credentials: 'omit',
-      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      method: body === undefined ? 'GET' : 'POST', signal: abort.signal, cache: 'no-store', credentials: web ? 'same-origin' : 'omit',
+      headers: { 'X-Patrimonio': host.kind, ...(device ? { 'X-Aparelho': device } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token && !web ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     data = await r.json().catch(() => null);
+    const next = web ? null : r.headers.get('X-Nova-Chave');
+    if (next) await vault.write(next);
   } catch {
     throw new ServerError(0, 'O servidor não respondeu. Veja se o PC está ligado e com internet.');
   } finally {
@@ -39,11 +56,19 @@ export async function call<T>(url: string, path: string, token: string | null, b
   if (r.ok && typeof data === 'object' && data !== null) return data as T;
   // Resposta sem o formato do servidor: o endereço é de outro lugar, ou o túnel está no ar sem o servidor atrás.
   if (typeof message !== 'string') throw new ServerError(0, 'Não há um servidor do Patrimônio respondendo nesse endereço agora.');
-  throw new ServerError(r.status, message);
+  throw new ServerError(r.status, message, String((data as { erro?: unknown }).erro ?? ''), Number(r.headers.get('Retry-After')) || 0);
 }
 
-export interface SignedIn { chave: string; usuario: string; epoca: string; rev: number }
-export interface Device { id: string; nome: string; criada: number; vista: number; este: boolean }
+export type Role = 'administrador' | 'gerente' | 'usuario';
+/** Quem está conectado. As permissões daqui só decidem o que mostrar: quem autoriza é o servidor. */
+export interface Me {
+  id: string; usuario: string; papel: Role; permissoes: string[]; organizacao: string; criada: number; senhaEm: number;
+  email: string | null; emailPendente: string | null; correio: boolean; epoca: string; rev: number;
+}
+export type SignedIn = Me & { chave?: string };
+export interface Device { id: string; nome: string; ip: string; criada: number; vista: number; este: boolean }
+export interface Person { id: string; usuario: string; email: string | null; papel: Role; criada: number; bloqueada: boolean; vista: number | null; sessoes: number; eu: boolean; posso: boolean }
+export interface AuditItem { id: number; quando: number; evento: string; ok: boolean; quem: string | null; alvo: string | null; ip: string | null; aparelho: string | null; detalhe: string | null }
 export type SyncReply =
   | { situacao: 'em-dia'; epoca: string; rev: number }
   | { situacao: 'juntar'; epoca: string; rev: number; registros: Entry[]; bases: Record<string, unknown> }

@@ -1,25 +1,42 @@
 SERVIDOR DO PATRIMÔNIO
 
 Guarda seus dados neste PC, faz backup todo dia e mantém celular e
-computador iguais.
+computador iguais. O app abre no endereço do próprio servidor, com
+usuário e senha.
 
 INSTALAR
 1. Descompacte esta pasta inteira.
 2. Dê dois cliques em "instalar.bat". Se o Windows mostrar um aviso
    azul, clique em "Mais informações" e em "Executar assim mesmo".
 3. Escolha Sim quando ele pedir permissão de administrador.
-4. Entre no Tailscale na página que abrir. Ele é gratuito para uso
+4. Se ele avisar que não conseguiu usar uma pasta para a segunda cópia
+   dos backups, cole o caminho de outra ou aperte Enter para seguir.
+5. Entre no Tailscale na página que abrir. Ele é gratuito para uso
    pessoal e cria o endereço seguro do servidor.
-5. No fim, abre o painel. Ele também fica na área de trabalho.
+6. No fim, abre o painel. Ele também fica na área de trabalho.
 
-CONECTAR O APP
+CRIAR SUA CONTA
 1. No painel, clique em "Gerar código para criar conta".
-2. No app: Configurações > Sincronização > Criar conta.
-3. Nos outros aparelhos: Configurações > Sincronização > Já tenho conta.
+2. No celular, aponte a câmera para o código QR do painel.
+3. No app: Tenho um código de convite. A primeira conta administra o
+   servidor e pode convidar outras pessoas pelo próprio app.
+4. No iPhone: Compartilhar > Adicionar à Tela de Início.
+5. Nos outros aparelhos, abra o mesmo endereço e entre.
+
+TRAZER OS DADOS QUE JÁ ESTÃO NO CELULAR
+No app antigo: Configurações > Exportar backup. No app novo:
+Configurações > Restaurar backup.
+
+RECUPERAR A SENHA POR E-MAIL
+No painel, em Envio de e-mail, informe um e-mail e uma senha de app.
+Sem isso, a senha é trocada com um código gerado no painel.
 
 GUARDE A CHAVE DE RECUPERAÇÃO
 No painel, clique em "Mostrar chave de recuperação" e anote em um
 papel. Sem ela, os backups não abrem em outro computador.
+
+NÃO COMPARTILHE O ATALHO DO PAINEL
+Quem abre o painel administra o servidor.
 
 PARA NÃO PARAR DE FUNCIONAR
 - Deixe o PC ligado e sem suspensão automática.
@@ -31,7 +48,7 @@ TROCAR DE PC
 1. Instale o servidor no PC novo.
 2. Copie um arquivo ".backup" para C:\ProgramData\Patrimonio\dados\backups.
 3. No painel, clique em Restaurar e informe a chave do PC antigo.
-4. No app, entre de novo com o endereço novo.
+4. Abra o app pelo endereço novo e entre.
 
 ATUALIZAR: rode o "instalar.bat" da versão nova. Nada se perde.
 REMOVER: rode o "desinstalar.bat". Os dados ficam até você apagar

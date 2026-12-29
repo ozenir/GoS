@@ -105,6 +105,8 @@ export interface Link {
   rev: number;
   /** Impressão digital de cada registro nessa versão: o que difere dela mudou aqui. */
   seen: Record<string, string>;
+  /** Sem "Manter conectado": a cópia dos dados sai deste navegador quando ele fecha. */
+  brief?: boolean;
 }
 type Saved = FinanceData & { link: Link | null };
 export type FinanceStore = Saved & FinanceActions;
@@ -457,7 +459,7 @@ export const useFinance = create<FinanceStore>()(
           return r.count;
         },
 
-        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), link: null, rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
+        startEmpty(name) { set((s) => ({ ...emptyData(systemToday()), link: s.link, rates: s.rates, settings: s.settings, profile: check.profile({ name, onboarded: true, photo: s.profile.photo }) })); },
         loadDemo(name) { set((s) => ({ ...demoData(systemToday(), name?.trim() || undefined), link: null, rates: s.rates, settings: s.settings })); },
         restoreBackup(json) {
           const data = parseBackup(json);

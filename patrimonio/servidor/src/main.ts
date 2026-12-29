@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { createApi } from './api.ts';
 import { createPanel } from './panel.ts';
 import { openState } from './state.ts';
@@ -9,7 +11,10 @@ const panelPort = Number(process.env.PATRIMONIO_PAINEL ?? 8788);
 const dir = resolve(process.argv[2] ?? 'dados');
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 
-const state = openState(dir, version);
+// Instalado, o app fica em ../web; no repositório, na saída de `npm run netlify`.
+const site = ['../web', '../../dist'].map((p) => fileURLToPath(new URL(p, import.meta.url))).find((p) => existsSync(resolve(p, 'index.html')));
+if (typeof crypto.argon2 !== 'function') throw new Error('O servidor precisa do Node 24.7 ou mais novo.');
+const state = openState(dir, version, site);
 const servers = [createApi(state).listen(port, '127.0.0.1'), createPanel(state, panelPort).listen(panelPort, '127.0.0.1')];
 for (const s of servers) {
   s.on('error', (e: NodeJS.ErrnoException) => {

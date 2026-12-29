@@ -1,32 +1,57 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { accessSync, constants, mkdirSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { isAbsolute } from 'node:path';
-import { createCode, devices } from './auth.ts';
+import { createInvite, createResetCode } from './accounts.ts';
+import { audit, auditOfServer } from './audit.ts';
 import { listBackups } from './backup.ts';
+import { lastId } from './db.ts';
 import { ApiError, fail } from './errors.ts';
-import { readJson, sendError, sendJson, sendPage } from './http.ts';
+import { readJson, secureHeaders, sendError, sendJson, sendPage } from './http.ts';
 import { panelPage } from './pages.ts';
+import { sha } from './sessions.ts';
 import { backupPath, type State } from './state.ts';
 
 /** Tudo o que o painel mostra. A chave de recuperação só vai quando a pessoa pede. */
 function snapshot(ctx: State) {
   const { db } = ctx;
   return {
-    versao: ctx.version, endereco: ctx.address(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir(), pasta: ctx.backupDir,
-    contas: db.all('SELECT id, usuario, espaco_id FROM contas ORDER BY id').map((c) => ({
-      id: Number(c.id), usuario: String(c.usuario), aparelhos: devices(db, Number(c.id)),
+    versao: ctx.version, endereco: ctx.address(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir(), pasta: ctx.backupDir, correio: ctx.mail.summary(),
+    contas: db.all('SELECT c.id, c.usuario, c.papel, c.bloqueada, c.espaco_id, o.nome FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id ORDER BY o.id, c.id').map((c) => ({
+      id: Number(c.id), usuario: String(c.usuario), papel: String(c.papel), bloqueada: c.bloqueada !== null, organizacao: String(c.nome),
+      aparelhos: Number(db.get('SELECT COUNT(*) AS n FROM sessoes WHERE conta_id = ? AND encerrada IS NULL', Number(c.id))?.n),
       registros: Number(db.get('SELECT COUNT(*) AS n FROM registros WHERE espaco_id = ? AND valor IS NOT NULL', Number(c.espaco_id))?.n),
     })),
+    eventos: auditOfServer(db).eventos.slice(0, 12),
     backups: listBackups(ctx.backupDir),
   };
 }
 
+function newOrg(ctx: State, name: string): number {
+  ctx.db.run('INSERT INTO organizacoes (uid, nome, criada) VALUES (?, ?, ?)', randomUUID(), name, Date.now());
+  return lastId(ctx.db);
+}
+/** O primeiro convite de uma organização cria quem a administra; os outros, contas comuns. */
+function invite(ctx: State, org: number): { codigo: string } {
+  const role = ctx.db.get("SELECT 1 FROM contas WHERE organizacao_id = ? AND papel = 'administrador'", org) ? 'usuario' : 'administrador';
+  const codigo = createInvite(ctx.db, org, role, Date.now());
+  audit(ctx.db, 'convite.criado', Date.now(), { org, detail: `${role}, pelo painel` });
+  return { codigo };
+}
+
 const ACTIONS: Record<string, (ctx: State, b: Record<string, unknown>) => unknown> = {
-  '/convite': (ctx) => ({ codigo: createCode(ctx.db, null, Date.now()) }),
-  '/senha': (ctx, b) => (typeof b.conta === 'number' && ctx.db.get('SELECT 1 FROM contas WHERE id = ?', b.conta)
-    ? { codigo: createCode(ctx.db, b.conta, Date.now()) } : fail(404, 'conta', 'Conta não encontrada.')),
-  '/aparelho': (ctx, b) => { ctx.db.run('DELETE FROM sessoes WHERE id = ?', String(b.id)); return {}; },
+  '/convite': (ctx) => invite(ctx, Number(ctx.db.get('SELECT MIN(id) AS id FROM organizacoes')?.id ?? 0) || newOrg(ctx, 'Minha família')),
+  '/organizacao': (ctx, b) => {
+    const nome = typeof b.nome === 'string' ? b.nome.trim().slice(0, 60) : '';
+    return invite(ctx, newOrg(ctx, nome || fail(400, 'nome', 'Informe o nome da organização.')));
+  },
+  '/senha': (ctx, b) => {
+    const a = typeof b.conta === 'number' ? ctx.db.get('SELECT id, organizacao_id FROM contas WHERE id = ?', b.conta) : undefined;
+    if (!a) return fail(404, 'conta', 'Conta não encontrada.');
+    audit(ctx.db, 'senha.pedida', Date.now(), { org: Number(a.organizacao_id), target: Number(a.id), detail: 'código do painel' });
+    return { codigo: createResetCode(ctx.db, Number(a.id), Date.now()) };
+  },
+  '/correio': async (ctx, b) => { await ctx.mail.configure(b); audit(ctx.db, 'correio.alterado', Date.now()); return {}; },
   '/chave': (ctx) => ({ chave: ctx.recoveryKey }),
   '/backup': (ctx) => ({ nome: ctx.backupNow(Date.now()) }),
   '/pasta': (ctx, b) => {
@@ -46,21 +71,23 @@ const ACTIONS: Record<string, (ctx: State, b: Record<string, unknown>) => unknow
 export function createPanel(ctx: State, port: number): Server {
   const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
   return createServer((req, res) => {
+    const path = (req.url ?? '/').split('?')[0];
     const answer = async (): Promise<unknown> => {
-      // Um site aberto neste PC não pode usar o painel: nem fingindo ser "localhost", nem enviando formulários.
+      // Um site aberto neste PC não pode usar o painel fingindo ser "localhost".
       if (!hosts.has(req.headers.host ?? '')) return fail(403, 'origem', 'Abra o painel por http://localhost.');
-      const path = (req.url ?? '/').split('?')[0];
+      // A chave está no atalho de quem instalou: outro usuário do Windows, ou outro site, não a tem. Comparada pela impressão, em tempo constante.
+      if (!timingSafeEqual(Buffer.from(sha(String(req.headers['x-painel'] ?? ''))), Buffer.from(sha(ctx.panelKey)))) return fail(403, 'chave', 'Abra o painel pelo atalho "Painel do Patrimonio", na área de trabalho.');
       if (req.method === 'GET' && path === '/estado') return snapshot(ctx);
-      const action = req.method === 'POST' ? ACTIONS[path] : undefined;
-      if (!action) return Promise.reject(new ApiError(404, 'rota', 'Endereço não encontrado.'));
-      if (req.headers['x-painel'] !== '1') return fail(403, 'origem', 'Pedido recusado.');
+      const action = req.method === 'POST' && Object.hasOwn(ACTIONS, path) ? ACTIONS[path] : undefined;
+      if (!action) throw new ApiError(404, 'rota', 'Endereço não encontrado.');
       return action(ctx, await readJson(req, 8_000));
     };
-    if (req.method === 'GET' && req.url === '/' && hosts.has(req.headers.host ?? '')) {
+    if (req.method === 'GET' && path === '/' && hosts.has(req.headers.host ?? '')) {
       const nonce = randomBytes(16).toString('base64');
       sendPage(res, panelPage(ctx.address(), nonce), nonce);
       return;
     }
+    secureHeaders(res);
     answer().then((b) => sendJson(req, res, 200, b)).catch((e: unknown) => sendError(req, res, e, ctx.log));
   });
 }
