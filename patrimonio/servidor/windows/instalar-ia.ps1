@@ -4,7 +4,7 @@
 param(
   [ValidateSet('auto', 'cuda', 'vulkan', 'cpu')][string]$Motor = 'auto',
   [ValidateSet('auto', 'grande', 'medio', 'teste')][string]$Modelo = 'auto',
-  [string]$Pasta = '',        # onde guardar o modelo; sem ela, o disco fixo com mais espaço
+  [string]$Pasta = '',        # onde guardar o modelo; sem ela, o disco fixo com mais espaço em que dê para gravar
   [switch]$Remover,
   [switch]$SoConferir,        # diz qual placa encontrou e o que instalaria, sem mudar nada
   [switch]$Silencioso
@@ -99,6 +99,33 @@ function Get-Choice {
   }
   @{ motores = $motores; modelo = $qual }
 }
+# Falta espaço em disco para o modelo nesta pasta? O motor fica sempre no disco do Windows. Devolve o motivo, ou nada.
+function Test-Space([string]$Onde, $Modelo) {
+  $raiz = [IO.Path]::GetPathRoot($Onde)
+  $gb = if (Test-Path (Join-Path $Onde $Modelo.f)) { 0 } else { $Modelo.gb + 1 }
+  if ($raiz -eq "$env:SystemDrive\" -and -not (Test-Path $Config)) { $gb += 3 }
+  if ((New-Object IO.DriveInfo $raiz).AvailableFreeSpace / 1GB -lt $gb) { return "são precisos $([math]::Ceiling($gb)) GB livres em $raiz" }
+}
+# Cria e protege a pasta do modelo, e grava nela de verdade: há discos em que nem administradores podem criar pastas. Devolve o motivo, ou nada.
+function Set-ModelFolder([string]$Onde) {
+  $nova = -not (Test-Path $Onde)
+  try {
+    # Uma pasta com outras coisas não muda de dono: as permissões abaixo valem só para a pasta da IA.
+    if (-not $nova -and (Get-ChildItem $Onde -Force | Where-Object { $_.Name -notlike 'Qwen3.5-*' })) { return 'a pasta já tem outros arquivos' }
+    New-Item -ItemType Directory -Force $Onde | Out-Null
+    # O modelo é lido pelo servidor, mas só administradores mudam o arquivo.
+    Invoke-Checked 'não foi possível proteger a pasta' { icacls $Onde /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "${ServicoLocal}:(OI)(CI)RX" /Q | Out-Null }
+    $prova = Join-Path $Onde 'Qwen3.5-prova.tmp'
+    [IO.File]::WriteAllText($prova, 'ok')
+    Remove-Item $prova -Force
+  } catch {
+    $e = $_.Exception
+    while ($e.InnerException -and $e -isnot [UnauthorizedAccessException]) { $e = $e.InnerException }
+    if ($nova -and (Test-Path $Onde) -and -not (Get-ChildItem $Onde -Force)) { Remove-Item $Onde -Force -ErrorAction SilentlyContinue }
+    if ($e -is [UnauthorizedAccessException]) { return 'as permissões deste disco ou pasta não deixam nem um administrador gravar' }
+    return $e.Message
+  }
+}
 function Remove-Model {
   if (-not (Test-Path $Config)) { return }
   $m = ([IO.File]::ReadAllText($Config) | ConvertFrom-Json).modelo
@@ -140,25 +167,22 @@ try {
     $m = $Modelos[$escolha.modelo]
 
     # ---------- Modelo ----------
-    if (-not $Pasta) {
+    $lugares = if ($Pasta) { @($Pasta) } else {
       $antes = if (Test-Path $Config) { ([IO.File]::ReadAllText($Config) | ConvertFrom-Json).modelo }
-      if ($antes -and (Test-Path $antes)) { $Pasta = Split-Path $antes -Parent }
-      else {
-        $v = Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'NTFS' } | Sort-Object SizeRemaining -Descending | Select-Object -First 1
-        $Pasta = "$($v.DriveLetter):\IA do Patrimonio"
-      }
+      if ($antes -and (Test-Path $antes)) { Split-Path $antes -Parent }
+      Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'NTFS' } | Sort-Object SizeRemaining -Descending | ForEach-Object { "$($_.DriveLetter):\IA do Patrimonio" }
     }
-    if (-not [IO.Path]::IsPathRooted($Pasta)) { throw 'Escreva o caminho completo da pasta, como D:\Pasta.' }
+    $Pasta = ''
+    foreach ($l in $lugares) {
+      if (-not [IO.Path]::IsPathRooted($l)) { throw 'Escreva o caminho completo da pasta, como D:\Pasta.' }
+      $motivo = Test-Space $l $m
+      if (-not $motivo) { $motivo = Set-ModelFolder $l }
+      if (-not $motivo) { $Pasta = $l; break }
+      Write-Host "Não foi possível usar ${l}: $motivo." -ForegroundColor Yellow
+    }
+    if (-not $Pasta) { throw 'nenhum disco serviu para guardar o modelo. Veja os motivos acima, libere espaço e rode de novo.' }
     $alvo = Join-Path $Pasta $m.f
-    if (-not (Test-Path $alvo)) {
-      $livre = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Pasta))).AvailableFreeSpace / 1GB
-      if ($livre -lt $m.gb + 3) { throw "Falta espaço em $([IO.Path]::GetPathRoot($Pasta)): são precisos $([math]::Ceiling($m.gb + 3)) GB livres." }
-    }
-    # Uma pasta com outras coisas não muda de dono: as permissões abaixo valem só para a pasta da IA.
-    if ((Test-Path $Pasta) -and (Get-ChildItem $Pasta -Force | Where-Object { $_.Name -notlike 'Qwen3.5-*' })) { throw "A pasta $Pasta já tem outros arquivos. Escolha uma vazia." }
-    New-Item -ItemType Directory -Force $Pasta, $PastaMotor | Out-Null
-    # O modelo é lido pelo servidor, mas só administradores mudam o arquivo.
-    Invoke-Checked 'Não foi possível proteger a pasta do modelo.' { icacls $Pasta /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "${ServicoLocal}:(OI)(CI)RX" /Q | Out-Null }
+    New-Item -ItemType Directory -Force $PastaMotor | Out-Null
     Write-Step "Baixando o modelo $($m.nome) ($($m.gb) GB) para $Pasta"
     if (-not (Test-Sha $alvo $m.sha)) {
       $ficha = (Invoke-RestMethod "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$($m.repo):pull").token

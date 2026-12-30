@@ -8,7 +8,7 @@ permissions:
 jobs:
   instalar:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         shell: powershell
@@ -93,14 +93,17 @@ jobs:
       - name: Instalar a IA do Patrick, com o motor de verdade e um modelo pequeno, e conversar
         run: |
           $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
-          & $ia -Silencioso -Motor cpu -Modelo teste -Pasta "$env:RUNNER_TEMP\Pasta da IA"
+          # Dentro de uma pasta em que só administradores entram: o servidor precisa chegar ao modelo mesmo assim.
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\Restrita" | Out-Null
+          icacls "$env:RUNNER_TEMP\Restrita" /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+          & $ia -Silencioso -Motor cpu -Modelo teste -Pasta "$env:RUNNER_TEMP\Restrita\Pasta da IA"
           if ($LASTEXITCODE -ne 0) { Get-Content C:\ProgramData\Patrimonio\dados\servidor.log -Tail 20; exit 1 }
           $motor = Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'"
           if (@($motor).Count -ne 1) { throw 'O motor não está aberto' }
           $dono = ($motor | Invoke-CimMethod -MethodName GetOwnerSid).Sid
           if ($dono -ne 'S-1-5-19') { throw "Motor rodando como $dono" }
           if (Get-NetTCPConnection -OwningProcess $motor.ProcessId -State Listen | Where-Object { $_.LocalAddress -ne '127.0.0.1' }) { throw 'O motor escuta fora deste PC' }
-          $acl = (Get-Acl "$env:RUNNER_TEMP\Pasta da IA").Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+          $acl = (Get-Acl "$env:RUNNER_TEMP\Restrita\Pasta da IA").Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
           if (Compare-Object $acl @('S-1-5-18', 'S-1-5-19', 'S-1-5-32-544')) { throw "Acesso inesperado ao modelo: $acl" }
           node servidor/test/instalado.mjs conversar
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -113,8 +116,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1" -Silencioso -Remover
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if ((Test-Path "$env:RUNNER_TEMP\Pasta da IA") -or (Test-Path C:\ProgramData\Patrimonio\programa\ia)) { throw 'A IA ficou no PC' }
+          if ((Test-Path "$env:RUNNER_TEMP\Restrita\Pasta da IA") -or (Test-Path C:\ProgramData\Patrimonio\programa\ia)) { throw 'A IA ficou no PC' }
           node servidor/test/instalado.mjs conferir
+      - name: Se o disco com mais espaço recusa a pasta, a IA vai para outro
+        run: |
+          $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
+          # Um disco enorme e vazio, com a permissão que apareceu em um PC de verdade: S-1-5-32 no lugar de Administradores.
+          $vhd = "$env:RUNNER_TEMP\trancado.vhdx"
+          [IO.File]::WriteAllLines("$env:RUNNER_TEMP\disco.txt", @("create vdisk file=`"$vhd`" maximum=2000000 type=expandable", "select vdisk file=`"$vhd`"", 'attach vdisk', 'convert gpt', 'create partition primary', 'format fs=ntfs quick', 'assign letter=V'))
+          diskpart /s "$env:RUNNER_TEMP\disco.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'O disco de teste não abriu' }
+          $acl = New-Object Security.AccessControl.DirectorySecurity
+          $acl.SetSecurityDescriptorSddlForm('D:P(A;OICI;0x1200a9;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;S-1-5-32)', 'Access')
+          [IO.Directory]::SetAccessControl('V:\', $acl)
+          $maior = Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'NTFS' } | Sort-Object SizeRemaining -Descending | Select-Object -First 1
+          if ($maior.DriveLetter -ne 'V') { throw "O maior disco é $($maior.DriveLetter)" }
+          # Pasta escolhida pela pessoa: diz o motivo e não troca de lugar sozinho.
+          $texto = (powershell -NoProfile -ExecutionPolicy Bypass -File $ia -Silencioso -Motor cpu -Modelo teste -Pasta 'V:\Escolhida') -join ' '
+          if ($LASTEXITCODE -eq 0 -or $texto -notmatch 'usar V:\\Escolhida.*nem um administrador' -or $texto -match 'Baixando') { throw "Deveria recusar: $texto" }
+          $texto = (powershell -NoProfile -ExecutionPolicy Bypass -File $ia -Silencioso -Motor cpu -Modelo teste) -join "`n"
+          $falhou = $LASTEXITCODE
+          $texto
+          if ($falhou -ne 0 -or $texto -notmatch 'usar V:\\IA do Patrimonio.*nem um administrador') { throw 'Não passou para outro disco' }
+          $modelo = (Get-Content C:\ProgramData\Patrimonio\programa\ia\ia.json -Raw | ConvertFrom-Json).modelo
+          if ($modelo -like 'V:*' -or -not (Test-Path $modelo)) { throw "Modelo em $modelo" }
+          node servidor/test/instalado.mjs conversar
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $ia -Silencioso -Remover
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path (Split-Path $modelo -Parent)) { throw 'A pasta do modelo ficou no PC' }
+          [IO.File]::WriteAllLines("$env:RUNNER_TEMP\disco.txt", @("select vdisk file=`"$vhd`"", 'detach vdisk'))
+          diskpart /s "$env:RUNNER_TEMP\disco.txt" | Out-Null
+          exit 0
       - name: Remover mantém os dados
         run: |
           & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\desinstalar.ps1" -Silencioso
