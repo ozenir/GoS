@@ -300,8 +300,11 @@ describe('versões do banco', () => {
     const pasta = mkdtempSync(join(tmpdir(), 'patrimonio-copia-'));
     cpSync(s.dir, pasta, { recursive: true, filter: (f) => !f.includes('backups') });
     const arquivo = `${pasta}/patrimonio.db`;
-    const foto = () => { const d = new DatabaseSync(arquivo, { readOnly: true }); try { return JSON.stringify([d.prepare('SELECT * FROM contas').all(), d.prepare('SELECT * FROM registros').all(), d.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'central%' AND name NOT LIKE 'acessos%' ORDER BY name").all()]); } finally { d.close(); } };
+    const foto = () => { const d = new DatabaseSync(arquivo, { readOnly: true }); try { return JSON.stringify([d.prepare('SELECT * FROM contas').all(), d.prepare('SELECT * FROM registros').all(), d.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'central%' AND name NOT LIKE 'acessos%' AND name NOT LIKE 'ia\\_%' ESCAPE '\\' ORDER BY name").all()]); } finally { d.close(); } };
     const antes = foto();
+    // Voltar uma versão tira só a segurança do Patrick; mais uma, os alertas.
+    expect(undoLast(arquivo)).toBe(4);
+    expect(foto()).toBe(antes);
     expect(undoLast(arquivo)).toBe(3);
     const admins = () => { const d = new DatabaseSync(arquivo, { readOnly: true }); try { return d.prepare('SELECT COUNT(*) AS n FROM central_admins').get()!.n; } finally { d.close(); } };
     // Voltar uma versão tira os alertas, não a Central.

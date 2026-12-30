@@ -66,8 +66,8 @@ jobs:
           & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\voltar-versao.ps1" -Silencioso
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $versao = node --disable-warning=ExperimentalWarning -p "new (require('node:sqlite').DatabaseSync)('C:/ProgramData/Patrimonio/dados/patrimonio.db', { readOnly: true }).prepare('PRAGMA user_version').get().user_version"
-          if ($versao -ne '3') { throw "Banco na versão $versao" }
-          if (-not (Get-ChildItem C:\ProgramData\Patrimonio\dados\backups -Filter *-versao4*.backup)) { throw 'Voltou sem backup' }
+          if ($versao -ne '4') { throw "Banco na versão $versao" }
+          if (-not (Get-ChildItem C:\ProgramData\Patrimonio\dados\backups -Filter *-versao5*.backup)) { throw 'Voltou sem backup' }
           & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet
           if ($LASTEXITCODE -ne 0) { exit 1 }
           node servidor/test/instalado.mjs conferir

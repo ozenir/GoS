@@ -30,6 +30,7 @@ PC da pessoa ─ chave do atalho ─ 127.0.0.1:8788  painel (nunca publicado)
 | `sessions.ts`, `limits.ts`, `hash.ts`, `password.ts` | Sessões, bloqueio progressivo, Argon2id, regra de senha (a mesma no app) |
 | `vault.ts`, `audit.ts`, `backup.ts`, `mail.ts` | Criptografia, auditoria, backup, e-mail |
 | `brain.ts`, `prompt.ts`, `patrick.ts` | IA do Patrick: o motor, as instruções e as rotas |
+| `guarda/` | Proteção da IA contra manipulação: [SEGURANCA-IA.md](SEGURANCA-IA.md) |
 
 ## Credenciais
 
@@ -65,17 +66,17 @@ Link com 256 bits aleatórios, guardado como hash, uma vez só, 30 minutos, no m
 
 ## IA do Patrick
 
-Opcional, instalada à parte por `instalar-ia.bat`. Um modelo aberto roda no próprio PC; nenhuma pergunta vai para a internet.
+Opcional, instalada à parte por `instalar-ia.bat`. Um modelo aberto roda no próprio PC; nenhuma pergunta vai para a internet. As camadas contra manipulação, os ajustes e os testes estão em [SEGURANCA-IA.md](SEGURANCA-IA.md).
 
 ```
 app ─ pergunta + resumo calculado pelo app ─ /v1/patrick/* ─ llama-server (127.0.0.1, porta e chave sorteadas) ─ texto
 ```
 
 - **Dois passos**: a IA escolhe até 4 perguntas (`plano`, em JSON com formato obrigatório), o app as responde com seus próprios cálculos, e a IA escreve com esses números (`resposta`).
-- **Números**: o app confere cada valor em reais e cada porcentagem do texto contra o que ele calculou. Um número sem origem faz a IA tentar de novo uma vez; se insistir, vale a resposta pronta. A conferência não pega números por extenso nem uma conclusão errada tirada de números certos: por isso toda resposta traz o aviso de que ela pode errar.
-- **Sem poderes**: a IA não lê o banco, não chama rotas e não registra nada. Um texto malicioso no nome de uma compra consegue, no pior caso, estragar uma resposta. Links e marcações são retirados.
-- **Acesso**: só quem entrou, 150 passos por hora por conta (cerca de 60 perguntas), um de cada vez, com fila de 4.
-- **Privacidade**: o servidor não grava nem anota perguntas e respostas. A conversa some ao fechar a tela. O texto passa pela memória do motor, que fecha depois de 10 minutos parado e devolve a placa de vídeo. Quem tem poder de administrador no PC poderia inspecionar essa memória.
+- **Números**: o servidor e o app conferem cada valor em reais e cada porcentagem do texto contra o que o app calculou. Um número sem origem faz a IA tentar de novo uma vez; se insistir, vale a resposta pronta. A conferência não pega uma conclusão errada tirada de números certos: por isso toda resposta traz o aviso de que ela pode errar.
+- **Sem poderes**: a IA não lê o banco, não chama rotas e não registra nada. Um texto malicioso no nome de uma compra podia fazer a IA repetir uma ordem de golpe, como ligar para um número falso. Desde a 1.12.0, os nomes chegam a ela limpos e uma resposta com telefone, link, e-mail, documento ou pedido de senha não sai do servidor.
+- **Acesso**: só quem entrou, cerca de 60 perguntas por hora por conta, uma de cada vez, com fila de 4 e no máximo 2 lugares por conta.
+- **Privacidade**: o servidor não grava nem anota perguntas e respostas. De uma tentativa de ataque fica só o tipo, a pontuação e o que foi feito. A conversa some ao fechar a tela. O texto passa pela memória do motor, que fecha depois de 10 minutos parado e devolve a placa de vídeo. Quem tem poder de administrador no PC poderia inspecionar essa memória.
 - **Arquivos**: motor e modelo têm o SHA-256 conferido no instalador e ficam em pastas em que só administradores escrevem. O motor roda com a mesma conta sem poderes do servidor, em um processo separado: se cair, o app continua.
 
 ## Funções

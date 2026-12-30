@@ -12,6 +12,8 @@ export const CENTRAL_LOCKS = [
   `CREATE TRIGGER central_auditoria_sem_exclusao BEFORE DELETE ON central_auditoria BEGIN SELECT RAISE(ABORT, 'a auditoria não pode ser apagada'); END;`,
 ];
 
+export const IA_LOCK = `CREATE TRIGGER ia_eventos_sem_edicao BEFORE UPDATE ON ia_eventos BEGIN SELECT RAISE(ABORT, 'os eventos de segurança não podem ser alterados'); END;`;
+
 /** Uma entrada por versão do banco. Nunca mude uma já publicada: acrescente outra. */
 export const MIGRATIONS = [`
 CREATE TABLE meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
@@ -104,12 +106,23 @@ CREATE UNIQUE INDEX central_alertas_abertos ON central_alertas (chave) WHERE res
 CREATE TABLE central_saude (
   quando INTEGER PRIMARY KEY, cpu REAL, memoria INTEGER NOT NULL, memoria_total INTEGER NOT NULL, processo INTEGER NOT NULL, disco INTEGER NOT NULL, disco_total INTEGER NOT NULL, banco INTEGER NOT NULL,
   pedidos INTEGER NOT NULL, erros INTEGER NOT NULL, demora INTEGER, endereco INTEGER);
+`, `
+-- Segurança do Patrick. 'conta' é o identificador público, sem ligação: o evento continua depois que a conta é apagada. O texto da pergunta nunca entra aqui.
+CREATE TABLE ia_eventos (
+  id INTEGER PRIMARY KEY, quando INTEGER NOT NULL, conta TEXT, sessao TEXT, ip TEXT, aparelho TEXT, categoria TEXT NOT NULL, regra TEXT NOT NULL, camada TEXT NOT NULL,
+  pontos INTEGER NOT NULL, risco INTEGER NOT NULL, acao TEXT NOT NULL, ferramenta TEXT, elo TEXT NOT NULL);
+CREATE INDEX ia_eventos_conta ON ia_eventos (conta, id);
+CREATE INDEX ia_eventos_quando ON ia_eventos (quando);
+${IA_LOCK}
+-- Só contagens por dia, sem dizer de quem.
+CREATE TABLE ia_uso (dia TEXT PRIMARY KEY, perguntas INTEGER NOT NULL DEFAULT 0, respostas INTEGER NOT NULL DEFAULT 0, corrigidas INTEGER NOT NULL DEFAULT 0);
 `];
 /** Desfaz a versão de mesmo número. As duas primeiras são o próprio banco do app. */
 const UNDO: Record<number, string> = {
   3: ['acessos', 'central_situacoes', 'central_familias', 'central_codigos', 'central_sessoes', 'central_convites', 'central_admins', 'central_auditoria'].map((t) => `DROP TABLE ${t};`).join(' ')
     + " DELETE FROM meta WHERE chave LIKE 'central:%';",
   4: "DROP TABLE central_avisos; DROP TABLE central_alertas; DROP TABLE central_saude; DELETE FROM meta WHERE chave = 'central:alertas';",
+  5: "DROP TABLE ia_eventos; DROP TABLE ia_uso; DELETE FROM meta WHERE chave LIKE 'ia:%'; DELETE FROM limites WHERE chave LIKE 'ia-%';",
 };
 
 /** Todo valor entra por parâmetro: não há SQL montado com texto de fora. */

@@ -92,7 +92,7 @@ export function SecurityPage({ query, go, me }: { query: Query; go(q: Query): vo
 }
 
 const DateFilter = ({ label, value, onChange }: { label: string; value?: string; onChange(v: string): void }) => <label className="select"><span>{label}</span><input type="date" value={value ?? ''} onChange={(e) => onChange(e.target.value)} /></label>;
-const GROUPS: [string, string][] = [['', 'Tudo'], ['entrada', 'Entradas'], ['usuario', 'Usuários'], ['familia', 'Famílias'], ['admin', 'Administradores'], ['sessao', 'Sessões'], ['acesso', 'Acessos negados'], ['sistema', 'Sistema'], ['alerta', 'Alertas'], ['chave', 'Chaves']];
+const GROUPS: [string, string][] = [['', 'Tudo'], ['entrada', 'Entradas'], ['usuario', 'Usuários'], ['familia', 'Famílias'], ['admin', 'Administradores'], ['sessao', 'Sessões'], ['acesso', 'Acessos negados'], ['sistema', 'Sistema'], ['alerta', 'Alertas'], ['ia', 'Patrick'], ['chave', 'Chaves']];
 /** O dia no relógio de quem olha: do começo dele, ou do começo do seguinte. */
 const edge = (d: string | undefined, after: number) => { const [y, m, n] = (d ?? '').split('-').map(Number); return n ? String(new Date(y, m - 1, n + after).getTime()) : ''; };
 export function Audit({ query, go }: { query: Query; go(q: Query): void }) {

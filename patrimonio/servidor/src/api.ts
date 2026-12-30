@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import * as accounts from './accounts.ts';
 import { audit, auditOfAccount, auditOfOrg } from './audit.ts';
 import { fail } from './errors.ts';
+import { isDoor, touched } from './guarda/iscas.ts';
 import { clientIp, deviceName, readCookie, readJson, secureHeaders, sendError, sendJson, sendPage, setCookie } from './http.ts';
 import { floodGate } from './limits.ts';
 import { welcomePage } from './pages.ts';
@@ -69,9 +70,9 @@ export const ROUTES: Record<string, Route> = {
     },
   },
 
-  'POST /v1/patrick/acordar': { need: 'dados:proprios', run: ({ ctx }) => wakeUp(ctx) },
-  'POST /v1/patrick/plano': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: ({ ctx, s, body, now }) => plan(ctx, s, body, now) },
-  'POST /v1/patrick/resposta': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: ({ ctx, s, body, now }) => reply(ctx, s, body, now) },
+  'POST /v1/patrick/acordar': { need: 'dados:proprios', run: wakeUp },
+  'POST /v1/patrick/plano': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: plan },
+  'POST /v1/patrick/resposta': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: reply },
 
   // Quem participa e com que acesso é conferido em spaces.ts, a cada pedido. A função na organização não conta.
   'GET /v1/espacos': { need: 'dados:proprios', run: ({ ctx, s }) => spaces.listSpaces(ctx, s) },
@@ -114,10 +115,16 @@ function assertOwnApp(ctx: State, req: IncomingMessage): 'web' | 'app' {
   return kind;
 }
 
+const bearer = (req: IncomingMessage) => /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+const tokenOf = (req: IncomingMessage) => readCookie(req) || bearer(req);
+
 async function answer(ctx: State, req: IncomingMessage, res: ServerResponse, url: URL): Promise<unknown> {
   const route = Object.hasOwn(ROUTES, `${req.method} ${url.pathname}`) ? ROUTES[`${req.method} ${url.pathname}`] : undefined;
-  if (!route) return fail(404, 'rota', 'Endereço não encontrado.');
   const ip = clientIp(req);
+  if (!route) {
+    if (isDoor(url.pathname)) touched(ctx, url.pathname, tokenOf(req), { ip, device: deviceName(req.headers['x-aparelho']) }, accounts.network(ip), Date.now());
+    return fail(404, 'rota', 'Endereço não encontrado.');
+  }
   if (url.pathname === '/v1/saude') return health(ctx);
   const kind = assertOwnApp(ctx, req);
   const client: Client = { ip, kind, device: deviceName(req.headers['x-aparelho']), long: kind === 'app' };
@@ -138,7 +145,7 @@ async function answer(ctx: State, req: IncomingMessage, res: ServerResponse, url
     return accounts.me(ctx, s);
   }
 
-  const token = kind === 'web' ? readCookie(req) : /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+  const token = kind === 'web' ? readCookie(req) : bearer(req);
   // Antes de ler o corpo: quem não entrou não ocupa memória.
   const s = authenticate(ctx.db, token, client, Date.now());
   const deliver = () => {

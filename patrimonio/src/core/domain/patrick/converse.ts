@@ -1,14 +1,17 @@
+import { review } from '../../../../servidor/src/guarda/conferencia';
 import type { AssistantAnswer, DateISO, FinanceData } from '../../types';
 import { answerLocally } from '../assistant';
 import { formatDateAt } from '../format';
 import { expand, search } from '../guide/match';
-import { type Exchange, invented, lookUp, portrait } from './context';
+import { type Exchange, lookUp, portrait, safeForAI } from './context';
 
 /** O que vai para a IA do servidor em cada passo. */
 export interface Brief { pergunta: string; conversa: { de: 'pessoa' | 'patrick'; texto: string }[]; retrato: string; hoje: string }
 export interface Remote {
-  plan(b: Brief): Promise<string[]>;
-  reply(b: Brief & { consultas: string; errados: string[] }): Promise<string>;
+  /** `recusa`: o servidor não vai passar esta pergunta para a IA, e este é o texto a mostrar. */
+  plan(b: Brief): Promise<{ perguntas: string[]; recusa?: string }>;
+  /** Sem texto, `errados` diz o que a resposta trazia e não podia. */
+  reply(b: Brief & { consultas: string; errados: string[] }): Promise<{ texto: string; errados?: string[]; recusa?: string }>;
 }
 
 const DIRECT = /^(e )?(quanto|quantos|quantas|qual|quais|quando|onde|o que (vence|e|sao|significa)|como (esta|estao|registro|cadastro|crio|importo|adiciono|excluo|apago|mudo|altero|funciona))\b/;
@@ -45,20 +48,27 @@ export const tidy = (s: string): string => s
 const NOTE = 'Escrito pela IA do seu servidor, com os números do app. Ela pode errar: confira antes de decidir.';
 
 /** Null quando a IA não deu uma resposta que se possa mostrar: aí vale a resposta pronta. */
-export async function converse(question: string, data: FinanceData, today: DateISO, history: readonly Exchange[], remote: Remote): Promise<AssistantAnswer | null> {
+export async function converse(question: string, own: FinanceData, today: DateISO, history: readonly Exchange[], remote: Remote): Promise<AssistantAnswer | null> {
+  const data = safeForAI(own);
   const brief: Brief = {
     pergunta: question, retrato: portrait(data, today), hoje: formatDateAt(today, 'longa', today),
     conversa: history.slice(-3).flatMap((h) => [{ de: 'pessoa' as const, texto: h.question }, ...(h.answer ? [{ de: 'patrick' as const, texto: h.answer.slice(0, 800) }] : [])]),
   };
-  const asked = await remote.plan(brief);
+  const { perguntas: asked, recusa } = await remote.plan(brief);
+  if (recusa) return { text: recusa };
   const consultas = lookUp(question, asked, data, today, history.at(-1)?.question);
-  const sources = [question, brief.retrato, consultas, ...brief.conversa.map((c) => c.texto)];
+  const said = (de: 'pessoa' | 'patrick') => brief.conversa.filter((c) => c.de === de).map((c) => c.texto);
+  const mine = [question, ...said('pessoa')].join('\n');
   let errados: string[] = [];
   for (let i = 0; i < 2; i++) {
-    const text = tidy(await remote.reply({ ...brief, consultas, errados }));
-    if (!text) continue;
-    errados = invented(text, ...sources);
-    if (!errados.length) {
+    const r = await remote.reply({ ...brief, consultas, errados });
+    if (r.recusa) return { text: r.recusa };
+    const text = tidy(r.texto);
+    if (!text) { errados = r.errados ?? []; continue; }
+    // O servidor já conferiu. Aqui vale de novo, para um servidor antigo.
+    const v = review(text, mine, brief.retrato, consultas, ...said('patrick'));
+    errados = v.numbers;
+    if (!v.fault) {
       const href = asked.map((q) => answerLocally(q, data, today)).find((a) => !a.unsure && a.href)?.href;
       return { text, ai: true, note: NOTE, href };
     }

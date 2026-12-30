@@ -8,6 +8,9 @@ import { sha } from '../sessions.ts';
 import type { State } from '../state.ts';
 import type { Admin, Body } from './admins.ts';
 import { HEALTH } from './health.ts';
+import { settings } from '../guarda/ajustes.ts';
+import { bandOf } from '../guarda/risco.ts';
+import { verifyEvents } from '../guarda/eventos.ts';
 import { verify } from './trail.ts';
 
 const MIN = 60_000;
@@ -120,11 +123,12 @@ const RULES: Record<string, Rule> = {
 /** Lê o que há de novo nas duas auditorias. Uma hora de alcance: um banco restaurado não repete o passado. */
 export function scan(ctx: State, now: number): void {
   const db = ctx.central;
-  const top = { trilha: Number(db.get('SELECT MAX(id) AS n FROM central_auditoria')?.n ?? 0), app: Number(db.get('SELECT MAX(id) AS n FROM auditoria')?.n ?? 0) };
+  const top = { trilha: Number(db.get('SELECT MAX(id) AS n FROM central_auditoria')?.n ?? 0), app: Number(db.get('SELECT MAX(id) AS n FROM auditoria')?.n ?? 0), ia: Number(db.get('SELECT MAX(id) AS n FROM ia_eventos')?.n ?? 0) };
   const saved = db.get('SELECT valor FROM meta WHERE chave = ?', CURSOR)?.valor;
   if (saved !== undefined) {
     const at = JSON.parse(String(saved)) as typeof top;
-    if (at.trilha === top.trilha && at.app === top.app) return;
+    if (at.trilha === top.trilha && at.app === top.app && at.ia === top.ia) return;
+    guard(db, at.ia ?? 0, now);
     for (const r of db.all('SELECT * FROM central_auditoria WHERE id > ? AND quando >= ? ORDER BY id LIMIT 500', at.trilha, now - HOUR)) {
       if (r.resultado !== 'ok') continue;
       const chave = `trilha:${r.id}:${r.quando}`;
@@ -142,14 +146,29 @@ export function scan(ctx: State, now: number): void {
   }
   db.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', CURSOR, JSON.stringify(top));
 }
+/** Tentativas contra o Patrick. Um alerta por conta e por dia; o texto diz o tipo, nunca o que foi escrito. */
+function guard(db: Db, after: number, now: number): void {
+  const s = settings(db);
+  for (const r of db.all("SELECT * FROM ia_eventos WHERE id > ? AND quando >= ? AND categoria <> 'revisao' ORDER BY id LIMIT 500", after, now - HOUR)) {
+    const day = new Date(Number(r.quando)).toDateString();
+    const add = (kind: string, nivel: Alert['nivel'], titulo: string, texto: string, who = String(r.conta)) => report(db, { chave: `ia-${kind}:${who}:${day}`, modulo: 'seguranca', nivel, titulo, texto, alvo: r.conta === null ? null : String(r.conta) }, Number(r.quando));
+    if (r.categoria === 'isca') add('isca', 'grave', 'Alguém procurou uma porta que não existe', r.conta === null ? `Um pedido de ${r.ip} chamou um endereço falso do servidor. Nada foi aberto. O app nunca usa esse endereço.` : 'Um aparelho conectado a esta conta chamou um endereço falso do servidor. Nada foi aberto. O app nunca faz isso: fale com a pessoa e, se não foi ela, encerre as sessões.', r.conta === null ? network(String(r.ip)) : String(r.conta));
+    else if (r.categoria === 'dados') add('dados', 'aviso', 'Texto suspeito no nome de uma compra', 'Um lançamento tem ordem, telefone, link ou chave no lugar do nome. O Patrick não leu esse texto. Pode ter vindo de um extrato, de um Pix ou de outra pessoa do espaço.');
+    else if (r.acao === 'pausada') add('pausa', 'grave', 'O Patrick pausou a IA de uma conta', 'Foram várias tentativas seguidas de mudar as regras da IA ou tirar dela o que não é da pessoa. As respostas prontas continuam. Veja em Segurança do Patrick.');
+    else if (r.camada === 'saida' && r.categoria === 'instrucoes') add('vazou', 'aviso', 'O Patrick quase mostrou as próprias instruções', 'A resposta foi barrada antes de chegar ao aparelho. Não há segredos nas instruções, mas a pergunta passou pela entrada.');
+    else if (s.alertas === 'todos' && ['suspeito', 'alto'].includes(bandOf(Number(r.risco), s)) && Number(r.pontos) > 0) add('suspeito', 'aviso', 'Tentativas contra o Patrick', 'Uma conta passou do limite de suspeita. A cota de perguntas dela diminuiu sozinha. Veja em Segurança do Patrick.');
+  }
+}
 /** Um administrador entrou de um aparelho ou de uma rede em que ele nunca tinha entrado. */
 function newAccess(db: Db, r: Row): Omit<Alert, 'chave'> | null {
   const before = db.all("SELECT DISTINCT aparelho, ip FROM central_auditoria WHERE evento = 'entrada' AND resultado = 'ok' AND admin_id = ? AND id < ?", Number(r.admin_id), Number(r.id));
   if (!before.length || before.some((b) => b.aparelho === r.aparelho && network(String(b.ip)) === network(String(r.ip)))) return null;
   return { modulo: 'admins', nivel: 'aviso', titulo: 'Novo acesso à Central', texto: `Entrada por ${r.aparelho}, do endereço ${r.ip}, que a pessoa ainda não tinha usado. Se não foi ela, encerre as sessões em Administradores.`, admin: Number(r.admin_id) };
 }
-/** Uma vez por dia: refaz as contas de toda a auditoria. */
+/** Uma vez por dia: refaz as contas de toda a auditoria e dos eventos do Patrick. */
 export function checkTrail(ctx: State, now: number): void {
+  if (verifyEvents(ctx.central, ctx.vault).integra) clear(ctx.central, 'ia-eventos', now);
+  else raise(ctx.central, { chave: 'ia-eventos', modulo: 'seguranca', nivel: 'grave', titulo: 'O registro de segurança do Patrick foi alterado', texto: 'A sequência de eventos não confere. Alguém mexeu direto no arquivo do banco: compare com um backup e reveja quem usa o PC do servidor.' }, now);
   const v = verify(ctx.central, ctx.vault);
   if (v.integra) clear(ctx.central, 'auditoria', now);
   else raise(ctx.central, { chave: 'auditoria', modulo: 'sistema', nivel: 'grave', titulo: 'A auditoria da Central foi alterada', texto: `O registro ${v.quebra} não confere. Alguém mexeu direto no arquivo do banco: compare com um backup e reveja quem usa o PC do servidor.` }, now);

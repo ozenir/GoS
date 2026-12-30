@@ -3,6 +3,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { listBackups } from '../backup.ts';
 import { MIGRATIONS } from '../db.ts';
 import { ApiError, fail } from '../errors.ts';
+import { setSettings } from '../guarda/ajustes.ts';
+import { release } from '../guarda/risco.ts';
 import { clientIp, deviceName, readCookie, readJson, secureHeaders, sendError, sendJson, setCookie } from '../http.ts';
 import { floodGate } from '../limits.ts';
 import { KEEP, LOCK, SESSION } from '../policy.ts';
@@ -13,6 +15,7 @@ import * as admins from './admins.ts';
 import * as alerts from './alerts.ts';
 import { trailSheet, usersSheet } from './export.ts';
 import { readHealth } from './health.ts';
+import { readGuard } from './guarda.ts';
 import * as people from './people.ts';
 import { CENTRAL, type CentralPermission } from './policy.ts';
 import { type CentralEvent, readTrail, record, type TrailEntry, type TrailFilter, verify } from './trail.ts';
@@ -85,6 +88,16 @@ export const ROUTES: Record<string, Route> = {
   'POST usuario/sessoes': { need: 'sessoes:agir', event: 'usuario.sessoes', act: ({ ctx, body, now }) => act.endUserSessions(ctx, body, now) },
 
   'GET seguranca': { need: 'seguranca:ver', event: 'seguranca.consultada', see: ({ ctx, query, now }) => people.security(ctx.central, query, now) },
+  'GET ia': { need: 'seguranca:ver', event: 'ia.consultada', see: ({ ctx, query, now }) => readGuard(ctx, query, now) },
+  'POST ia/ajustes': { need: 'seguranca:agir', event: 'ia.ajustada', act: ({ ctx, body }) => ({ kind: null, target: null, detail: setSettings(ctx.central, body) }) },
+  'POST ia/liberar': {
+    need: 'seguranca:agir', event: 'ia.liberada', act: ({ ctx, body, now }) => {
+      const uid = typeof body.id === 'string' ? ctx.central.get('SELECT uid FROM contas WHERE uid = ?', body.id)?.uid : undefined;
+      if (uid === undefined) return fail(404, 'conta', 'Conta não encontrada.');
+      release(ctx, String(uid), now);
+      return { kind: 'usuario', target: String(uid) };
+    },
+  },
   'GET auditoria': { need: 'auditoria:ver', event: 'auditoria.consultada', see: ({ ctx, query }) => readTrail(ctx.central, filter(query)) },
   'POST auditoria/exportar': { need: 'auditoria:ver', event: 'auditoria.exportada', act: ({ ctx, body, now }) => { const out = trailSheet(ctx.central, filter(asQuery(body)), now); return { kind: null, target: null, detail: out.linhas === 1 ? '1 linha' : `${out.linhas} linhas`, out }; } },
   'GET auditoria/conferir': { need: 'auditoria:ver', see: ({ ctx }) => verify(ctx.central, ctx.vault) },

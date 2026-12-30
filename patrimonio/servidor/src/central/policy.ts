@@ -27,7 +27,7 @@ export const CENTRAL_LOCK = {
 /** Módulo e o que se pode fazer nele. Nenhuma permissão dá acesso a finanças: a conexão da Central nem consegue lê-las. */
 export const CENTRAL_PERMISSIONS = [
   'visao:ver', 'usuarios:ver', 'usuarios:agir', 'usuarios:excluir', 'familias:ver', 'familias:agir',
-  'sessoes:ver', 'sessoes:agir', 'seguranca:ver', 'auditoria:ver', 'sistema:ver', 'sistema:agir',
+  'sessoes:ver', 'sessoes:agir', 'seguranca:ver', 'seguranca:agir', 'auditoria:ver', 'sistema:ver', 'sistema:agir',
 ] as const;
 export type CentralPermission = (typeof CENTRAL_PERMISSIONS)[number];
 

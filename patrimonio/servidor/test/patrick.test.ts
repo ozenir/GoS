@@ -41,7 +41,7 @@ describe('IA do Patrick', () => {
     expect((await ana.pedir('/v1/patrick/acordar', {})).body).toEqual({ ia: true });
     const plano = (await ana.pedir('/v1/patrick/plano', pedido)).body.perguntas;
     expect(plano).toEqual(['Qual é o meu saldo?', 'x'.repeat(160)]);
-    const juntas = await Promise.all([1, 2, 3].map(() => ana.pedir('/v1/patrick/resposta', { ...pedido, consultas: '- nada' })));
+    const juntas = await Promise.all([1, 2].map(() => ana.pedir('/v1/patrick/resposta', { ...pedido, consultas: '- nada' })));
     for (const r of juntas) expect(r.body.texto).toBe('juntos 1; mensagens 4; livre');
     expect((await ana.pedir('/v1/patrick/resposta', { ...pedido, errados: ['R$ 9,99'] })).body.texto).toContain('avisada');
     // Um motor só, com a chave fora da linha de comando.
@@ -53,10 +53,14 @@ describe('IA do Patrick', () => {
 
   it('fila cheia e cota da conta têm resposta própria, sem travar o servidor', async () => {
     instalar();
-    const ana = await a.conta();
-    const r = await Promise.all(Array.from({ length: 7 }, () => ana.pedir('/v1/patrick/resposta', pedido)));
+    const [ana, bia, caio] = [await a.conta(), await a.conta('bia', 'usuario'), await a.conta('caio', 'usuario')];
+    const muitas = (c: typeof ana, n: number) => Array.from({ length: n }, () => c.pedir('/v1/patrick/resposta', pedido));
+    // Uma conta não ocupa a fila: a de quem insiste não tira a vez das outras.
+    const so = await Promise.all(muitas(ana, 7));
+    expect([200, 503].map((s) => so.filter((x) => x.status === s).length)).toEqual([2, 5]);
+    const r = await Promise.all([...muitas(ana, 3), ...muitas(bia, 3), ...muitas(caio, 3)]);
     expect(r.filter((x) => x.status === 200)).toHaveLength(4);
-    expect(r.filter((x) => x.body.erro === 'ia-ocupada')).toHaveLength(3);
+    expect(r.filter((x) => x.body.erro === 'ia-ocupada')).toHaveLength(5);
     a.st.db.run("UPDATE limites SET n = 150 WHERE chave LIKE 'ia:%'");
     expect((await ana.pedir('/v1/patrick/resposta', pedido)).status).toBe(429);
   });

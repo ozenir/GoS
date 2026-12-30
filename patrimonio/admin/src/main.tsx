@@ -5,6 +5,7 @@ import { type ApiError, call, hooks, type Me } from './api.ts';
 import { Invite, Login } from './entry.tsx';
 import { Families, FamilyPage } from './families.tsx';
 import { Alerts, HealthPage } from './health.tsx';
+import { GuardPage } from './guard.tsx';
 import type { IconName } from './icons.ts';
 import { Account, Audit, Home, SecurityPage, Sessions, Settings } from './pages.tsx';
 import { Button, Dialog, Empty, Field, Icon, Notice, Problem, Toasts } from './ui.tsx';
@@ -14,7 +15,7 @@ import './style.css';
 const MENU: { id: string; label: string; icon: IconName; need: string }[] = [
   { id: 'visao', label: 'Visão geral', icon: 'visao', need: 'visao:ver' }, { id: 'alertas', label: 'Alertas', icon: 'alertas', need: 'alertas' }, { id: 'usuarios', label: 'Usuários', icon: 'usuarios', need: 'usuarios:ver' }, { id: 'familias', label: 'Famílias', icon: 'familias', need: 'familias:ver' },
   { id: 'admins', label: 'Administradores', icon: 'admins', need: 'total' }, { id: 'permissoes', label: 'Permissões', icon: 'permissoes', need: 'total' },
-  { id: 'sessoes', label: 'Sessões e acessos', icon: 'sessoes', need: 'sessoes:ver' }, { id: 'seguranca', label: 'Segurança', icon: 'seguranca', need: 'seguranca:ver' }, { id: 'auditoria', label: 'Auditoria', icon: 'auditoria', need: 'auditoria:ver' },
+  { id: 'sessoes', label: 'Sessões e acessos', icon: 'sessoes', need: 'sessoes:ver' }, { id: 'seguranca', label: 'Segurança', icon: 'seguranca', need: 'seguranca:ver' }, { id: 'patrick', label: 'Segurança do Patrick', icon: 'escudo', need: 'seguranca:ver' }, { id: 'auditoria', label: 'Auditoria', icon: 'auditoria', need: 'auditoria:ver' },
   { id: 'saude', label: 'Saúde do servidor', icon: 'saude', need: 'sistema:ver' }, { id: 'sistema', label: 'Configurações do sistema', icon: 'sistema', need: 'sistema:ver' },
 ];
 /** Só esconde o que não serve: quem decide é o servidor, em cada pedido. */
@@ -59,7 +60,7 @@ function Panel({ me, refresh, leave }: { me: Me; refresh(): void; leave(): void 
   const props = { query, go, me };
   const pages: Record<string, () => ReactNode> = {
     visao: () => <Home {...props} />, alertas: () => <Alerts onChange={refresh} />, saude: () => <HealthPage {...props} />, usuarios: () => (path[1] ? <UserPage key={path[1]} id={path[1]} me={me} /> : <Users {...props} />), familias: () => (path[1] ? <FamilyPage key={path[1]} id={path[1]} me={me} /> : <Families {...props} />),
-    admins: () => <AdminList me={me} />, permissoes: () => <Permissions me={me} />, sessoes: () => <Sessions {...props} />, seguranca: () => <SecurityPage {...props} />, auditoria: () => <Audit {...props} />, sistema: () => <Settings me={me} />,
+    admins: () => <AdminList me={me} />, permissoes: () => <Permissions me={me} />, sessoes: () => <Sessions {...props} />, seguranca: () => <SecurityPage {...props} />, patrick: () => <GuardPage {...props} />, auditoria: () => <Audit {...props} />, sistema: () => <Settings me={me} />,
     conta: () => <Account me={me} onChange={refresh} onLeave={leave} />,
   };
   const allowed = page === 'conta' || menu.some((m) => m.id === page);

@@ -7,7 +7,8 @@ export type CentralEvent =
   | 'usuario.consultado' | 'usuario.situacao' | 'usuario.papel' | 'usuario.sessoes' | 'usuario.senha' | 'usuario.exclusao' | 'usuario.excluido'
   | 'familia.consultada' | 'familia.criada' | 'familia.nome' | 'familia.convite' | 'familia.responsavel' | 'familia.situacao' | 'familia.entrada' | 'familia.retirada'
   | 'sessoes.consultadas' | 'sessao.encerrada' | 'seguranca.consultada' | 'auditoria.consultada' | 'sistema.backup' | 'backup.restaurado'
-  | 'chave.trocada' | 'usuario.exportado' | 'auditoria.exportada' | 'alerta.visto' | 'admin.avisos';
+  | 'chave.trocada' | 'usuario.exportado' | 'auditoria.exportada' | 'alerta.visto' | 'admin.avisos'
+  | 'ia.consultada' | 'ia.ajustada' | 'ia.liberada';
 export interface TrailEntry {
   admin?: number | null; kind?: 'usuario' | 'familia' | 'admin' | null; target?: string | null; ip?: string | null; device?: string | null;
   /** Número do pedido, o mesmo que a tela mostra quando algo falha. */

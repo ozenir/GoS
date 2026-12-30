@@ -100,6 +100,7 @@ input:not([type=checkbox]), select { font: inherit; font-size: 15px; width: 100%
 .search { position: relative; flex: 1 1 300px; } .search svg { position: absolute; left: 13px; top: 13px; color: var(--dim); } .search input { padding-left: 40px; }
 .select { display: grid; gap: 4px; font-size: 13px; color: var(--dim); font-weight: 550; } .filters .select { flex: 0 1 190px; }
 .field { display: grid; gap: 5px; } .field label { font-weight: 600; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 550; cursor: pointer; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: #1019ff; flex: none; margin: 0; }
 .segmented { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--soft2); }

@@ -51,6 +51,13 @@ export interface Security {
   dias: number; tipo: string; contagem: Record<string, number>; alvos: { id: string; usuario: string; falhas: number; redes: number; ultima: number }[]; origens: { ip: string; falhas: number; contas: number; ultima: number }[];
   bloqueadas: User[]; eventos: AppEvent[]; mais: boolean;
 }
+export interface GuardSettings { deteccao: boolean; contencao: boolean; iscas: boolean; perguntas: number; reduzida: number; suspeito: number; alto: number; pausa: number; alertas: 'graves' | 'todos'; guarda: number }
+export interface GuardEvent { id: number; quando: number; conta: { id: string; usuario: string | null } | null; sessao: string | null; ip: string | null; aparelho: string | null; categoria: string; regra: string; camada: string; pontos: number; risco: number; nivel: string; acao: string; ferramenta: string | null }
+export interface Guard {
+  dias: number; tipo: string; ia: { estado: string; modelo: string }; integra: boolean; perguntas: number; respostas: number; corrigidas: number;
+  ataques: number; recusadas: number; barradas: number; pausas: number; iscas: number; dados: number; tipos: Record<string, number>; serie: { dia: string; tentativas: number }[];
+  contas: { id: string; usuario: string; risco: number; nivel: string; pausa: number | null }[]; ajustes: GuardSettings; limites: Record<string, readonly [number, number]>; eventos: GuardEvent[]; mais: boolean;
+}
 export interface Alert { id: number; modulo: string; nivel: 'grave' | 'aviso'; pontual: boolean; titulo: string; texto: string; conta: { id: string; usuario: string } | null; admin: string | null; aberto: number; resolvido: number | null; por: string | null }
 export interface Subscription { email: string | null; pendente: string | null; graves: boolean; correio: boolean }
 export interface Health {

@@ -73,10 +73,14 @@ Cada linha leva um HMAC que inclui o da anterior, com chave derivada da chave-me
 
 O vigia roda a cada minuto dentro do próprio servidor. Há dois tipos:
 
-- **Condição**: abre uma vez, fecha sozinha quando acaba e não pode ser dispensada. Backup atrasado ou com falha, disco abaixo de 5 GB (grave abaixo de 1 GB), memória livre abaixo de 5%, endereço do app sem responder a três testes, erros internos, envio de e-mail com defeito, auditoria alterada, dez senhas erradas em uma hora contra uma conta, vinte de um mesmo endereço e cinco contra a Central.
-- **Fato**: fica até alguém marcar como visto, e a auditoria guarda quem marcou. Servidor fora do ar, administrador criado, recuperado, removido ou promovido, entrada de um aparelho novo, exclusão marcada, chave de sessão repetida, planilha baixada, backup restaurado e chave trocada.
+- **Condição**: abre uma vez, fecha sozinha quando acaba e não pode ser dispensada. Backup atrasado ou com falha, disco abaixo de 5 GB (grave abaixo de 1 GB), memória livre abaixo de 5%, endereço do app sem responder a três testes, erros internos, envio de e-mail com defeito, auditoria alterada, registro do Patrick alterado, dez senhas erradas em uma hora contra uma conta, vinte de um mesmo endereço e cinco contra a Central.
+- **Fato**: fica até alguém marcar como visto, e a auditoria guarda quem marcou. Servidor fora do ar, administrador criado, recuperado, removido ou promovido, entrada de um aparelho novo, exclusão marcada, chave de sessão repetida, planilha baixada, backup restaurado, chave trocada, IA pausada em uma conta, endereço falso chamado e texto suspeito no nome de um lançamento.
 
 Cada pessoa vê e recebe só os alertas dos módulos que pode ver, e os da própria conta. O e-mail é cadastrado em Minha conta e só vale depois de confirmado por código. As novidades de uma volta vão juntas em uma mensagem, com no máximo 12 envios por hora.
+
+## Segurança do Patrick
+
+Tentativas de enganar a IA, contas em observação, histórico e ajustes. Ver pede `seguranca:ver`; ajustar e liberar uma conta pedem `seguranca:agir` e o código do autenticador, e ficam na auditoria. O texto das perguntas não é guardado. Detalhes em [SEGURANCA-IA.md](SEGURANCA-IA.md).
 
 ## Saúde
 
@@ -94,18 +98,18 @@ Usuários e auditoria podem ser baixados em CSV com os filtros da tela, até 20 
 
 ## Banco: migração e volta
 
-As versões 3 (Central) e 4 (alertas e medições) só criam tabelas e gatilhos novos, sem alterar nem apagar nada. Antes de aplicar, o servidor faz e confere um backup `patrimonio-<dia>-versao<atual>.backup`; se o backup falhar, a migração não acontece.
+As versões 3 (Central), 4 (alertas e medições) e 5 (segurança do Patrick) só criam tabelas e gatilhos novos, sem alterar nem apagar nada. Antes de aplicar, o servidor faz e confere um backup `patrimonio-<dia>-versao<atual>.backup`; se o backup falhar, a migração não acontece.
 
 Para voltar à versão anterior do servidor no Windows:
 
 1. Abra `arquivos\windows\voltar-versao.bat` do pacote atual. Ele para o servidor, faz um backup e desfaz a última versão.
 2. Abra o `instalar.bat` do pacote antigo.
 
-Contas, sessões, finanças, administradores, suspensões e auditoria ficam. Alertas, medições e os e-mails de quem os recebe saem do banco e continuam no backup.
+Contas, sessões, finanças, administradores, suspensões, auditoria, alertas e medições ficam. O histórico de segurança do Patrick sai do banco e continua no backup.
 
 ## Backup
 
-Restaurar um backup não desfaz decisões da Central: administradores, bloqueios, exclusões marcadas, auditoria, alertas e medições atuais são levados para o banco restaurado, e a restauração fica registrada.
+Restaurar um backup não desfaz decisões da Central: administradores, bloqueios, exclusões marcadas, auditoria, alertas, medições e a segurança do Patrick atuais são levados para o banco restaurado, e a restauração fica registrada.
 
 ## Recuperar o acesso
 
@@ -134,4 +138,4 @@ Restaurar um backup não desfaz decisões da Central: administradores, bloqueios
 
 ## Testes
 
-`test/central-acesso.test.ts` cobre rede privada, entrada, autenticador, repetição de código, força bruta, prazos, convites, permissão de cada rota, isolamento e auditoria. `test/central-gestao.test.ts` cobre usuários, famílias, exclusão, restauração, migração e volta. `test/central-vigia.test.ts` cobre alertas, e-mails, medições, planilhas e troca de chaves. `servidor-windows.yml` instala, atualiza, volta uma versão e reinstala em um Windows limpo.
+`test/central-acesso.test.ts` cobre rede privada, entrada, autenticador, repetição de código, força bruta, prazos, convites, permissão de cada rota, isolamento e auditoria. `test/central-gestao.test.ts` cobre usuários, famílias, exclusão, restauração, migração e volta. `test/central-vigia.test.ts` cobre alertas, e-mails, medições, planilhas e troca de chaves. `test/guarda-servidor.test.ts` cobre a área do Patrick. `servidor-windows.yml` instala, atualiza, volta uma versão e reinstala em um Windows limpo.

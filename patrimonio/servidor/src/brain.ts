@@ -20,7 +20,7 @@ export interface Brain {
   /** Vale a pena mandar uma pergunta agora? */
   ready(): boolean;
   wake(): Promise<void>;
-  chat(messages: Message[], o: { max: number; schema?: object }): Promise<string>;
+  chat(messages: Message[], o: { max: number; schema?: object; /** De quem é a pergunta: uma conta não ocupa a fila inteira. */ who?: string }): Promise<string>;
   close(): void;
 }
 
@@ -30,9 +30,11 @@ const ANSWER = 60_000;
 /** Depois de uma falha, espera antes de tentar abrir de novo. */
 const REST = 5 * 60_000;
 const QUEUE = 4;
+/** Uma sendo respondida e outra à espera. */
+const EACH = 2;
 const CONTEXT = 8192;
 
-const busy = () => new ApiError(503, 'ia-ocupada', 'O Patrick está respondendo a outras pessoas. Tente de novo em instantes.', 10);
+const busy = () => new ApiError(503, 'ia-ocupada', 'O Patrick ainda está respondendo. Tente de novo em instantes.', 10);
 const down = () => new ApiError(503, 'ia', 'A IA do servidor não está disponível agora.', 60);
 const freePort = () => new Promise<number>((ok, no) => {
   const s = createServer().once('error', no);
@@ -47,6 +49,7 @@ export function openBrain(file: string, off: string, log: (m: string) => void, i
   let failedAt = 0;
   let why = '';
   let waiting = 0;
+  const each = new Map<string, number>();
   let turn: Promise<unknown> = Promise.resolve();
   let sleep: NodeJS.Timeout | undefined;
 
@@ -128,9 +131,11 @@ export function openBrain(file: string, off: string, log: (m: string) => void, i
       if (!on) stop();
     },
     wake: () => wake().then(() => {}),
-    async chat(messages, { max, schema }) {
-      if (waiting >= QUEUE) throw busy();
+    async chat(messages, { max, schema, who = '' }) {
+      const mine = each.get(who) ?? 0;
+      if (waiting >= QUEUE || mine >= EACH) throw busy();
       waiting++;
+      each.set(who, mine + 1);
       const before = turn;
       let done = () => {};
       turn = new Promise<void>((ok) => { done = ok; });
@@ -146,7 +151,12 @@ export function openBrain(file: string, off: string, log: (m: string) => void, i
         if (!r.ok || typeof text !== 'string' || !text.trim()) { log(`IA do Patrick: resposta ${r.status} sem texto`); throw down(); }
         rest();
         return text.trim();
-      } finally { waiting--; done(); }
+      } finally {
+        waiting--;
+        const left = (each.get(who) ?? 1) - 1;
+        if (left) each.set(who, left); else each.delete(who);
+        done();
+      }
     },
     close: stop,
   };

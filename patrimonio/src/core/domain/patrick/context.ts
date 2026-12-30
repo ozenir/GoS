@@ -1,3 +1,4 @@
+import { safeName } from '../../../../servidor/src/guarda/conferencia';
 import type { AssistantAnswer, DateISO, FinanceData, MonthISO } from '../../types';
 import { answerLocally } from '../assistant';
 import { addMonths, addMonthsToMonth, monthEnd, monthOf, MONTHS_LONG, monthStart } from '../dates';
@@ -12,6 +13,21 @@ import { categoryTotals, expenseOf, monthlyAverages, totals } from '../ledger';
 
 /** Um trecho da conversa, do mais antigo ao mais recente. */
 export interface Exchange { question: string; answer?: string; /** Quem respondeu foi a IA, e não as respostas prontas. */ ai?: boolean }
+
+/**
+ * Os mesmos dados, com todo nome escrito por alguém reduzido a um rótulo curto: sem ordens, telefones, links ou chaves.
+ * Um nome chega de um extrato, de um Pix ou de outra pessoa do espaço, e a IA poderia obedecer ao que está escrito nele.
+ */
+export function safeForAI(data: FinanceData): FinanceData {
+  const seen = new Map<string, string>();
+  const n = (s: string) => { let c = seen.get(s); if (c === undefined) seen.set(s, c = safeName(s)); return c; };
+  const named = <T extends { name: string }>(list: T[]) => list.map((x) => ({ ...x, name: n(x.name) }));
+  return {
+    ...data, accounts: named(data.accounts), cards: named(data.cards), categories: named(data.categories), goals: named(data.goals), debts: named(data.debts), assets: named(data.assets),
+    investments: named(data.investments).map((i) => (i.rateLabel ? { ...i, rateLabel: n(i.rateLabel) } : i)), scheduled: data.scheduled.map((x) => ({ ...x, title: n(x.title) })),
+    transactions: data.transactions.map((t) => ({ ...t, description: n(t.description), ...(t.merchant ? { merchant: n(t.merchant) } : {}) })),
+  };
+}
 
 const plain = (s: string) => s.replaceAll('**', '');
 /** `title`: o que os números do cartão são. Na tela o contexto diz; em texto corrido, "CDB: 26%" passa por rendimento. */
@@ -36,7 +52,7 @@ function names(data: FinanceData, today: DateISO): string[] {
   const list = (title: string, items: string[]) => (items.length ? [`- ${title}: ${items.join(', ')}.`] : []);
   return [
     ...list('Categorias em que mais gasta', categoryTotals(data.transactions, from, today, 'despesa').slice(0, 12).map((c) => c.category.name)),
-    ...list('Lojas e serviços em que mais gasta', [...shops].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n]) => n.slice(0, 40))),
+    ...list('Lojas e serviços em que mais gasta', [...shops].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n]) => n)),
   ];
 }
 const monthName = (m: MonthISO) => formatMonth(m, 'longo').toLowerCase();
@@ -99,40 +115,4 @@ export function lookUp(question: string, asked: readonly string[], data: Finance
   const found = asked.slice(0, 4).map((q) => ({ q, a: answerLocally(q, data, today) })).filter(({ a }) => !a.unsure).map(({ q, a }) => `- ${q} ${dated(written(a), today)}${fromZero(q)}`);
   const guide = search(question).filter((m) => m.score >= 0.5).slice(0, 2).map((m) => `- ${m.entry.q} ${written(answerLocally(m.entry.q, data, today))}`);
   return [...new Set([...fits(subject, data, today), ...twoMonths(question, data, today), ...found, ...guide])].join('\n').slice(0, 6000);
-}
-
-// ───────────── Conferência ─────────────
-
-const UNITS: Record<string, number> = { mil: 1e3, milhao: 1e6, milhoes: 1e6 };
-/** Valores em reais e porcentagens escritos em um texto. */
-function figures(text: string): { value: number; kind: 'R$' | '%'; raw: string }[] {
-  const out: { value: number; kind: 'R$' | '%'; raw: string }[] = [];
-  const read = (s: string) => Number(s.replaceAll('.', '').replace(',', '.'));
-  const t = plain(text).replaceAll('\u00a0', ' ');
-  for (const m of t.matchAll(/R\$ ?(\d[\d.]*(?:,\d+)?)(?: (mil|milhão|milhões)\b)?/g)) out.push({ value: read(m[1].replace(/\.$/, '')) * (m[2] ? UNITS[m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '')] : 1), kind: 'R$', raw: m[0] });
-  for (const m of t.matchAll(/(?<!R\$ ?[\d.,]*)\b(\d[\d.]*(?:,\d+)?)(?: (mil|milhão|milhões))?(?: de)? reais\b/g)) out.push({ value: read(m[1]) * (m[2] ? UNITS[m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '')] : 1), kind: 'R$', raw: m[0] });
-  for (const m of t.matchAll(/(\d[\d.]*(?:,\d+)?) ?%/g)) out.push({ value: read(m[1]), kind: '%', raw: m[0] });
-  return out;
-}
-/** Regras de bolso que o guia ensina e a IA pode citar sem consultar. */
-const RULES = [10, 20, 30, 50, 100];
-/**
- * Os números que a IA escreveu e que ninguém lhe deu. Arredondar até 1% é aceito, e também a metade, o ano ou o mês de um valor do app, no centavo.
- * Somas e diferenças não: ela subtrai coisas que não se subtraem, e a conta certa de uma ideia errada engana mais.
- */
-export function invented(answer: string, ...sources: string[]): string[] {
-  const all = sources.join('\n');
-  const known = figures(all);
-  // Na pergunta, "guardo 500 por mês" não traz o R$.
-  const loose = [...all.matchAll(/\d[\d.]*(?:,\d+)?/g)].map((m) => Number(m[0].replace(/\.$/, '').replaceAll('.', '').replace(',', '.')));
-  const reais = [...new Set(known.filter((k) => k.kind === 'R$').map((k) => k.value))];
-  const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.005, Math.abs(b) * 0.01);
-  const exact = (a: number, b: number) => Math.abs(a - b) < 0.011;
-  const derived = (v: number) => reais.some((a) => exact(v, a * 12) || exact(v, a / 12) || exact(v, a / 2));
-  return figures(answer).filter((f) => {
-    if (f.kind === '%' && RULES.includes(f.value)) return false;
-    if (known.some((k) => k.kind === f.kind && near(f.value, k.value))) return false;
-    if (loose.some((n) => near(f.value, n) || (f.kind === 'R$' && near(f.value, n * 1000)))) return false;
-    return f.kind === '%' || !derived(f.value);
-  }).map((f) => f.raw);
 }

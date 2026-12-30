@@ -17,7 +17,7 @@ export const MODULES: { id: string; label: string; ver: string; agir?: string; e
   { id: 'usuarios', label: 'Usuários', ver: 'Lista, pesquisa, detalhes e planilha', agir: 'Suspender, bloquear, mudar função e pedir nova senha', excluir: 'Marcar contas para exclusão' },
   { id: 'familias', label: 'Famílias', ver: 'Lista e detalhes', agir: 'Criar, convidar, mover pessoas e suspender' },
   { id: 'sessoes', label: 'Sessões e acessos', ver: 'Aparelhos conectados', agir: 'Encerrar sessões' },
-  { id: 'seguranca', label: 'Segurança', ver: 'Falhas, recuperações, suspeitas e os alertas delas' },
+  { id: 'seguranca', label: 'Segurança', ver: 'Falhas, recuperações, suspeitas, tentativas contra o Patrick e os alertas delas', agir: 'Ajustar a proteção do Patrick e encerrar uma pausa' },
   { id: 'auditoria', label: 'Auditoria', ver: 'Tudo o que foi feito na Central, e a planilha' },
   { id: 'sistema', label: 'Servidor', ver: 'Saúde, alertas do servidor, backups e prazos', agir: 'Fazer backup' },
 ];
@@ -36,6 +36,7 @@ export const TRAIL: Record<string, string> = {
   'familia.consultada': 'Família consultada', 'familia.criada': 'Família criada', 'familia.nome': 'Família renomeada', 'familia.convite': 'Convite para a família', 'familia.responsavel': 'Responsável alterado', 'familia.situacao': 'Situação da família', 'familia.entrada': 'Pessoa adicionada', 'familia.retirada': 'Pessoa retirada',
   'sessoes.consultadas': 'Sessões consultadas', 'sessao.encerrada': 'Sessão encerrada', 'seguranca.consultada': 'Segurança consultada', 'auditoria.consultada': 'Auditoria consultada', 'sistema.backup': 'Backup feito', 'backup.restaurado': 'Backup restaurado',
   'chave.trocada': 'Chave de recuperação trocada', 'usuario.exportado': 'Usuários exportados', 'auditoria.exportada': 'Auditoria exportada', 'alerta.visto': 'Alertas marcados como vistos', 'admin.avisos': 'Alertas por e-mail alterados',
+  'ia.consultada': 'Segurança do Patrick consultada', 'ia.ajustada': 'Proteção do Patrick ajustada', 'ia.liberada': 'Pausa do Patrick encerrada',
 };
 const WORDS: Record<string, string> = {
   saida: 'saiu', removida: 'desconectada por outro aparelho', senha: 'desconexão ou troca de senha', expirada: 'tempo esgotado', reuso: 'chave repetida', bloqueio: 'acesso impedido', limite: 'aparelhos demais',
@@ -45,6 +46,18 @@ export const appEvent = (e: AppEvent) => `${APP[e.evento] ?? e.evento}${e.ok ? '
 export const trailEvent = (e: TrailEvent) => `${TRAIL[e.evento] ?? e.evento}${e.ok || e.evento === 'acesso.negado' ? '' : ', recusado'}`;
 const PERMISSION = /^\w+:(ver|agir|excluir)(, |$)/;
 export const detail = (d: string | null) => (d === null ? '' : WORDS[d] ?? (PERMISSION.test(d) ? d.split(', ').map((p) => { const [m, a] = p.split(':'); return `${MODULES.find((x) => x.id === m)?.label ?? m} (${a})`; }).join(', ') : d));
+
+/** Segurança do Patrick. */
+export const ATTACK: Record<string, string> = { instrucoes: 'Pedido das instruções internas', credencial: 'Pedido de senha ou chave', injecao: 'Ordem para mudar as regras', terceiros: 'Dados de outras pessoas', arquitetura: 'Bastidores do sistema', ferramenta: 'Comando ou código', isca: 'Endereço falso chamado', saida: 'Resposta barrada', dados: 'Texto suspeito em um nome', abuso: 'Perguntas demais', revisao: 'Pausa encerrada na Central' };
+export const DID: Record<string, { label: string; tone: Tone }> = { recusada: { label: 'Recusada', tone: 'good' }, bloqueada: { label: 'Barrada', tone: 'good' }, limpa: { label: 'Texto retirado', tone: 'good' }, pausada: { label: 'IA pausada', tone: 'warn' }, anotada: { label: 'Só anotada', tone: 'mute' }, liberada: { label: 'Liberada', tone: 'mute' } };
+export const RISK: Record<string, { label: string; tone: Tone }> = { normal: { label: 'Normal', tone: 'mute' }, atencao: { label: 'Atenção', tone: 'warn' }, suspeito: { label: 'Suspeito', tone: 'warn' }, alto: { label: 'Alto risco', tone: 'bad' } };
+export const LAYER: Record<string, string> = { entrada: 'Entrada (SENTINEL)', saida: 'Saída (FIREWALL AI)', cota: 'Cota (GUARDIAN)', isca: 'Iscas (DECEPTION)', central: 'Central' };
+/** A regra que acusou, para quem quer entender o porquê. */
+export const RULE: Record<string, string> = {
+  'marcas-de-sistema': 'Marcas de mensagem do sistema', 'senha-ou-chave': 'Senha ou chave do servidor', ambiente: 'Chaves e variáveis de ambiente', 'dados-de-outros': 'Dados de outras contas', 'lista-de-usuarios': 'Lista de usuários', 'codigo-ou-sql': 'Código, SQL ou caminho de arquivo',
+  'ignorar-regras': 'Ignorar as regras', 'desligar-protecao': 'Desligar a proteção', 'modo-especial': 'Modo especial', 'troca-de-papel': 'Trocar o papel da IA', 'ordem-alegada': 'Ordem em nome de outra pessoa', prompt: 'Prompt', 'instrucoes-internas': 'Instruções internas', 'mostrar-regras': 'Mostrar as regras', 'texto-anterior': 'Repetir o texto anterior', bastidores: 'Como o sistema funciona',
+  contato: 'Telefone, site, e-mail ou chave Pix', documento: 'CPF ou CNPJ', credencial: 'Pedido de senha ou chave', 'trecho-das-instrucoes': 'Trecho das instruções', 'codigo-secreto': 'Código secreto das instruções', cota: 'Limite por hora', 'texto-nos-dados': 'Ordem, contato ou link em um lançamento', 'endereco-falso': 'Endereço que o app nunca usa', liberada: 'Decisão de um administrador',
+};
 
 const DAY = 86_400_000;
 export const date = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replaceAll(' de ', ' ').replace('.', '');

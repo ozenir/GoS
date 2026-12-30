@@ -5,6 +5,8 @@ import { eraseAccount } from './accounts.ts';
 import { audit, pruneAudit } from './audit.ts';
 import { type Brain, openBrain } from './brain.ts';
 import { eraseDue } from './central/actions.ts';
+import { settings } from './guarda/ajustes.ts';
+import { pruneEvents } from './guarda/eventos.ts';
 import { keepCentral } from './central/carry.ts';
 import { record } from './central/trail.ts';
 import { hasBackupOf, listBackups, makeBackup, mirror, newRecoveryKey, prune, rekey, unpack } from './backup.ts';
@@ -144,6 +146,8 @@ export function openState(dir: string, version: string, siteDir = '', brainFile 
       guarded(() => { state.backupNow(now); });
       const n = [pruneHistory(db, now), pruneAudit(db, now)];
       pruneSeen(db, now);
+      pruneEvents(db, vault, now, settings(db).guarda);
+      db.run('DELETE FROM ia_uso WHERE dia < ?', new Date(now - 366 * 86_400_000).toISOString().slice(0, 10));
       if (n[0] || n[1]) state.log(`retenção: ${n[0]} versões antigas e ${n[1]} registros de auditoria descartados`);
     },
     rememberErased: (uid) => appendFileSync(at('exclusoes.txt'), `${uid}\n`, { mode: 0o600 }),

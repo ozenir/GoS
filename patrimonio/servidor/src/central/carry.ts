@@ -1,6 +1,7 @@
 import { CENTRAL_LOCKS, type Db, lastId } from '../db.ts';
 import { depart } from '../spaces.ts';
 import type { Vault } from '../vault.ts';
+import { moveEvents } from '../guarda/eventos.ts';
 import { moveTrail } from './trail.ts';
 
 const ADMIN = ['id', 'uid', 'usuario', 'total', 'permissoes', 'senha', 'senha_em', 'segredo', 'passo', 'criada', 'bloqueada', 'removida'] as const;
@@ -33,6 +34,12 @@ export function keepCentral(from: Db, oldVault: Vault, to: Db, newVault: Vault, 
   }
   // Alertas e medições falam deste servidor agora, não de quando o backup foi feito.
   for (const t of ['central_alertas', 'central_saude']) { to.run(`DELETE FROM ${t}`); copy(from, to, t); }
+  // Um backup antigo também não apaga as tentativas contra o Patrick, os ajustes de proteção nem uma pausa em curso.
+  moveEvents(from, oldVault, to, newVault);
+  to.run('DELETE FROM ia_uso');
+  copy(from, to, 'ia_uso');
+  to.run("DELETE FROM limites WHERE chave LIKE 'ia-%'");
+  for (const l of from.all("SELECT * FROM limites WHERE chave LIKE 'ia-%'")) to.run('INSERT INTO limites VALUES (?, ?, ?, ?)', String(l.chave), Number(l.n), Number(l.ate), Number(l.quando));
   to.run("DELETE FROM meta WHERE chave = 'central:alertas'");
   const seen = from.get("SELECT valor FROM meta WHERE chave = 'central:alertas'");
   if (seen) to.run("INSERT INTO meta VALUES ('central:alertas', ?)", String(seen.valor));
