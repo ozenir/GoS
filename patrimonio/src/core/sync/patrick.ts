@@ -1,7 +1,7 @@
 import type { AssistantAnswer, DateISO, FinanceData } from '../types';
 import { answerLocally } from '../domain/assistant';
 import type { Exchange } from '../domain/patrick/context';
-import { converse, type Remote, wantsConversation } from '../domain/patrick/converse';
+import { converse, isOrder, orderAnswer, type Remote, wantsConversation } from '../domain/patrick/converse';
 import { useFinance } from '../store/finance';
 import { authed } from './client';
 
@@ -25,6 +25,7 @@ const remote: Remote = {
 
 /** `tapped`: a pergunta veio de uma sugestão, que tem resposta pronta. */
 export async function askPatrick(question: string, data: FinanceData, today: DateISO, history: readonly Exchange[] = [], tapped = false): Promise<AssistantAnswer> {
+  if (isOrder(question)) return orderAnswer(data, today);
   const local = answerLocally(question, data, today, history.map((h) => h.question));
   if (!ready || !useFinance.getState().link || (tapped && !local.unsure) || !wantsConversation(question, local, history)) return local;
   try {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoData } from '../domain/demo';
 import { answerLocally } from '../domain/assistant';
 import { invented, lookUp, portrait } from '../domain/patrick/context';
-import { converse, tidy, wantsConversation, type Brief } from '../domain/patrick/converse';
+import { converse, isOrder, orderAnswer, tidy, wantsConversation, type Brief } from '../domain/patrick/converse';
 
 const TODAY = '2026-12-30';
 const data = demoData(TODAY);
@@ -24,12 +24,21 @@ describe('quando a IA entra', () => {
   });
 });
 
+describe('pedido para registrar', () => {
+  it('diz que nada foi lançado e ensina o caminho', () => {
+    for (const q of ['Registra um gasto de 45 reais no mercado', 'anota aí 30 reais de uber', 'pode lançar uma despesa de R$ 12?', 'adiciona uma receita de 500']) expect(isOrder(q), q).toBe(true);
+    for (const q of ['Como registro um gasto?', 'Onde registro uma receita?', 'Quanto gastei no mercado?', 'gastei 45 no mercado, foi muito?', 'Quais lançamentos fiz hoje?']) expect(isOrder(q), q).toBe(false);
+    expect(orderAnswer(data, TODAY)).toMatchObject({ text: expect.stringMatching(/^Ainda não consigo registrar por aqui: nada foi lançado/), steps: expect.any(Array) });
+  });
+});
+
 describe('o que ela recebe', () => {
   it('o retrato cabe em uma página e traz os números do app', () => {
     const r = portrait(data, TODAY);
     expect(r.length).toBeLessThan(7_000);
     expect(r).toContain(answerLocally('Qual é o meu saldo?', data, TODAY).facts![0].value);
     expect(r).not.toContain('**');
+    expect(r).toMatch(/não é rendimento\): CDB: \d+%/);
     expect(portrait({ ...data, transactions: [], accounts: [], cards: [], investments: [], goals: [], debts: [], assets: [] }, TODAY).length).toBeLessThan(4_000);
   });
   it('as consultas são respondidas pelo app; as que ele não entende ficam de fora', () => {
@@ -38,6 +47,24 @@ describe('o que ela recebe', () => {
     expect(c).not.toContain('blorp');
     expect(lookUp('', ['Quanto preciso guardar por mês para juntar R$ 20.000 em 12 meses?'], data, TODAY)).toMatch(/são R\$\s1\.666,67 por mês/);
   });
+});
+
+describe('valor citado na pergunta', () => {
+  it('quem diz se cabe no mês é o app', () => {
+    const caro = lookUp('Quero comprar um celular de 3 mil, compensa agora?', [], data, TODAY).split('\n')[0];
+    expect(caro).toMatch(/^- Uma compra de R\$\s3\.000,00 passa da folga deste mês.*2 meses de sobra/);
+    expect(lookUp('Posso trocar o fone por um de R$ 300?', [], data, TODAY).split('\n')[0]).toContain('Cabe no mês');
+    expect(lookUp('Vale a pena guardar 500 por mês?', [], data, TODAY)).not.toMatch(/folga|Cabe no mês/);
+    expect(lookUp('Ganhei 5 mil de bônus, o que faço?', [], data, TODAY)).not.toMatch(/folga/);
+  });
+});
+
+it('dois meses citados: a comparação vai pronta, com o nome dos meses', () => {
+  const [linha] = lookUp('o que mudou comparando novembro com outubro?', [], data, TODAY).split('\n');
+  expect(linha).toMatch(/^- De outubro de 2026 para novembro de 2026: o total gasto foi de R\$\s10\.900,10 para R\$\s9\.847,94, R\$\s1\.052,16 a menos/);
+  expect(portrait(data, TODAY)).toMatch(/em relação ao mês passado \(novembro de 2026\)/);
+  // Em janeiro, "dezembro" é o do ano anterior.
+  expect(lookUp('dezembro foi pior que novembro?', [], data, '2027-01-10')).toContain('De novembro de 2026 para dezembro de 2026');
 });
 
 describe('números conferidos', () => {

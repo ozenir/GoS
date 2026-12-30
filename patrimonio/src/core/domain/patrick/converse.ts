@@ -28,6 +28,14 @@ export function wantsConversation(question: string, local: AssistantAnswer, hist
   return OPEN.test(q) || words > 11 || !DIRECT.test(q);
 }
 
+const ORDER = /^(?:por favor |patrick |pode |voce pode |quero |queria |preciso )*(?:registr|anot|lanc|adicion|cadastr|coloc|inclui)(?:a|e|ar|ue)? (?:(?:um|uma|o|a|esse|essa|este|esta|mais|ai|pra mim|para mim) )*(?:gasto|despesa|compra|receita|entrada|pagamento|r\$|\d)/;
+/** "Registra um gasto de 45 reais no mercado": ele ainda não faz isso, e dizer só quanto já foi gasto pareceria que fez. */
+export const isOrder = (question: string): boolean => ORDER.test(expand(question));
+export const orderAnswer = (data: FinanceData, today: DateISO): AssistantAnswer => {
+  const how = answerLocally('Como registro um gasto?', data, today);
+  return { ...how, text: `Ainda não consigo registrar por aqui: nada foi lançado. ${how.text}` };
+};
+
 /** Só texto simples: nada de links, títulos nem código, venha de onde vier. */
 export const tidy = (s: string): string => s
   .replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\bhttps?:\/\/\S+/g, '').replace(/[`#>|]+/g, '')

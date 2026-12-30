@@ -1,10 +1,11 @@
-import type { AssistantAnswer, DateISO, FinanceData } from '../../types';
+import type { AssistantAnswer, DateISO, FinanceData, MonthISO } from '../../types';
 import { answerLocally } from '../assistant';
-import { addMonths, monthStart, monthOf } from '../dates';
-import { search } from '../guide/match';
+import { addMonths, addMonthsToMonth, monthEnd, monthOf, MONTHS_LONG, monthStart } from '../dates';
+import { formatMonth } from '../format';
+import { expand, search } from '../guide/match';
 import { parseAmounts, parseMonths } from '../guide/parse';
 import { formatMoney } from '../money';
-import { categoryTotals, expenseOf } from '../ledger';
+import { categoryTotals, expenseOf, monthlyAverages, totals } from '../ledger';
 
 /** O que a IA recebe. Todo número sai do app: ela não vê o banco nem faz contas. */
 
@@ -12,16 +13,19 @@ import { categoryTotals, expenseOf } from '../ledger';
 export interface Exchange { question: string; answer?: string; /** Quem respondeu foi a IA, e não as respostas prontas. */ ai?: boolean }
 
 const plain = (s: string) => s.replaceAll('**', '');
-const written = (a: AssistantAnswer): string => plain([
+/** `title`: o que os números do cartão são. Na tela o contexto diz; em texto corrido, "CDB: 26%" passa por rendimento. */
+const written = (a: AssistantAnswer, title = ''): string => plain([
   a.text, a.own,
-  a.facts?.length ? a.facts.map((f) => `${f.label}: ${f.value}`).join('; ') : '',
+  a.facts?.length ? title + a.facts.map((f) => `${f.label}: ${f.value}`).join('; ') : '',
   a.steps?.length ? a.steps.map((s, i) => `${i + 1}) ${s}`).join(' ') : '', a.note,
 ].filter(Boolean).join(' '));
 
-const PORTRAIT = [
-  'Qual é o meu saldo?', 'Qual é o meu patrimônio?', 'Quanto gastei neste mês?', 'Quanto recebi neste mês?', 'Quanto gasto em média por mês?', 'Quanto minha despesa aumentou em relação ao mês passado?',
-  'Qual categoria mais compromete minha renda?', 'Quanto posso gastar neste mês sem comprometer minhas metas?', 'Quanto eu tenho de dívidas?', 'Qual é a fatura dos meus cartões?', 'O que vence nos próximos dias?',
-  'Como estão minhas metas?', 'Qual é a minha reserva?', 'Como estão meus investimentos?', 'Quanto estou pagando em assinaturas?', 'Como está minha saúde financeira?', 'Qual a taxa do CDI hoje?',
+const PORTRAIT: [question: string, title?: string][] = [
+  ['Qual é o meu saldo?', 'Saldo por conta: '], ['Qual é o meu patrimônio?', 'Composição: '], ['Quanto gastei neste mês?'], ['Quanto recebi neste mês?', 'De onde veio: '], ['Quanto gasto em média por mês?'],
+  ['Quanto minha despesa aumentou em relação ao mês passado?'], ['Qual categoria mais compromete minha renda?', 'Peso na renda: '], ['Quanto posso gastar neste mês sem comprometer minhas metas?', 'Como o app chegou aí: '],
+  ['Quanto eu tenho de dívidas?', 'Quanto falta pagar de cada uma: '], ['Qual é a fatura dos meus cartões?', 'Faturas: '], ['O que vence nos próximos dias?', 'Vencimentos: '],
+  ['Como estão minhas metas?', 'Quanto de cada meta já foi guardado: '], ['Qual é a minha reserva?'], ['Como estão meus investimentos?', 'Parte de cada tipo na carteira (não é rendimento): '],
+  ['Quanto estou pagando em assinaturas?', 'Preço por mês: '], ['Como está minha saúde financeira?', 'Notas de 0 a 100: '], ['Qual a taxa do CDI hoje?'],
 ];
 /** Nomes que a pessoa usa, para a IA perguntar pelos certos. */
 function names(data: FinanceData, today: DateISO): string[] {
@@ -34,9 +38,20 @@ function names(data: FinanceData, today: DateISO): string[] {
     ...list('Lojas e serviços em que mais gasta', [...shops].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n]) => n.slice(0, 40))),
   ];
 }
+const monthName = (m: MonthISO) => formatMonth(m, 'longo').toLowerCase();
+/** "Neste mês" vira "neste mês (dezembro de 2026)": sem o nome, a IA troca os períodos. */
+const dated = (text: string, today: DateISO): string => {
+  const now = monthOf(today);
+  return text.replace(/\b(neste mês|mês passado)(?! completo)\b/gi, (m) => `${m} (${monthName(/passado/i.test(m) ? addMonthsToMonth(now, -1) : now)})`);
+};
+/** Seis meses de gastos e receitas, um por linha. */
+function byMonth(data: FinanceData, today: DateISO): string[] {
+  const list = [5, 4, 3, 2, 1, 0].map((n) => addMonthsToMonth(monthOf(today), -n)).map((m) => ({ m, t: totals(data.transactions, monthStart(m), monthEnd(m)) })).filter(({ t }) => t.expense || t.income);
+  return list.length > 1 ? [`- Mês a mês: ${list.map(({ m, t }) => `${monthName(m)}: gastou ${formatMoney(t.expense)} e recebeu ${formatMoney(t.income)}`).join('; ')}.`] : [];
+}
 /** A situação da pessoa em uma página. */
 export const portrait = (data: FinanceData, today: DateISO): string => [...new Set([
-  ...PORTRAIT.map((q) => answerLocally(q, data, today)).filter((a) => !a.unsure && !a.general).map((a) => `- ${written(a)}`), ...names(data, today),
+  ...PORTRAIT.map(([q, title]) => ({ a: answerLocally(q, data, today), title })).filter(({ a }) => !a.unsure && !a.general).map(({ a, title }) => `- ${dated(written(a, title), today)}`), ...byMonth(data, today), ...names(data, today),
 ])].join('\n');
 
 /** "Quanto guardar por mês para juntar 20 mil em 12 meses": o app responde contando tudo o que a pessoa já tem; aqui vai também a conta do zero. */
@@ -46,11 +61,36 @@ function fromZero(q: string): string {
   const months = parseMonths(q);
   return total && months && months > 1 ? ` Começando do zero, ${formatMoney(total)} em ${months} meses são ${formatMoney(Math.ceil(total / months))} por mês, sem contar rendimento.` : '';
 }
+/** Um valor citado na pergunta: se cabe no mês é o app quem diz. Deixada para a IA, essa comparação sai errada. */
+function fits(question: string, data: FinanceData, today: DateISO): string[] {
+  const price = parseAmounts(question).find((a) => !a.monthly)?.value;
+  // Dinheiro que entrou não é compra.
+  if (!price || /\b(ganhei|recebi|vou receber|vou ganhar|herdei|sobrou|sobraram|bonus|decimo terceiro|heranca)\b/.test(expand(question))) return [];
+  const a = answerLocally(`Posso gastar ${formatMoney(price)} neste mês?`, data, today);
+  const { income, expense } = monthlyAverages(data.transactions, today);
+  const spare = income - expense;
+  const n = spare > 0 ? Math.ceil(price / spare) : 0;
+  return [`- ${plain(a.text)}${n && n <= 60 ? ` Pela sobra média de ${formatMoney(spare)} por mês, ${n === 1 ? 'um mês de sobra paga' : `são ${n} meses de sobra`}.` : ''}`];
+}
+/** "Novembro comparado com outubro": a diferença do total e das categorias que mais mudaram. */
+function twoMonths(question: string, data: FinanceData, today: DateISO): string[] {
+  const q = expand(question);
+  const now = monthOf(today);
+  const said = MONTHS_LONG.map((name, i) => ({ at: q.search(new RegExp(`\\b${expand(name)}\\b`)), i })).filter((x) => x.at >= 0);
+  if (said.length !== 2) return [];
+  const [a, b] = said.map(({ i }) => { const m = `${now.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`; return m > now ? addMonthsToMonth(m, -12) : m; }).sort();
+  const cats = (m: MonthISO) => new Map(categoryTotals(data.transactions, monthStart(m), monthEnd(m), 'despesa').map((c) => [c.category.name, c.total]));
+  const [ca, cb] = [cats(a), cats(b)];
+  const sum = (m: Map<string, number>) => [...m.values()].reduce((s, v) => s + v, 0);
+  const verb = (d: number) => (d > 0 ? `${formatMoney(d)} a mais` : d < 0 ? `${formatMoney(-d)} a menos` : 'igual');
+  const top = [...new Set([...ca.keys(), ...cb.keys()])].map((n) => ({ n, a: ca.get(n) ?? 0, b: cb.get(n) ?? 0 })).sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)).slice(0, 4);
+  return [`- De ${monthName(a)} para ${monthName(b)}: o total gasto foi de ${formatMoney(sum(ca))} para ${formatMoney(sum(cb))}, ${verb(sum(cb) - sum(ca))}. O que mais mudou: ${top.map((t) => `${t.n}, de ${formatMoney(t.a)} para ${formatMoney(t.b)}, ${verb(t.b - t.a)}`).join('; ')}.`];
+}
 /** Responde às perguntas que a IA fez ao app e junta as explicações do guia que têm a ver com o assunto. */
 export function lookUp(question: string, asked: readonly string[], data: FinanceData, today: DateISO): string {
-  const found = asked.slice(0, 4).map((q) => ({ q, a: answerLocally(q, data, today) })).filter(({ a }) => !a.unsure).map(({ q, a }) => `- ${q} ${written(a)}${fromZero(q)}`);
-  const guide = search(question).filter((m) => m.score >= 0.35).slice(0, 2).map((m) => `- ${m.entry.q} ${written(answerLocally(m.entry.q, data, today))}`);
-  return [...new Set([...found, ...guide])].join('\n').slice(0, 6000);
+  const found = asked.slice(0, 4).map((q) => ({ q, a: answerLocally(q, data, today) })).filter(({ a }) => !a.unsure).map(({ q, a }) => `- ${q} ${dated(written(a), today)}${fromZero(q)}`);
+  const guide = search(question).filter((m) => m.score >= 0.5).slice(0, 2).map((m) => `- ${m.entry.q} ${written(answerLocally(m.entry.q, data, today))}`);
+  return [...new Set([...fits(question, data, today), ...twoMonths(question, data, today), ...found, ...guide])].join('\n').slice(0, 6000);
 }
 
 // ───────────── Conferência ─────────────
