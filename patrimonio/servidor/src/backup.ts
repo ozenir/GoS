@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -96,6 +96,31 @@ export function mirror(from: string, to: string): void {
     renameSync(`${target}.parcial`, target);
   }
   for (const n of expired(listBackups(to).map((b) => b.nome))) rmSync(join(to, n));
+}
+
+/**
+ * Refaz os backups da pasta com outra chave de recuperação, para a antiga deixar de abri-los. Pode parar no meio e
+ * recomeçar: o que já está com a chave nova fica como está. `outros` são os de outro PC, que nenhuma das duas abre.
+ */
+export function rekey(dir: string, old: string, next: string): { refeitos: number; outros: number } {
+  const opens = (data: Buffer, key: string) => { try { return decrypt(data, key); } catch { return null; } };
+  let refeitos = 0, outros = 0;
+  for (const { nome } of listBackups(dir)) {
+    const file = join(dir, nome);
+    const data = readFileSync(file);
+    if (opens(data, next)) { refeitos++; continue; }
+    const raw = opens(data, old);
+    if (!raw) { outros++; continue; }
+    const { atimeMs, mtimeMs } = statSync(file);
+    const part = `${file}.parcial`;
+    writeFileSync(part, encrypt(raw, next));
+    if (!opens(readFileSync(part), next)?.equals(raw)) { rmSync(part, { force: true }); fail(500, 'backup', 'Um backup não pôde ser refeito com a chave nova.'); }
+    // A data continua sendo a do backup, não a da troca.
+    utimesSync(part, atimeMs / 1000, mtimeMs / 1000);
+    renameSync(part, file);
+    refeitos++;
+  }
+  return { refeitos, outros };
 }
 
 export const prune = (dir: string): void => { for (const n of expired(listBackups(dir).map((b) => b.nome))) rmSync(join(dir, n)); };

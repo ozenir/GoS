@@ -6,7 +6,8 @@ export type CentralEvent =
   | 'admin.convidado' | 'admin.criado' | 'admin.recuperado' | 'admin.permissoes' | 'admin.bloqueado' | 'admin.liberado' | 'admin.removido' | 'admin.sessoes' | 'admin.senha' | 'admin.codigos'
   | 'usuario.consultado' | 'usuario.situacao' | 'usuario.papel' | 'usuario.sessoes' | 'usuario.senha' | 'usuario.exclusao' | 'usuario.excluido'
   | 'familia.consultada' | 'familia.criada' | 'familia.nome' | 'familia.convite' | 'familia.responsavel' | 'familia.situacao' | 'familia.entrada' | 'familia.retirada'
-  | 'sessoes.consultadas' | 'sessao.encerrada' | 'seguranca.consultada' | 'auditoria.consultada' | 'sistema.backup' | 'backup.restaurado';
+  | 'sessoes.consultadas' | 'sessao.encerrada' | 'seguranca.consultada' | 'auditoria.consultada' | 'sistema.backup' | 'backup.restaurado'
+  | 'chave.trocada' | 'usuario.exportado' | 'auditoria.exportada' | 'alerta.visto' | 'admin.avisos';
 export interface TrailEntry {
   admin?: number | null; kind?: 'usuario' | 'familia' | 'admin' | null; target?: string | null; ip?: string | null; device?: string | null;
   /** Número do pedido, o mesmo que a tela mostra quando algo falha. */
@@ -59,23 +60,26 @@ export function moveTrail(from: Db, oldVault: Vault, to: Db, newVault: Vault): v
 }
 
 const PAGE = 50;
-export interface TrailFilter { antes?: number; admin?: string; alvo?: string; evento?: string; falhas?: boolean }
-export function readTrail(db: Db, f: TrailFilter) {
+export interface TrailFilter { antes?: number; admin?: string; alvo?: string; evento?: string; falhas?: boolean; /** Início e fim, em milissegundos. */ de?: number; ate?: number }
+export function rowsOfTrail(db: Db, f: TrailFilter, limit: number) {
   const where = ['a.id < ?'];
   const args: (string | number)[] = [f.antes && f.antes > 0 ? f.antes : Number.MAX_SAFE_INTEGER];
   if (f.admin) { where.push('q.uid = ?'); args.push(f.admin); }
   if (f.alvo) { where.push('a.alvo = ?'); args.push(f.alvo); }
   if (f.evento) { where.push("a.evento LIKE ? || '%'"); args.push(f.evento.replace(/[%_]/g, '')); }
   if (f.falhas) where.push("a.resultado = 'falha'");
+  if (f.de) { where.push('a.quando >= ?'); args.push(f.de); }
+  if (f.ate) { where.push('a.quando < ?'); args.push(f.ate); }
   const rows = db.all(`SELECT a.*, q.usuario AS quem, COALESCE(u.usuario, o.nome, t.usuario) AS nome FROM central_auditoria a LEFT JOIN central_admins q ON q.id = a.admin_id
     LEFT JOIN contas u ON a.alvo_tipo = 'usuario' AND u.uid = a.alvo LEFT JOIN organizacoes o ON a.alvo_tipo = 'familia' AND o.uid = a.alvo LEFT JOIN central_admins t ON a.alvo_tipo = 'admin' AND t.uid = a.alvo
-    WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${PAGE + 1}`, ...args);
+    WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ?`, ...args, limit);
   const text = (x: unknown) => (x === null ? null : String(x));
-  return {
-    eventos: rows.slice(0, PAGE).map((r) => ({
-      id: Number(r.id), quando: Number(r.quando), evento: String(r.evento), ok: r.resultado === 'ok', quem: text(r.quem), tipo: text(r.alvo_tipo), alvo: text(r.alvo), nome: text(r.nome),
-      ip: text(r.ip), aparelho: text(r.aparelho), pedido: text(r.pedido), detalhe: text(r.detalhe),
-    })),
-    mais: rows.length > PAGE,
-  };
+  return rows.map((r) => ({
+    id: Number(r.id), quando: Number(r.quando), evento: String(r.evento), ok: r.resultado === 'ok', quem: text(r.quem), tipo: text(r.alvo_tipo), alvo: text(r.alvo), nome: text(r.nome),
+    ip: text(r.ip), aparelho: text(r.aparelho), pedido: text(r.pedido), detalhe: text(r.detalhe),
+  }));
+}
+export function readTrail(db: Db, f: TrailFilter) {
+  const rows = rowsOfTrail(db, f, PAGE + 1);
+  return { eventos: rows.slice(0, PAGE), mais: rows.length > PAGE };
 }

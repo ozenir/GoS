@@ -65,6 +65,12 @@ const ACTIONS: Record<string, (ctx: State, b: Record<string, unknown>) => unknow
   },
   '/correio': async (ctx, b) => { await ctx.mail.configure(b); audit(ctx.db, 'correio.alterado', Date.now()); return {}; },
   '/chave': (ctx) => ({ chave: ctx.recoveryKey }),
+  '/chave/trocar': (ctx) => {
+    const done = ctx.rotateRecovery();
+    audit(ctx.db, 'chave.trocada', Date.now());
+    record(ctx.db, ctx.vault, 'chave.trocada', Date.now(), { detail: done.refeitos === 1 ? '1 backup refeito' : `${done.refeitos} backups refeitos` });
+    return { chave: ctx.recoveryKey, ...done };
+  },
   '/backup': (ctx) => ({ nome: ctx.backupNow(Date.now()) }),
   '/pasta': (ctx, b) => {
     const dir = typeof b.pasta === 'string' ? b.pasta.trim() : '';

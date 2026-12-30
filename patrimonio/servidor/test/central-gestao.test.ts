@@ -302,6 +302,10 @@ describe('versões do banco', () => {
     const arquivo = `${pasta}/patrimonio.db`;
     const foto = () => { const d = new DatabaseSync(arquivo, { readOnly: true }); try { return JSON.stringify([d.prepare('SELECT * FROM contas').all(), d.prepare('SELECT * FROM registros').all(), d.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'central%' AND name NOT LIKE 'acessos%' ORDER BY name").all()]); } finally { d.close(); } };
     const antes = foto();
+    expect(undoLast(arquivo)).toBe(3);
+    const admins = () => { const d = new DatabaseSync(arquivo, { readOnly: true }); try { return d.prepare('SELECT COUNT(*) AS n FROM central_admins').get()!.n; } finally { d.close(); } };
+    // Voltar uma versão tira os alertas, não a Central.
+    expect([foto() === antes, admins()]).toEqual([true, 1]);
     expect(undoLast(arquivo)).toBe(2);
     expect(foto()).toBe(antes);
     expect(() => undoLast(arquivo)).toThrow(/não tem volta/);

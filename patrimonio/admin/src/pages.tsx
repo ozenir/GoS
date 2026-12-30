@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { act, type ApiError, call, type Me, type Overview, type Paged, type Security as Sec, type Session, type State, type System, type TrailEvent } from './api.ts';
 import { Chart } from './chart.tsx';
 import { Codes, RoleFacts } from './entry.tsx';
+import { Subscriptions } from './health.tsx';
 import type { IconName } from './icons.ts';
-import { ActionDialog, AppEvents, Badge, Button, Card, Dialog, Empty, Facts, Field, Icon, Notice, PageHead, Pager, Problem, Search, Segmented, Select, StateBadge, Table, toast, useData, View } from './ui.tsx';
-import { ago, detail, moment, plural, span, STATE, TRAIL, trailEvent } from './text.ts';
+import { ActionDialog, AppEvents, Badge, Button, Card, Dialog, Empty, Export, Facts, Field, Icon, Notice, PageHead, Pager, Problem, Search, Segmented, Select, StateBadge, Table, toast, useData, View } from './ui.tsx';
+import { ago, date, detail, moment, plural, span, STATE, TRAIL, trailEvent } from './text.ts';
 import { can, form, qs, type Query } from './users.tsx';
 
 const PERIODS: [string, string][] = [['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['365', '1 ano']];
@@ -24,6 +25,8 @@ export function Home({ query, go, me }: { query: Query; go(q: Query): void; me: 
       const days = d.serie.map((p) => p.dia);
       const states = (Object.keys(STATE) as State[]).map((s) => [s, d.situacoes[s]] as const).filter(([s, n]) => n || s === 'ativa');
       return <>
+        {me.alertas.graves ? <Notice tone="bad" title={plural(me.alertas.graves, 'alerta grave em aberto', 'alertas graves em aberto')} action={<a className="btn soft" href="#/alertas">Ver alertas</a>} /> : null}
+        {!me.avisos ? <Notice title="Receba os alertas por e-mail" action={<a className="btn soft" href="#/conta">Cadastrar e-mail</a>}>Assim você fica sabendo de um problema sem precisar abrir a Central.</Notice> : null}
         <div className="stats">
           <Stat icon="usuarios" label="Contas cadastradas" value={d.total} note={`Novas: ${d.novos.hoje} hoje, ${d.novos.semana} em 7 dias, ${d.novos.mes} em 30`} href={link('usuarios:ver', '#/usuarios')} />
           <Stat icon="ok" label="Ativas no período" value={d.ativos} note={`Usaram o app nos últimos ${plural(d.dias, 'dia', 'dias')}`} />
@@ -88,17 +91,21 @@ export function SecurityPage({ query, go, me }: { query: Query; go(q: Query): vo
   </>;
 }
 
-const GROUPS: [string, string][] = [['', 'Tudo'], ['entrada', 'Entradas'], ['usuario', 'Usuários'], ['familia', 'Famílias'], ['admin', 'Administradores'], ['sessao', 'Sessões'], ['acesso', 'Acessos negados'], ['sistema', 'Sistema']];
+const DateFilter = ({ label, value, onChange }: { label: string; value?: string; onChange(v: string): void }) => <label className="select"><span>{label}</span><input type="date" value={value ?? ''} onChange={(e) => onChange(e.target.value)} /></label>;
+const GROUPS: [string, string][] = [['', 'Tudo'], ['entrada', 'Entradas'], ['usuario', 'Usuários'], ['familia', 'Famílias'], ['admin', 'Administradores'], ['sessao', 'Sessões'], ['acesso', 'Acessos negados'], ['sistema', 'Sistema'], ['alerta', 'Alertas'], ['chave', 'Chaves']];
+/** O dia no relógio de quem olha: do começo dele, ou do começo do seguinte. */
+const edge = (d: string | undefined, after: number) => { const [y, m, n] = (d ?? '').split('-').map(Number); return n ? String(new Date(y, m - 1, n + after).getTime()) : ''; };
 export function Audit({ query, go }: { query: Query; go(q: Query): void }) {
-  const list = useData<{ eventos: TrailEvent[]; mais: boolean }>(`auditoria?${qs(query)}`);
+  const sent = { ...query, de: edge(query.de, 0), ate: edge(query.ate, 1) };
+  const list = useData<{ eventos: TrailEvent[]; mais: boolean }>(`auditoria?${qs(sent)}`);
   const check = useData<{ total: number; integra: boolean; quebra: number | null }>('auditoria/conferir');
   const [open, setOpen] = useState<TrailEvent | null>(null);
   const target = (e: TrailEvent) => e.nome ?? (e.alvo ? 'removido' : '');
   return <>
-    <PageHead title="Auditoria" note="Tudo o que foi feito nesta Central. Ninguém apaga nem edita, nem um Super Admin." />
+    <PageHead title="Auditoria" note="Tudo o que foi feito nesta Central. Ninguém apaga nem edita, nem um Super Admin."><Export path="auditoria/exportar" filters={sent} /></PageHead>
     <View of={check} height={64}>{(c) => (c.integra ? <Notice tone="good" title="Sequência íntegra">{plural(c.total, 'registro conferido', 'registros conferidos')}. Cada um é assinado junto com o anterior.</Notice>
       : <Notice tone="bad" title={`A sequência foi alterada no registro ${c.quebra}`}>Alguém mexeu direto no arquivo do banco. Compare com um backup e reveja quem usa o PC do servidor.</Notice>)}</View>
-    <div className="filters"><Select label="Tipo" value={query.evento ?? ''} onChange={(evento) => go({ ...query, evento, antes: '' })} options={GROUPS} /><label className="check"><input type="checkbox" checked={query.falhas === '1'} onChange={(e) => go({ ...query, falhas: e.target.checked ? '1' : '', antes: '' })} />Só recusas e falhas</label></div>
+    <div className="filters"><Select label="Tipo" value={query.evento ?? ''} onChange={(evento) => go({ ...query, evento, antes: '' })} options={GROUPS} /><DateFilter label="De" value={query.de} onChange={(de) => go({ ...query, de, antes: '' })} /><DateFilter label="Até" value={query.ate} onChange={(ate) => go({ ...query, ate, antes: '' })} /><label className="check"><input type="checkbox" checked={query.falhas === '1'} onChange={(e) => go({ ...query, falhas: e.target.checked ? '1' : '', antes: '' })} />Só recusas e falhas</label></div>
     <View of={list}>{(d) => (d.eventos.length ? <Card flush><Table label="Registros de auditoria" rows={d.eventos} columns={[
       { head: 'O quê', main: true, cell: (e) => <><b>{trailEvent(e)}</b><small>{detail(e.detalhe)}</small></> }, { head: 'Quem', cell: (e) => e.quem ?? 'Servidor' }, { head: 'Sobre', cell: target }, { head: 'Resultado', cell: (e) => <Badge tone={e.ok ? 'good' : 'bad'}>{e.ok ? 'Feito' : 'Recusado'}</Badge> }, { head: 'Quando', cell: (e) => moment(e.quando) },
       { head: 'Detalhes', end: true, cell: (e) => <Button onClick={() => setOpen(e)}>Ver</Button> },
@@ -120,7 +127,7 @@ export function Settings({ me }: { me: Me }) {
     <View of={data} height={420}>{(d) => <>
       {d.problema ? <Notice tone="bad" title="Atenção com o backup">{d.problema}</Notice> : null}
       <div className="half">
-        <Card title="Servidor"><Facts items={[['Versão', d.versao], ['Versão do banco', String(d.banco)], ['App da família', d.endereco || 'Só neste PC'], ['Esta Central', d.central ? <>{d.central}/admin<br />Só na rede privada</> : 'Só neste PC'], ['Envio de e-mail', d.correio ? 'Ligado' : 'Desligado. Ligue no painel do PC.']]} /></Card>
+        <Card title="Servidor"><Facts items={[['Versão', d.versao], ['Versão do banco', String(d.banco)], ['App da família', d.endereco || 'Só neste PC'], ['Esta Central', d.central ? <>{d.central}/admin<br />Só na rede privada</> : 'Só neste PC'], ['Envio de e-mail', d.correio ? 'Ligado' : 'Desligado. Ligue no painel do PC.'], ['Chave de recuperação', <>Vale desde {date(d.chaveDesde)}<br />Para trocar: painel do PC, em Backup automático</>]]} /></Card>
         <Card title="Prazos de segurança"><Facts items={[
           ['Sessão desta Central', `Acaba com ${span(d.prazos.central.idle)} sem uso ou depois de ${span(d.prazos.central.absolute)}`], ['Confirmar com código', `A cada ${span(d.prazos.central.fresh)} para agir`], ['Sessão do app', `Até ${span(d.prazos.app.long.idle)} sem uso, com Manter conectado`],
           ['Desistir de excluir', span(d.prazos.central.regret)], ['Atividade do app guardada', span(d.prazos.guarda.audit)], ['Auditoria da Central', 'Guardada sem prazo'],
@@ -140,6 +147,7 @@ export function Account({ me, onChange, onLeave }: { me: Me; onChange(): void; o
     <PageHead title="Minha conta" note="Seu acesso a esta Central. Não é a sua conta do app." />
     {me.codigos <= 3 ? <Notice tone="warn" title={me.codigos ? `Restam ${plural(me.codigos, 'código', 'códigos')} de recuperação` : 'Seus códigos de recuperação acabaram'}>Gere outros para não ficar sem acesso se perder o celular.</Notice> : null}
     <Card title="Acesso"><RoleFacts me={me} /><div className="menu"><Button icon="permissoes" onClick={() => setOpen('senha')}>Trocar senha</Button><Button icon="escudo" onClick={() => setOpen('codigos')}>Gerar novos códigos de recuperação</Button><Button icon="sair" onClick={onLeave}>Sair</Button></div></Card>
+    <Subscriptions onChange={onChange} />
     <p className="fine">Trocou de celular? Peça a outro Super Admin para refazer o seu acesso, ou use o painel no PC do servidor.</p>
     {open === 'senha' ? <ActionDialog title="Trocar senha" button="Trocar" done="Senha trocada" path="eu/senha" onClose={() => setOpen(null)} text="Seus outros aparelhos saem da Central." fields={<><Field label="Senha atual" type="password" name="atual" required autoFocus autoComplete="current-password" /><Field label="Nova senha" type="password" name="nova" required minLength={12} autoComplete="new-password" hint="Pelo menos 12 caracteres." /></>} body={() => ({ atual: form().atual, nova: form().nova })} /> : null}
     {open === 'codigos' ? <ActionDialog<{ codigos: string[] }> title="Novos códigos de recuperação" text="Os códigos antigos deixam de valer agora." button="Gerar" path="eu/codigos" body={{}} onClose={() => setOpen(null)} onDone={(r) => { setCodes(r.codigos); onChange(); }} /> : null}

@@ -193,10 +193,17 @@ try {
 
   # ---------- Atalho ----------
   $atalho = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Painel do Patrimonio.url'
-  $painel = 'http://localhost:8788/#' + [IO.File]::ReadAllText((Join-Path $Dados 'painel.txt')).Trim()
+  # Cada instalação troca a chave do painel: um atalho copiado ou visto por alguém deixa de abrir. O servidor lê o arquivo a cada pedido.
+  $sorteio = New-Object byte[] 24
+  $gerador = [Security.Cryptography.RandomNumberGenerator]::Create()
+  $gerador.GetBytes($sorteio)
+  $gerador.Dispose()
+  $chave = [Convert]::ToBase64String($sorteio).Replace('+', '-').Replace('/', '_')
+  $painel = "http://localhost:8788/#$chave"
   # O atalho leva a chave do painel: a permissão vem antes do conteúdo.
   [IO.File]::WriteAllText($atalho, '')
   Invoke-Checked 'Não foi possível proteger o atalho do painel.' { icacls $atalho /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' "*${Dono}:RX" /Q | Out-Null }
+  [IO.File]::WriteAllText((Join-Path $Dados 'painel.txt'), "$chave`n")
   [IO.File]::WriteAllText($atalho, "[InternetShortcut]`r`nURL=$painel`r`n")
 
   Write-Step 'Pronto'

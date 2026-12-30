@@ -14,7 +14,7 @@ import { responsible } from './people.ts';
 import { record } from './trail.ts';
 
 /** O que cada ação devolve para a auditoria da Central, além do que vai para a tela. */
-export interface Done { kind: 'usuario' | 'familia' | 'admin'; target: string | null; detail?: string | null; out?: unknown }
+export interface Done { kind: 'usuario' | 'familia' | 'admin' | null; target: string | null; detail?: string | null; out?: unknown }
 
 /** Encerrada pela Central: sem conta e sem endereço, para não mostrar à família de onde a Central trabalha. */
 const BY = { account: null, ip: null };

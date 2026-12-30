@@ -61,7 +61,7 @@ const USER = `c.id, c.uid, c.usuario, c.email, c.email_em, c.papel, c.criada, s.
 const ALL = `(SELECT ${USER}, ${STATE} AS situacao ${FROM})`;
 const SORT: Record<string, string> = { nome: 'usuario', recentes: 'criada DESC, id DESC', acesso: 'vista DESC, usuario' };
 
-export function listUsers(db: Db, q: URLSearchParams, now: number) {
+function findUsers(q: URLSearchParams, now: number) {
   const where = ['1'];
   const args: Arg[] = [now];
   const search = q.get('busca')?.trim();
@@ -73,9 +73,16 @@ export function listUsers(db: Db, q: URLSearchParams, now: number) {
   if (q.get('situacao')) { where.push('situacao = ?'); args.push(q.get('situacao')!); }
   if (q.get('uso') === 'recente') { where.push('vista >= ?'); args.push(now - 30 * DAY); }
   if (q.get('uso') === 'parado') { where.push('(vista IS NULL OR vista < ?)'); args.push(now - 30 * DAY); }
-  const cut = `FROM ${ALL} WHERE ${where.join(' AND ')}`;
+  return { cut: `FROM ${ALL} WHERE ${where.join(' AND ')}`, args, order: SORT[Object.hasOwn(SORT, q.get('ordem') ?? '') ? q.get('ordem')! : 'nome'] };
+}
+/** Os mesmos filtros da lista, sem páginas. */
+export function exportUsers(db: Db, q: URLSearchParams, now: number, limit: number) {
+  const { cut, args, order } = findUsers(q, now);
+  return db.all(`SELECT * ${cut} ORDER BY ${order} LIMIT ?`, ...args, limit).map(user);
+}
+export function listUsers(db: Db, q: URLSearchParams, now: number) {
+  const { cut, args, order } = findUsers(q, now);
   const n = page(q.get('pagina'));
-  const order = SORT[Object.hasOwn(SORT, q.get('ordem') ?? '') ? q.get('ordem')! : 'nome'];
   return {
     total: Number(db.get(`SELECT COUNT(*) AS n ${cut}`, ...args)?.n), pagina: n, porPagina: PER_PAGE,
     usuarios: db.all(`SELECT * ${cut} ORDER BY ${order} LIMIT ${PER_PAGE} OFFSET ?`, ...args, (n - 1) * PER_PAGE).map(user),

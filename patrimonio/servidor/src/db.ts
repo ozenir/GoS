@@ -92,11 +92,24 @@ CREATE TABLE central_auditoria (
   id INTEGER PRIMARY KEY, quando INTEGER NOT NULL, evento TEXT NOT NULL, resultado TEXT NOT NULL, admin_id INTEGER, alvo_tipo TEXT, alvo TEXT,
   ip TEXT, aparelho TEXT, pedido TEXT, detalhe TEXT, elo TEXT NOT NULL);
 CREATE INDEX central_auditoria_alvo ON central_auditoria (alvo);
-${CENTRAL_LOCKS.join('\n')}`];
+${CENTRAL_LOCKS.join('\n')}`, `
+-- Alertas e saúde do servidor. Só tabelas novas.
+CREATE TABLE central_avisos (
+  admin_id INTEGER PRIMARY KEY REFERENCES central_admins(id) ON DELETE CASCADE, email TEXT, graves INTEGER NOT NULL DEFAULT 0, novo TEXT, codigo TEXT, expira INTEGER);
+-- 'pontual' é um fato que alguém precisa ler; sem isso, é uma condição que se resolve sozinha.
+CREATE TABLE central_alertas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, chave TEXT NOT NULL, modulo TEXT NOT NULL CHECK (modulo IN ('sistema', 'seguranca', 'admins')), nivel TEXT NOT NULL CHECK (nivel IN ('grave', 'aviso')),
+  pontual INTEGER NOT NULL, titulo TEXT NOT NULL, texto TEXT NOT NULL, alvo TEXT, admin_id INTEGER, aberto INTEGER NOT NULL, resolvido INTEGER, por INTEGER, enviado INTEGER, encerrado INTEGER);
+CREATE UNIQUE INDEX central_alertas_abertos ON central_alertas (chave) WHERE resolvido IS NULL;
+CREATE TABLE central_saude (
+  quando INTEGER PRIMARY KEY, cpu REAL, memoria INTEGER NOT NULL, memoria_total INTEGER NOT NULL, processo INTEGER NOT NULL, disco INTEGER NOT NULL, disco_total INTEGER NOT NULL, banco INTEGER NOT NULL,
+  pedidos INTEGER NOT NULL, erros INTEGER NOT NULL, demora INTEGER, endereco INTEGER);
+`];
 /** Desfaz a versão de mesmo número. As duas primeiras são o próprio banco do app. */
 const UNDO: Record<number, string> = {
   3: ['acessos', 'central_situacoes', 'central_familias', 'central_codigos', 'central_sessoes', 'central_convites', 'central_admins', 'central_auditoria'].map((t) => `DROP TABLE ${t};`).join(' ')
     + " DELETE FROM meta WHERE chave LIKE 'central:%';",
+  4: "DROP TABLE central_avisos; DROP TABLE central_alertas; DROP TABLE central_saude; DELETE FROM meta WHERE chave = 'central:alertas';",
 };
 
 /** Todo valor entra por parâmetro: não há SQL montado com texto de fora. */

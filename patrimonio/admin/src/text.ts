@@ -14,12 +14,12 @@ export const ROLE: Record<string, string> = { administrador: 'Administrador fami
 
 export const MODULES: { id: string; label: string; ver: string; agir?: string; excluir?: string }[] = [
   { id: 'visao', label: 'Visão geral', ver: 'Indicadores e gráficos' },
-  { id: 'usuarios', label: 'Usuários', ver: 'Lista, pesquisa e detalhes', agir: 'Suspender, bloquear, mudar função e pedir nova senha', excluir: 'Marcar contas para exclusão' },
+  { id: 'usuarios', label: 'Usuários', ver: 'Lista, pesquisa, detalhes e planilha', agir: 'Suspender, bloquear, mudar função e pedir nova senha', excluir: 'Marcar contas para exclusão' },
   { id: 'familias', label: 'Famílias', ver: 'Lista e detalhes', agir: 'Criar, convidar, mover pessoas e suspender' },
   { id: 'sessoes', label: 'Sessões e acessos', ver: 'Aparelhos conectados', agir: 'Encerrar sessões' },
-  { id: 'seguranca', label: 'Segurança', ver: 'Falhas, recuperações e suspeitas' },
-  { id: 'auditoria', label: 'Auditoria', ver: 'Tudo o que foi feito na Central' },
-  { id: 'sistema', label: 'Configurações', ver: 'Versão, backups e prazos', agir: 'Fazer backup' },
+  { id: 'seguranca', label: 'Segurança', ver: 'Falhas, recuperações, suspeitas e os alertas delas' },
+  { id: 'auditoria', label: 'Auditoria', ver: 'Tudo o que foi feito na Central, e a planilha' },
+  { id: 'sistema', label: 'Servidor', ver: 'Saúde, alertas do servidor, backups e prazos', agir: 'Fazer backup' },
 ];
 
 const APP: Record<string, string> = {
@@ -27,7 +27,7 @@ const APP: Record<string, string> = {
   'senha.pedida': 'Pedido de nova senha', 'senha.redefinida': 'Senha redefinida', 'senha.trocada': 'Senha trocada', 'email.trocado': 'Troca de e-mail', 'email.reenviado': 'Link de confirmação reenviado', 'email.confirmado': 'E-mail confirmado',
   'conta.criada': 'Conta criada', 'conta.excluida': 'Conta excluída', 'conta.bloqueada': 'Acesso impedido', 'conta.liberada': 'Acesso liberado', 'convite.criado': 'Convite criado', 'papel.alterado': 'Função alterada',
   'espaco.criado': 'Espaço criado', 'espaco.convite': 'Convite para um espaço', 'espaco.entrada': 'Entrou em um espaço', 'espaco.acesso': 'Acesso ao espaço alterado', 'espaco.saida': 'Saiu de um espaço', 'espaco.removida': 'Retirada de um espaço', 'espaco.excluido': 'Espaço excluído',
-  'familia.entrada': 'Entrou na família', 'familia.saida': 'Saiu da família', 'acesso.negado': 'Acesso negado', 'dados.exportados': 'Dados baixados', 'auditoria.consultada': 'Atividade consultada', 'backup.restaurado': 'Backup restaurado', 'correio.alterado': 'Envio de e-mail configurado',
+  'familia.entrada': 'Entrou na família', 'familia.saida': 'Saiu da família', 'acesso.negado': 'Acesso negado', 'dados.exportados': 'Dados baixados', 'auditoria.consultada': 'Atividade consultada', 'backup.restaurado': 'Backup restaurado', 'correio.alterado': 'Envio de e-mail configurado', 'chave.trocada': 'Chave de recuperação trocada',
 };
 export const TRAIL: Record<string, string> = {
   entrada: 'Entrou na Central', saida: 'Saiu da Central', confirmacao: 'Confirmou com código', 'acesso.negado': 'Acesso negado', 'convite.aberto': 'Convite aberto',
@@ -35,6 +35,7 @@ export const TRAIL: Record<string, string> = {
   'usuario.consultado': 'Usuário consultado', 'usuario.situacao': 'Situação alterada', 'usuario.papel': 'Função alterada', 'usuario.sessoes': 'Todas as sessões encerradas', 'usuario.senha': 'Pediu nova senha', 'usuario.exclusao': 'Exclusão marcada', 'usuario.excluido': 'Conta apagada',
   'familia.consultada': 'Família consultada', 'familia.criada': 'Família criada', 'familia.nome': 'Família renomeada', 'familia.convite': 'Convite para a família', 'familia.responsavel': 'Responsável alterado', 'familia.situacao': 'Situação da família', 'familia.entrada': 'Pessoa adicionada', 'familia.retirada': 'Pessoa retirada',
   'sessoes.consultadas': 'Sessões consultadas', 'sessao.encerrada': 'Sessão encerrada', 'seguranca.consultada': 'Segurança consultada', 'auditoria.consultada': 'Auditoria consultada', 'sistema.backup': 'Backup feito', 'backup.restaurado': 'Backup restaurado',
+  'chave.trocada': 'Chave de recuperação trocada', 'usuario.exportado': 'Usuários exportados', 'auditoria.exportada': 'Auditoria exportada', 'alerta.visto': 'Alertas marcados como vistos', 'admin.avisos': 'Alertas por e-mail alterados',
 };
 const WORDS: Record<string, string> = {
   saida: 'saiu', removida: 'desconectada por outro aparelho', senha: 'desconexão ou troca de senha', expirada: 'tempo esgotado', reuso: 'chave repetida', bloqueio: 'acesso impedido', limite: 'aparelhos demais',

@@ -8,7 +8,7 @@ export type AuditEvent =
   | 'conta.criada' | 'conta.excluida' | 'conta.bloqueada' | 'conta.liberada' | 'convite.criado' | 'papel.alterado'
   | 'espaco.criado' | 'espaco.convite' | 'espaco.entrada' | 'espaco.acesso' | 'espaco.saida' | 'espaco.removida' | 'espaco.excluido'
   | 'familia.entrada' | 'familia.saida'
-  | 'acesso.negado' | 'dados.exportados' | 'auditoria.consultada' | 'backup.restaurado' | 'correio.alterado';
+  | 'acesso.negado' | 'dados.exportados' | 'auditoria.consultada' | 'backup.restaurado' | 'correio.alterado' | 'chave.trocada';
 
 export interface AuditEntry {
   org?: number | null; account?: number | null; target?: number | null; session?: string | null;

@@ -6,6 +6,11 @@ import { moveTrail } from './trail.ts';
 const ADMIN = ['id', 'uid', 'usuario', 'total', 'permissoes', 'senha', 'senha_em', 'segredo', 'passo', 'criada', 'bloqueada', 'removida'] as const;
 type Value = string | number | null | Uint8Array;
 
+/** `table` é escolhida neste arquivo. As colunas são as mesmas: os dois bancos já estão na mesma versão. */
+function copy(from: Db, to: Db, table: string): void {
+  for (const r of from.all(`SELECT * FROM ${table}`)) { const v = Object.values(r) as Value[]; to.run(`INSERT INTO ${table} VALUES (${v.map(() => '?').join(', ')})`, ...v); }
+}
+
 /** Um backup restaurado não devolve administradores, permissões, auditoria, suspensões ou famílias ao que eram. */
 export function keepCentral(from: Db, oldVault: Vault, to: Db, newVault: Vault, now: number): void {
   to.run('DELETE FROM central_sessoes');
@@ -24,7 +29,13 @@ export function keepCentral(from: Db, oldVault: Vault, to: Db, newVault: Vault, 
     }
     for (const c of from.all('SELECT * FROM central_codigos')) to.run('INSERT INTO central_codigos VALUES (?, ?)', Number(c.admin_id), String(c.chave));
     moveTrail(from, oldVault, to, newVault);
+    copy(from, to, 'central_avisos');
   }
+  // Alertas e medições falam deste servidor agora, não de quando o backup foi feito.
+  for (const t of ['central_alertas', 'central_saude']) { to.run(`DELETE FROM ${t}`); copy(from, to, t); }
+  to.run("DELETE FROM meta WHERE chave = 'central:alertas'");
+  const seen = from.get("SELECT valor FROM meta WHERE chave = 'central:alertas'");
+  if (seen) to.run("INSERT INTO meta VALUES ('central:alertas', ?)", String(seen.valor));
 
   for (const c of from.all('SELECT c.id, c.uid, c.papel, o.uid AS familia, o.nome, o.criada FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id')) {
     const old = to.get('SELECT c.id, o.uid AS familia FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id WHERE c.uid = ?', String(c.uid));

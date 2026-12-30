@@ -4,6 +4,7 @@ import { AdminList, Permissions } from './admins.tsx';
 import { type ApiError, call, hooks, type Me } from './api.ts';
 import { Invite, Login } from './entry.tsx';
 import { Families, FamilyPage } from './families.tsx';
+import { Alerts, HealthPage } from './health.tsx';
 import type { IconName } from './icons.ts';
 import { Account, Audit, Home, SecurityPage, Sessions, Settings } from './pages.tsx';
 import { Button, Dialog, Empty, Field, Icon, Notice, Problem, Toasts } from './ui.tsx';
@@ -11,13 +12,13 @@ import { can, qs, type Query, UserPage, Users } from './users.tsx';
 import './style.css';
 
 const MENU: { id: string; label: string; icon: IconName; need: string }[] = [
-  { id: 'visao', label: 'Visão geral', icon: 'visao', need: 'visao:ver' }, { id: 'usuarios', label: 'Usuários', icon: 'usuarios', need: 'usuarios:ver' }, { id: 'familias', label: 'Famílias', icon: 'familias', need: 'familias:ver' },
+  { id: 'visao', label: 'Visão geral', icon: 'visao', need: 'visao:ver' }, { id: 'alertas', label: 'Alertas', icon: 'alertas', need: 'alertas' }, { id: 'usuarios', label: 'Usuários', icon: 'usuarios', need: 'usuarios:ver' }, { id: 'familias', label: 'Famílias', icon: 'familias', need: 'familias:ver' },
   { id: 'admins', label: 'Administradores', icon: 'admins', need: 'total' }, { id: 'permissoes', label: 'Permissões', icon: 'permissoes', need: 'total' },
   { id: 'sessoes', label: 'Sessões e acessos', icon: 'sessoes', need: 'sessoes:ver' }, { id: 'seguranca', label: 'Segurança', icon: 'seguranca', need: 'seguranca:ver' }, { id: 'auditoria', label: 'Auditoria', icon: 'auditoria', need: 'auditoria:ver' },
-  { id: 'sistema', label: 'Configurações do sistema', icon: 'sistema', need: 'sistema:ver' },
+  { id: 'saude', label: 'Saúde do servidor', icon: 'saude', need: 'sistema:ver' }, { id: 'sistema', label: 'Configurações do sistema', icon: 'sistema', need: 'sistema:ver' },
 ];
 /** Só esconde o que não serve: quem decide é o servidor, em cada pedido. */
-const menuOf = (me: Me) => MENU.filter((m) => (m.need === 'total' ? me.total : can(me, m.need)));
+const menuOf = (me: Me) => MENU.filter((m) => (m.need === 'total' ? me.total : m.need === 'alertas' ? can(me, 'sistema:ver') || can(me, 'seguranca:ver') : can(me, m.need)));
 
 const read = () => { const [path, search = ''] = location.hash.replace(/^#\/?/, '').split('?'); return { path: path.split('/').map(decodeURIComponent), query: Object.fromEntries(new URLSearchParams(search)) as Query }; };
 function useRoute() {
@@ -57,7 +58,7 @@ function Panel({ me, refresh, leave }: { me: Me; refresh(): void; leave(): void 
   const go = useCallback((q: Query) => { const s = qs(q); history.replaceState(null, '', `#/${page}${s ? `?${s}` : ''}`); dispatchEvent(new HashChangeEvent('hashchange')); }, [page]);
   const props = { query, go, me };
   const pages: Record<string, () => ReactNode> = {
-    visao: () => <Home {...props} />, usuarios: () => (path[1] ? <UserPage key={path[1]} id={path[1]} me={me} /> : <Users {...props} />), familias: () => (path[1] ? <FamilyPage key={path[1]} id={path[1]} me={me} /> : <Families {...props} />),
+    visao: () => <Home {...props} />, alertas: () => <Alerts onChange={refresh} />, saude: () => <HealthPage {...props} />, usuarios: () => (path[1] ? <UserPage key={path[1]} id={path[1]} me={me} /> : <Users {...props} />), familias: () => (path[1] ? <FamilyPage key={path[1]} id={path[1]} me={me} /> : <Families {...props} />),
     admins: () => <AdminList me={me} />, permissoes: () => <Permissions me={me} />, sessoes: () => <Sessions {...props} />, seguranca: () => <SecurityPage {...props} />, auditoria: () => <Audit {...props} />, sistema: () => <Settings me={me} />,
     conta: () => <Account me={me} onChange={refresh} onLeave={leave} />,
   };
@@ -69,7 +70,7 @@ function Panel({ me, refresh, leave }: { me: Me; refresh(): void; leave(): void 
       {drawer ? <div className="veil" onClick={() => setDrawer(false)} /> : null}
       <aside className={drawer ? 'open' : ''} onKeyDown={(e) => { if (e.key === 'Escape') setDrawer(false); }}>
         <div className="brand"><span className="mark"><Icon name="escudo" size={20} /></span><span>Central de<br />Administração</span><Button kind="ghost" className="only-small" icon="fechar" aria-label="Fechar menu" onClick={() => setDrawer(false)} /></div>
-        <nav aria-label="Menu">{menu.map((m) => <a key={m.id} href={`#/${m.id}`} aria-current={page === m.id ? 'page' : undefined} onClick={() => setDrawer(false)}><Icon name={m.icon} />{m.label}</a>)}</nav>
+        <nav aria-label="Menu">{menu.map((m) => <a key={m.id} href={`#/${m.id}`} aria-current={page === m.id ? 'page' : undefined} onClick={() => setDrawer(false)}><Icon name={m.icon} />{m.label}{m.id === 'alertas' && me.alertas.abertos ? <span className={`count-badge ${me.alertas.graves ? 'bad' : 'warn'}`}>{me.alertas.abertos}<span className="sr"> em aberto</span></span> : null}</a>)}</nav>
         <div className="me"><a href="#/conta" aria-current={page === 'conta' ? 'page' : undefined}><Icon name="conta" size={22} /><span><b>{me.usuario}</b><small>{me.total ? 'Super Admin' : 'Administrador'}</small></span></a><Button kind="ghost" icon="sair" aria-label="Sair" onClick={leave} /></div>
       </aside>
       <main id="conteudo" ref={main} tabIndex={-1}>{allowed && pages[page] ? pages[page]() : <Empty icon="proibido" title="Esta parte não está liberada para você"><a href="#/">Voltar ao início</a></Empty>}</main>

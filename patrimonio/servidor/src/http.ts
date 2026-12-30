@@ -53,6 +53,23 @@ export function secureHeaders(res: ServerResponse): void {
   res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(), microphone=(), payment=(), usb=()');
 }
 
+/** Quantos pedidos, quantos falharam por culpa do servidor e quanto demoraram, desde a última leitura. */
+export class Meter {
+  private hits = 0; private errors = 0; private times: number[] = [];
+  watch(res: ServerResponse): void {
+    const start = performance.now();
+    res.on('finish', () => { this.hits++; if (res.statusCode >= 500) this.errors++; if (this.times.length < 5000) this.times.push(performance.now() - start); });
+  }
+  fault(): void { this.errors++; }
+  /** `slow`: 95 de cada 100 pedidos responderam em até este tempo. */
+  take(): { hits: number; errors: number; slow: number | null } {
+    const t = this.times.sort((a, b) => a - b);
+    const out = { hits: this.hits, errors: this.errors, slow: t.length ? Math.round(t[Math.ceil(t.length * 0.95) - 1]) : null };
+    this.hits = 0; this.errors = 0; this.times = [];
+    return out;
+  }
+}
+
 // ───────────── Cookie da sessão ─────────────
 
 /** "__Host-": o navegador só aceita com Secure, sem Domain e em "/". Nenhum outro site ou subdomínio consegue gravar por cima. */

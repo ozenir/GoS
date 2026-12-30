@@ -1,14 +1,15 @@
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { eraseAccount } from './accounts.ts';
 import { audit, pruneAudit } from './audit.ts';
 import { eraseDue } from './central/actions.ts';
 import { keepCentral } from './central/carry.ts';
 import { record } from './central/trail.ts';
-import { hasBackupOf, listBackups, makeBackup, mirror, newRecoveryKey, prune, unpack } from './backup.ts';
+import { hasBackupOf, listBackups, makeBackup, mirror, newRecoveryKey, prune, rekey, unpack } from './backup.ts';
 import { type Db, MIGRATIONS, openDb, versionOf } from './db.ts';
 import { fail } from './errors.ts';
+import { Meter } from './http.ts';
 import { pruneLimits } from './limits.ts';
 import { type Mail, openMail } from './mail.ts';
 import { pruneSessions } from './sessions.ts';
@@ -28,7 +29,12 @@ export interface State {
   readonly site: Site | null;
   readonly dir: string;
   readonly version: string;
+  readonly meter: Meter;
   readonly recoveryKey: string;
+  /** Desde quando vale a chave de recuperação atual. */
+  recoverySince(): number;
+  /** Cria outra chave de recuperação e refaz com ela os backups das duas pastas. */
+  rotateRecovery(): { refeitos: number; outros: number };
   /** Abre o painel. Fica no atalho de quem instalou. */
   readonly panelKey: string;
   log(message: string): void;
@@ -51,13 +57,15 @@ export interface State {
 }
 
 const LOG_LIMIT = 1_000_000;
+const KEY = 'chave-de-recuperacao.txt';
+const NEXT_KEY = 'chave-de-recuperacao.nova.txt';
 
 export function openState(dir: string, version: string, siteDir = ''): State {
   mkdirSync(dir, { recursive: true });
   const at = (f: string) => join(dir, f);
   const read = (f: string) => (existsSync(at(f)) ? readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '').trim() : '');
   const dbFile = at('patrimonio.db');
-  if (!read('chave-de-recuperacao.txt')) writeFileSync(at('chave-de-recuperacao.txt'), `${newRecoveryKey()}\n`, { mode: 0o600 });
+  if (!read(KEY)) writeFileSync(at(KEY), `${newRecoveryKey()}\n`, { mode: 0o600 });
   if (!read('painel.txt')) writeFileSync(at('painel.txt'), `${randomBytes(24).toString('base64url')}\n`, { mode: 0o600 });
   const masterFile = at('chave-mestra.txt');
   let vault = loadVault(masterFile);
@@ -65,7 +73,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
   if (version0 > 0 && version0 < MIGRATIONS.length) {
     // Antes de mudar o banco, uma cópia conferida. Sem ela, o servidor não abre e nada é mudado.
     const old = openDb(dbFile, 'sem-migrar');
-    try { makeBackup(old, vault, at('backups'), read('chave-de-recuperacao.txt'), Date.now(), `-versao${version0}`); } finally { old.close(); }
+    try { makeBackup(old, vault, at('backups'), read(KEY), Date.now(), `-versao${version0}`); } finally { old.close(); }
   }
   let db = openDb(dbFile);
   let central = openDb(dbFile, 'central');
@@ -80,15 +88,30 @@ export function openState(dir: string, version: string, siteDir = ''): State {
       state.log(state.lastProblem);
     }
   };
+  /** Termina uma troca de chave que parou no meio. */
+  const resumeKey = () => {
+    if (!read(NEXT_KEY)) return;
+    try { state.rotateRecovery(); state.log('troca da chave de recuperação concluída'); } catch (e) { state.log(`a troca da chave de recuperação ainda não terminou: ${(e as Error).message}`); }
+  };
   const state: State = {
     get db() { return db; },
     get central() { return central; },
     get vault() { return vault; },
     mail: openMail(() => db, () => vault, (m) => state.log(m)),
     site: siteDir ? openSite(siteDir) : null,
-    dir, version, backupDir: at('backups'), lastProblem: null,
+    dir, version, meter: new Meter(), backupDir: at('backups'), lastProblem: null,
     get panelKey() { return read('painel.txt'); },
-    get recoveryKey() { return read('chave-de-recuperacao.txt'); },
+    get recoveryKey() { return read(KEY); },
+    recoverySince: () => statSync(at(KEY)).mtimeMs,
+    rotateRecovery() {
+      const dirs = [state.backupDir, state.mirrorDir()].filter(Boolean);
+      for (const d of dirs) { try { accessSync(d, constants.W_OK); } catch { fail(409, 'pasta', 'A segunda pasta dos backups não está acessível. Ligue o disco dela, ou retire a pasta, antes de trocar a chave.'); } }
+      // A chave nova fica anotada antes de tocar nos backups: se faltar luz no meio, a troca continua na próxima abertura.
+      if (!read(NEXT_KEY)) writeFileSync(at(NEXT_KEY), `${newRecoveryKey()}\n`, { mode: 0o600 });
+      const done = dirs.map((d) => rekey(d, state.recoveryKey, read(NEXT_KEY)));
+      renameSync(at(NEXT_KEY), at(KEY));
+      return { refeitos: done[0].refeitos, outros: done[0].outros };
+    },
     log(message) {
       try {
         if (existsSync(at('servidor.log')) && statSync(at('servidor.log')).size > LOG_LIMIT) renameSync(at('servidor.log'), at('servidor.antigo.log'));
@@ -112,6 +135,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
       db.run('DELETE FROM fichas WHERE expira < ?', now);
       db.run('DELETE FROM central_convites WHERE expira < ?', now);
       eraseDue(state, now);
+      resumeKey();
       if (hasBackupOf(state.backupDir, now)) return;
       guarded(() => { state.backupNow(now); });
       const n = [pruneHistory(db, now), pruneAudit(db, now)];
@@ -155,6 +179,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
     close: () => { central.close(); db.close(); },
   };
   if (!listBackups(state.backupDir).length) mkdirSync(state.backupDir, { recursive: true });
+  resumeKey();
   return state;
 }
 

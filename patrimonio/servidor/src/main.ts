@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { createApi } from './api.ts';
 import { createCentral } from './central/server.ts';
+import { openWatch } from './central/watch.ts';
 import { createPanel } from './panel.ts';
 import { openState } from './state.ts';
 import { CENTRAL_CSP, openSite } from './web.ts';
@@ -33,6 +34,9 @@ state.log(`servidor ${version} iniciado`);
 const daily = () => state.daily(Date.now());
 setTimeout(daily, 5_000);
 setInterval(daily, 15 * 60_000);
+const watch = openWatch(state);
+setTimeout(() => void watch.tick(Date.now()), 8_000);
+setInterval(() => void watch.tick(Date.now()), 60_000);
 
 const stop = () => {
   servers.forEach((s) => { s.close(); s.closeAllConnections(); });

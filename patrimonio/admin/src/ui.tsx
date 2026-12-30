@@ -107,6 +107,27 @@ export const TrailEvents = ({ list }: { list: TrailEvent[] }) => (list.length ? 
   <Line key={e.id} bad={!e.ok} title={trailEvent(e)} side={moment(e.quando)} sub={joined(e.quem ?? 'Servidor', detail(e.detalhe))} />
 ))}</ul> : <Empty icon="auditoria" title="A Central ainda não mudou nada aqui" />);
 
+/** Baixa a planilha do que está filtrado na tela. O servidor pede um código recente e registra quem baixou. */
+export function Export({ path, filters }: { path: string; filters: Record<string, string> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try {
+      const r = await act<{ nome: string; conteudo: string; linhas: number; cortado: boolean }>(path, filters);
+      if (r) {
+        const url = URL.createObjectURL(new Blob([r.conteudo], { type: 'text/csv;charset=utf-8' }));
+        const a = Object.assign(document.createElement('a'), { href: url, download: r.nome });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        toast(r.cortado ? `Só as primeiras ${r.linhas.toLocaleString('pt-BR')} linhas. Filtre para baixar o resto.` : r.linhas === 1 ? '1 linha exportada' : `${r.linhas.toLocaleString('pt-BR')} linhas exportadas`);
+      }
+    } catch (e) { setError(e as ApiError); }
+    setBusy(false);
+  };
+  return <><Button icon="baixar" busy={busy} onClick={run}>Exportar planilha</Button><Problem of={error} /></>;
+}
+
 // ───────────── Janelas e avisos ─────────────
 
 /** <dialog> do navegador: prende o foco, fecha no Esc e devolve o foco a quem abriu. */

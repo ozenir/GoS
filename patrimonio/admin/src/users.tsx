@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Me, Paged, Session, User, UserDetail } from './api.ts';
-import { ActionDialog, AppEvents, Button, Card, Empty, Facts, Field, Notice, PageHead, Pager, Search, Select, StateBadge, Table, toast, TrailEvents, useData, View } from './ui.tsx';
+import { ActionDialog, AppEvents, Button, Card, Empty, Export, Facts, Field, Notice, PageHead, Pager, Search, Select, StateBadge, Table, toast, TrailEvents, useData, View } from './ui.tsx';
 import { ago, date, moment, plural, ROLE, STATE } from './text.ts';
 
 export const can = (me: Me, p: string) => me.total || me.permissoes.includes(p);
@@ -12,7 +12,7 @@ export function Users({ query, go }: { query: Query; go(q: Query): void }) {
   const set = (p: Query) => go({ ...query, pagina: '', ...p });
   const filtered = ['busca', 'situacao', 'uso', 'familia'].some((k) => query[k]);
   return <>
-    <PageHead title="Usuários" note="Quem tem conta no app. Aqui se cuida do acesso, nunca das finanças." />
+    <PageHead title="Usuários" note="Quem tem conta no app. Aqui se cuida do acesso, nunca das finanças."><Export path="usuarios/exportar" filters={query} /></PageHead>
     <div className="filters">
       <Search label="Buscar por nome, e-mail ou identificador" value={query.busca ?? ''} onChange={(busca) => set({ busca })} />
       <Select label="Situação" value={query.situacao ?? ''} onChange={(situacao) => set({ situacao })} options={[['', 'Todas'], ...Object.entries(STATE).map(([k, v]) => [k, v.label] as [string, string])]} />

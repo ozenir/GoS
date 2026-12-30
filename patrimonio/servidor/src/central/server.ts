@@ -10,9 +10,12 @@ import type { State } from '../state.ts';
 import type { Site } from '../web.ts';
 import * as act from './actions.ts';
 import * as admins from './admins.ts';
+import * as alerts from './alerts.ts';
+import { trailSheet, usersSheet } from './export.ts';
+import { readHealth } from './health.ts';
 import * as people from './people.ts';
 import { CENTRAL, type CentralPermission } from './policy.ts';
-import { type CentralEvent, readTrail, record, type TrailEntry, verify } from './trail.ts';
+import { type CentralEvent, readTrail, record, type TrailEntry, type TrailFilter, verify } from './trail.ts';
 
 const COOKIE = '__Host-central';
 interface Open { ctx: State; body: admins.Body; query: URLSearchParams; origin: admins.Origin; now: number }
@@ -30,7 +33,9 @@ type Route =
   | { need: Need; fresh?: true; own(c: Call): unknown };
 
 const ofAdmin = (r: { uid?: unknown }, detail: string | null = null, out?: unknown): act.Done => ({ kind: 'admin', target: String(r.uid), detail, out });
-const filter = (q: URLSearchParams) => ({ antes: Number(q.get('antes')) || undefined, admin: q.get('admin') ?? undefined, alvo: q.get('alvo') ?? undefined, evento: q.get('evento') ?? undefined, falhas: q.get('falhas') === '1' });
+const filter = (q: URLSearchParams): TrailFilter => ({ antes: Number(q.get('antes')) || undefined, admin: q.get('admin') ?? undefined, alvo: q.get('alvo') ?? undefined, evento: q.get('evento') ?? undefined, falhas: q.get('falhas') === '1', de: Number(q.get('de')) || undefined, ate: Number(q.get('ate')) || undefined });
+/** Os filtros da tela, mandados no corpo de uma exportação. */
+const asQuery = (b: admins.Body) => new URLSearchParams(Object.entries(b).filter((e): e is [string, string] => typeof e[1] === 'string'));
 
 export const ROUTES: Record<string, Route> = {
   'POST entrar': { need: 'aberta', enters: true, run: async ({ ctx, body, origin, now }) => ({ token: await admins.signIn(ctx, body, origin, now) }) },
@@ -48,9 +53,17 @@ export const ROUTES: Record<string, Route> = {
   'POST eu/senha': { need: 'propria', fresh: true, own: ({ ctx, admin, body, origin, now }) => admins.changeAdminPassword(ctx, admin, body, origin, now) },
   'POST eu/codigos': { need: 'propria', event: 'admin.codigos', act: ({ ctx, admin }) => ofAdmin({ uid: admin.uid }, null, admins.renewCodes(ctx, admin)) },
 
+  'GET eu/avisos': { need: 'propria', see: ({ ctx, admin, now }) => alerts.readSubscription(ctx, admin, now) },
+  'POST eu/avisos': { need: 'propria', event: 'admin.avisos', act: ({ ctx, admin, body, now }) => ofAdmin(admin, alerts.subscribe(ctx, admin, body, now)) },
+  'POST eu/avisos/confirmar': { need: 'propria', own: ({ ctx, admin, body, origin, now }) => record(ctx.central, ctx.vault, 'admin.avisos', now, { admin: admin.id, ip: origin.ip, device: origin.device, request: origin.request, kind: 'admin', target: admin.uid, detail: alerts.confirmSubscription(ctx, admin, body, now) }) },
+  /** Cada pessoa só recebe os alertas dos módulos que pode ver. */
+  'GET alertas': { need: 'propria', see: ({ ctx, admin }) => alerts.listAlerts(ctx, admin) },
+  'POST alertas/visto': { need: 'propria', event: 'alerta.visto', act: ({ ctx, admin, body, now }) => { const n = alerts.acknowledge(ctx, admin, body, now); return { kind: null, target: null, detail: n === 1 ? '1 alerta' : `${n} alertas` }; } },
+
   'GET visao': { need: 'visao:ver', see: ({ ctx, query, now }) => people.overview(ctx.central, query, now) },
 
   'GET usuarios': { need: 'usuarios:ver', see: ({ ctx, query, now }) => people.listUsers(ctx.central, query, now) },
+  'POST usuarios/exportar': { need: 'usuarios:ver', event: 'usuario.exportado', act: ({ ctx, body, now }) => { const out = usersSheet(ctx.central, asQuery(body), now); return { kind: null, target: null, detail: out.linhas === 1 ? '1 linha' : `${out.linhas} linhas`, out }; } },
   'GET usuario': { need: 'usuarios:ver', event: 'usuario.consultado', see: ({ ctx, query, now }) => people.readUser(ctx.central, query.get('id') ?? '', now) },
   'POST usuario/situacao': { need: 'usuarios:agir', event: 'usuario.situacao', act: ({ ctx, body, now }) => act.setStanding(ctx, body, now) },
   'POST usuario/papel': { need: 'usuarios:agir', event: 'usuario.papel', act: ({ ctx, body, now }) => act.setUserRole(ctx, body, now) },
@@ -73,6 +86,7 @@ export const ROUTES: Record<string, Route> = {
 
   'GET seguranca': { need: 'seguranca:ver', event: 'seguranca.consultada', see: ({ ctx, query, now }) => people.security(ctx.central, query, now) },
   'GET auditoria': { need: 'auditoria:ver', event: 'auditoria.consultada', see: ({ ctx, query }) => readTrail(ctx.central, filter(query)) },
+  'POST auditoria/exportar': { need: 'auditoria:ver', event: 'auditoria.exportada', act: ({ ctx, body, now }) => { const out = trailSheet(ctx.central, filter(asQuery(body)), now); return { kind: null, target: null, detail: out.linhas === 1 ? '1 linha' : `${out.linhas} linhas`, out }; } },
   'GET auditoria/conferir': { need: 'auditoria:ver', see: ({ ctx }) => verify(ctx.central, ctx.vault) },
 
   'GET admins': { need: 'total', see: ({ ctx, now }) => admins.listAdmins(ctx, now) },
@@ -95,11 +109,12 @@ export const ROUTES: Record<string, Route> = {
     },
   },
 
+  'GET saude': { need: 'sistema:ver', see: ({ ctx, query, now }) => readHealth(ctx, query, now) },
   'GET sistema': {
     need: 'sistema:ver', see: ({ ctx, now }) => {
       const copies = listBackups(ctx.backupDir);
       return {
-        versao: ctx.version, banco: MIGRATIONS.length, endereco: ctx.address(), central: ctx.centralAddress(), correio: ctx.mail.ready(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir() !== '',
+        versao: ctx.version, banco: MIGRATIONS.length, endereco: ctx.address(), central: ctx.centralAddress(), correio: ctx.mail.ready(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir() !== '', chaveDesde: ctx.recoverySince(),
         backups: copies.slice(0, 10).map(({ nome, dia, bytes, quando }) => ({ nome, dia, bytes, quando })), totalBackups: copies.length, agora: now,
         prazos: { app: SESSION, central: CENTRAL, guarda: KEEP, tentativas: { app: LOCK.pair.free } },
       };
@@ -201,7 +216,7 @@ export function createCentral(ctx: State, site: Site | null): Server {
   const server = createServer((req, res) => {
     const request = randomUUID().slice(0, 13);
     res.setHeader('X-Pedido', request);
-    const refuse = (e: unknown) => { secureHeaders(res); sendError(req, res, e, (m) => ctx.log(`central ${request}: ${m}`)); };
+    const refuse = (e: unknown) => { if (!(e instanceof ApiError)) ctx.meter.fault(); secureHeaders(res); sendError(req, res, e, (m) => ctx.log(`central ${request}: ${m}`)); };
     try {
       const url = new URL(req.url ?? '/', 'http://x');
       flood(clientIp(req), Date.now());

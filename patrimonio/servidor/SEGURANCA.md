@@ -93,7 +93,7 @@ Acima das famílias está a [Central de Administração](CENTRAL.md), com cadast
 
 - **Coleta**: usuário, senha (hash), e-mail (obrigatório só com o envio ligado), endereço de rede e nome do aparelho, para segurança. As finanças são as que a pessoa lança.
 - **Direitos**: baixar tudo e excluir a conta, pelo app. Uma lista de exclusões impede que um backup antigo traga a conta de volta.
-- **Retenção**: auditoria 184 dias, sessões encerradas 90 dias, histórico de registros apagados 90 dias. Os backups são descartados aos poucos e, até lá, guardam uma cópia criptografada.
+- **Retenção**: auditoria 184 dias, alertas resolvidos 365 dias, sessões encerradas 90 dias, histórico de registros apagados 90 dias. Os backups são descartados aos poucos e, até lá, guardam uma cópia criptografada.
 - **Auditoria**: entradas, recusas, saídas, recuperações, senha, e-mail, funções, bloqueios, sessões, exportações e exclusões. Sem senhas, chaves nem o que foi digitado. Gatilhos no banco recusam alterar, ou apagar antes do prazo.
 - Quem oferece o servidor a outras pessoas passa a ser responsável pelos dados delas. Uso comercial pede ainda política de privacidade, base legal, canal de atendimento e plano de incidentes: isso não é código e não está aqui.
 
@@ -121,7 +121,7 @@ Acima das famílias está a [Central de Administração](CENTRAL.md), com cadast
 | A07 Autenticação | Seções acima |
 | A08 Integridade | Backups autenticados; registros amarrados ao dono |
 | A09 Registros | Auditoria e avisos por e-mail |
-| A10 SSRF | O servidor só se conecta ao SMTP que o painel informou |
+| A10 SSRF | O servidor só se conecta ao SMTP que o painel informou e ao próprio endereço público, gravado pelo instalador, sem seguir desvios |
 
 É uma conferência feita junto com o código, não uma auditoria independente nem um teste de invasão.
 

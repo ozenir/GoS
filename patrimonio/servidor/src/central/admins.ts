@@ -7,6 +7,7 @@ import { DECOY, hashPassword, verifyPassword } from '../hash.ts';
 import { type Guard, release, reserve, take, takeOrFail } from '../limits.ts';
 import { newToken, sha } from '../sessions.ts';
 import type { State } from '../state.ts';
+import { countAlerts, readSubscription } from './alerts.ts';
 import { CENTRAL, CENTRAL_LOCK, CENTRAL_PERMISSIONS, type CentralPermission, permissionList } from './policy.ts';
 import { matchCode, newSecret, otpauth } from './totp.ts';
 import { record, type TrailEntry } from './trail.ts';
@@ -104,6 +105,7 @@ export function confirmAdmin(ctx: State, a: Admin, b: Body, o: Origin, now: numb
 export const describeAdmin = (ctx: State, a: Admin) => ({
   id: a.uid, usuario: a.user, total: a.total, permissoes: a.permissions, codigos: Number(ctx.central.get('SELECT COUNT(*) AS n FROM central_codigos WHERE admin_id = ?', a.id)?.n),
   versao: ctx.version, inatividade: CENTRAL.idle, ate: a.opened + CENTRAL.absolute, endereco: ctx.address(),
+  alertas: countAlerts(ctx, a), avisos: readSubscription(ctx, a, a.seen).email !== null,
 });
 
 function newCodes(db: Db, adminId: number): string[] {
@@ -249,5 +251,5 @@ export function removeAdmin(ctx: State, t: Row, now: number): void {
   const db = ctx.central;
   keepSuper(db, t);
   db.run('UPDATE central_admins SET removida = ? WHERE id = ?', now, Number(t.id));
-  for (const q of ['DELETE FROM central_sessoes WHERE admin_id = ?', 'DELETE FROM central_codigos WHERE admin_id = ?', 'DELETE FROM central_convites WHERE por = ?', 'DELETE FROM central_convites WHERE admin_id = ?']) db.run(q, Number(t.id));
+  for (const q of ['DELETE FROM central_sessoes WHERE admin_id = ?', 'DELETE FROM central_codigos WHERE admin_id = ?', 'DELETE FROM central_convites WHERE por = ?', 'DELETE FROM central_convites WHERE admin_id = ?', 'DELETE FROM central_avisos WHERE admin_id = ?']) db.run(q, Number(t.id));
 }

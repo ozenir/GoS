@@ -20,7 +20,8 @@ navegador deste PC ────────────────────�
 | `src/central/policy.ts` | Permissões, prazos e limites |
 | `src/central/admins.ts`, `totp.ts` | Convite, entrada, autenticador, sessões e administradores |
 | `src/central/people.ts`, `actions.ts` | Consultas e mudanças sobre usuários, famílias e sessões |
-| `src/central/trail.ts` | Auditoria encadeada |
+| `src/central/trail.ts`, `export.ts` | Auditoria encadeada e planilhas |
+| `src/central/watch.ts`, `health.ts`, `alerts.ts` | Vigia de cada minuto: medições, alertas e avisos por e-mail |
 | `src/standing.ts` | O que o app consulta para saber se uma conta pode entrar |
 
 ## Quem entra
@@ -68,20 +69,43 @@ Cada registro guarda quem, o quê, sobre quem, quando, resultado, endereço, apa
 
 Cada linha leva um HMAC que inclui o da anterior, com chave derivada da chave-mestra, e gatilhos no banco recusam alterar e apagar. A tela confere a sequência inteira. Não há rota que apague auditoria.
 
+## Alertas
+
+O vigia roda a cada minuto dentro do próprio servidor. Há dois tipos:
+
+- **Condição**: abre uma vez, fecha sozinha quando acaba e não pode ser dispensada. Backup atrasado ou com falha, disco abaixo de 5 GB (grave abaixo de 1 GB), memória livre abaixo de 5%, endereço do app sem responder a três testes, erros internos, envio de e-mail com defeito, auditoria alterada, dez senhas erradas em uma hora contra uma conta, vinte de um mesmo endereço e cinco contra a Central.
+- **Fato**: fica até alguém marcar como visto, e a auditoria guarda quem marcou. Servidor fora do ar, administrador criado, recuperado, removido ou promovido, entrada de um aparelho novo, exclusão marcada, chave de sessão repetida, planilha baixada, backup restaurado e chave trocada.
+
+Cada pessoa vê e recebe só os alertas dos módulos que pode ver, e os da própria conta. O e-mail é cadastrado em Minha conta e só vale depois de confirmado por código. As novidades de uma volta vão juntas em uma mensagem, com no máximo 12 envios por hora.
+
+## Saúde
+
+A cada 5 minutos o servidor mede processador, memória, disco, tamanho do banco, pedidos, erros, tempo de resposta e se o endereço do app responde. As medições ficam 35 dias. Mais de 12 minutos sem medir conta como fora do ar.
+
+## Planilhas
+
+Usuários e auditoria podem ser baixados em CSV com os filtros da tela, até 20 mil linhas. Pedem código recente, entram na auditoria e viram alerta. Textos que o Excel executaria como fórmula são neutralizados. Não há finanças em nenhuma delas.
+
+## Troca de chaves
+
+- **Recuperação** (abre os backups): painel do PC > Backup automático > Trocar a chave. Os backups deste PC e da segunda pasta são refeitos com a nova. Se faltar luz no meio, a troca termina na próxima abertura. Cópias guardadas em outro lugar continuam com a antiga.
+- **Painel** (vai no atalho): muda toda vez que o instalador roda.
+- **Chave-mestra** (cifra os dados no banco): não há troca.
+
 ## Banco: migração e volta
 
-A versão 3 só cria tabelas e gatilhos novos, sem alterar nem apagar nada. Antes de aplicar, o servidor faz e confere um backup `patrimonio-<dia>-versao2.backup`; se o backup falhar, a migração não acontece.
+As versões 3 (Central) e 4 (alertas e medições) só criam tabelas e gatilhos novos, sem alterar nem apagar nada. Antes de aplicar, o servidor faz e confere um backup `patrimonio-<dia>-versao<atual>.backup`; se o backup falhar, a migração não acontece.
 
 Para voltar à versão anterior do servidor no Windows:
 
-1. Abra `arquivos\windows\voltar-versao.bat` do pacote atual. Ele para o servidor, faz um backup e desfaz a versão 3.
+1. Abra `arquivos\windows\voltar-versao.bat` do pacote atual. Ele para o servidor, faz um backup e desfaz a última versão.
 2. Abra o `instalar.bat` do pacote antigo.
 
-Contas, sessões e finanças ficam. Administradores da Central, suspensões e a auditoria dela saem do banco e continuam no backup.
+Contas, sessões, finanças, administradores, suspensões e auditoria ficam. Alertas, medições e os e-mails de quem os recebe saem do banco e continuam no backup.
 
 ## Backup
 
-Restaurar um backup não desfaz decisões da Central: administradores, bloqueios, exclusões marcadas e auditoria atuais são levados para o banco restaurado, e a restauração fica registrada.
+Restaurar um backup não desfaz decisões da Central: administradores, bloqueios, exclusões marcadas, auditoria, alertas e medições atuais são levados para o banco restaurado, e a restauração fica registrada.
 
 ## Recuperar o acesso
 
@@ -101,6 +125,7 @@ Restaurar um backup não desfaz decisões da Central: administradores, bloqueios
 ## Limites conhecidos
 
 - Quem administra o Windows alcança a chave-mestra e o arquivo do banco. A sequência assinada denuncia linhas alteradas ou retiradas do meio, mas não a troca do banco inteiro por uma cópia antiga e válida.
+- O vigia roda no mesmo PC: com ele desligado ou sem internet, nenhum aviso sai na hora. A queda só é contada quando o servidor volta. O teste do endereço também sai deste PC e não prova que o app abre de fora.
 - Qualquer pessoa da sua rede Tailscale chega à tela de entrada. Quem barra é a senha com o autenticador.
 - Aparelhos com etiqueta (tag) no Tailscale não têm identidade de pessoa e são recusados.
 - O código do autenticador pode ser roubado por um site falso. Chaves de acesso (passkeys) seriam mais fortes.
@@ -109,4 +134,4 @@ Restaurar um backup não desfaz decisões da Central: administradores, bloqueios
 
 ## Testes
 
-`test/central-acesso.test.ts` cobre rede privada, entrada, autenticador, repetição de código, força bruta, prazos, convites, permissão de cada rota, isolamento e auditoria. `test/central-gestao.test.ts` cobre usuários, famílias, exclusão, restauração, migração e volta. `servidor-windows.yml` instala, atualiza, volta uma versão e reinstala em um Windows limpo.
+`test/central-acesso.test.ts` cobre rede privada, entrada, autenticador, repetição de código, força bruta, prazos, convites, permissão de cada rota, isolamento e auditoria. `test/central-gestao.test.ts` cobre usuários, famílias, exclusão, restauração, migração e volta. `test/central-vigia.test.ts` cobre alertas, e-mails, medições, planilhas e troca de chaves. `servidor-windows.yml` instala, atualiza, volta uma versão e reinstala em um Windows limpo.

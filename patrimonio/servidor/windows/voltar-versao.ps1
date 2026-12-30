@@ -1,5 +1,5 @@
 # Prepara a volta para a versão anterior do servidor: para tudo, faz um backup e desfaz a última mudança do banco.
-# As contas e as finanças ficam. O que só existe na Central (administradores, suspensões e auditoria) fica no backup.
+# As contas, as finanças e a Central ficam. Os alertas e as medições de saúde ficam só no backup.
 param([switch]$Silencioso)
 $ErrorActionPreference = 'Stop'
 $Tarefa = 'Servidor do Patrimonio'
@@ -17,7 +17,7 @@ if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
 $saida = 0
 $parou = $false
 try {
-  if (-not $Silencioso -and (Read-Host 'Voltar o servidor para a versão anterior? As contas suspensas pela Central voltam a entrar. (S/N)') -notmatch '^\s*s') { exit 0 }
+  if (-not $Silencioso -and (Read-Host 'Voltar o servidor para a versão anterior? Os alertas e as medições da Central ficam só no backup. (S/N)') -notmatch '^\s*s') { exit 0 }
   Disable-ScheduledTask -TaskName $Tarefa | Out-Null
   $parou = $true
   Stop-ScheduledTask -TaskName $Tarefa

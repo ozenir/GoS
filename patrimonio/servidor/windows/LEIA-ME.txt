@@ -50,6 +50,12 @@ ligado na sua conta.
 Perdeu o celular e os códigos? No painel: "Refazer senha e
 autenticador".
 
+RECEBER ALERTAS
+Na Central, em Minha conta, cadastre um e-mail e digite o código que
+chega nele. Você passa a saber de backup com falha, disco cheio,
+endereço fora do ar e tentativas de invasão. Com o PC desligado,
+nenhum aviso sai: a queda aparece quando ele volta.
+
 CONFIRMAR CONTAS E RECUPERAR A SENHA POR E-MAIL
 1. No painel, abra Envio de e-mail e depois Configurar o envio.
 2. Siga os passos para criar uma senha de app na conta Google.
@@ -61,9 +67,12 @@ Com o envio desligado, a senha é trocada com um código do painel.
 GUARDE A CHAVE DE RECUPERAÇÃO
 No painel, clique em "Mostrar chave de recuperação" e anote em um
 papel. Sem ela, os backups não abrem em outro computador.
+Alguém viu a chave? Clique em "Trocar a chave" e anote a nova. Cópias
+de backup que você guardou em outro lugar continuam com a antiga.
 
 NÃO COMPARTILHE O ATALHO DO PAINEL
-Quem abre o painel administra o servidor.
+Quem abre o painel administra o servidor. Se alguém copiou o atalho,
+rode o "instalar.bat" de novo: a chave dele muda e o antigo não abre.
 
 PARA NÃO PARAR DE FUNCIONAR
 - Deixe o PC ligado e sem suspensão automática.

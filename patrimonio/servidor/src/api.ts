@@ -174,6 +174,7 @@ export function createApi(ctx: State): Server {
       return;
     }
     secureHeaders(res);
+    ctx.meter.watch(res);
     answer(ctx, req, res, url).then((body) => sendJson(req, res, 200, body ?? {})).catch((e: unknown) => sendError(req, res, e, ctx.log));
   });
   server.headersTimeout = 15_000;
