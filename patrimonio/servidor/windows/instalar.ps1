@@ -89,6 +89,8 @@ try {
   }
   # Só o processo deste servidor, pelo caminho completo do executável.
   Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  # O motor da IA, se estiver aberto. O servidor abre outro na próxima pergunta.
+  Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Programa\ia\") } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
   New-Item -ItemType Directory -Force $Programa, $Dados | Out-Null
   foreach ($d in 'src', 'web', 'central', 'node_modules') {
     $destino = Join-Path $Programa $d

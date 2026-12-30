@@ -1,4 +1,4 @@
-// Usa um servidor já instalado como um navegador usaria. "usar" cria a conta de teste; "conferir" espera encontrá-la.
+// Usa um servidor já instalado como um navegador usaria. "usar" cria a conta de teste; "conferir" espera encontrá-la; "conversar" fala com a IA.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -19,6 +19,19 @@ const enviar = (s, desde, registros) => app('sincronizar', { epoca: s.epoca, des
 
 assert.match(await (await fetch(API)).text(), /patrimonio-servidor/);
 assert.equal((await fetch('http://127.0.0.1:8788/convite', { method: 'POST', body: '{}' })).status, 403);
+if (process.argv[2] === 'conversar') {
+  // Com o motor de verdade: planeja em JSON e responde em texto.
+  await app('entrar', login);
+  assert.deepEqual(await app('patrick/acordar', {}), { ia: true });
+  const pedido = { pergunta: 'Quanto eu tenho na conta?', conversa: [], retrato: '- Você tem R$ 10,00 disponíveis na conta.', hoje: '30 de dezembro de 2026' };
+  const { perguntas } = await app('patrick/plano', pedido);
+  assert.ok(Array.isArray(perguntas) && perguntas.every((p) => typeof p === 'string'));
+  const t = Date.now();
+  const { texto } = await app('patrick/resposta', { ...pedido, consultas: '' });
+  assert.ok(texto.length > 0);
+  console.log(`a IA respondeu em ${((Date.now() - t) / 1000).toFixed(1)} s: ${texto}`);
+  process.exit(0);
+}
 if (process.argv[2] === 'usar') {
   const s = await app('conta', { ...login, codigo: (await painel('/convite')).codigo });
   assert.equal(s.papel, 'administrador');

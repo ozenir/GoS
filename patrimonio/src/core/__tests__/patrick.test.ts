@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { demoData } from '../domain/demo';
+import { answerLocally } from '../domain/assistant';
+import { invented, lookUp, portrait } from '../domain/patrick/context';
+import { converse, tidy, wantsConversation, type Brief } from '../domain/patrick/converse';
+
+const TODAY = '2026-12-30';
+const data = demoData(TODAY);
+const entra = (q: string, historico: Parameters<typeof wantsConversation>[2] = []) => wantsConversation(q, answerLocally(q, data, TODAY), historico);
+
+describe('quando a IA entra', () => {
+  it('fica fora das perguntas diretas, que têm resposta exata', () => {
+    for (const q of ['Quanto gastei com mercado em novembro?', 'Qual é o meu saldo?', 'Como registro um gasto?', 'O que vence nos próximos dias?', 'saldo', 'O que é CDI?', 'Como estão minhas metas?']) expect(entra(q), q).toBe(false);
+    const antes = ['Quanto gastei com mercado neste mês?'];
+    expect(wantsConversation('E no mês passado?', answerLocally('E no mês passado?', data, TODAY, antes), [{ question: antes[0] }])).toBe(false);
+  });
+  it('entra nas perguntas abertas, nas longas e nas que o app não entendeu', () => {
+    for (const q of ['Se eu parar de pedir ifood, quanto sobra em um ano?', 'Tô desesperado com as dívidas', 'Minha esposa quer viajar em julho, a gente consegue?', 'Me dá um resumo do meu mês', 'me conta uma piada', 'Vale a pena quitar o financiamento do carro com o dinheiro da reserva?']) expect(entra(q), q).toBe(true);
+  });
+  it('continua na conversa que ela começou', () => {
+    const antes = [{ question: 'Vale a pena quitar o carro?', answer: 'Depende.', ai: true }];
+    expect(entra('e só metade?', antes)).toBe(true);
+    expect(entra('sim', antes)).toBe(true);
+  });
+});
+
+describe('o que ela recebe', () => {
+  it('o retrato cabe em uma página e traz os números do app', () => {
+    const r = portrait(data, TODAY);
+    expect(r.length).toBeLessThan(7_000);
+    expect(r).toContain(answerLocally('Qual é o meu saldo?', data, TODAY).facts![0].value);
+    expect(r).not.toContain('**');
+    expect(portrait({ ...data, transactions: [], accounts: [], cards: [], investments: [], goals: [], debts: [], assets: [] }, TODAY).length).toBeLessThan(4_000);
+  });
+  it('as consultas são respondidas pelo app; as que ele não entende ficam de fora', () => {
+    const c = lookUp('Quero cortar gastos', ['Quanto gastei com mercado em novembro de 2026?', 'blorp zumba xyz?'], data, TODAY);
+    expect(c).toContain(answerLocally('Quanto gastei com mercado em novembro de 2026?', data, TODAY).facts![0].value);
+    expect(c).not.toContain('blorp');
+    expect(lookUp('', ['Quanto preciso guardar por mês para juntar R$ 20.000 em 12 meses?'], data, TODAY)).toMatch(/são R\$\s1\.666,67 por mês/);
+  });
+});
+
+describe('números conferidos', () => {
+  const fonte = 'Saldo: R$ 26.812,24. CDI de 13,65% ao ano. Meta de R$ 3 mil.';
+  it('aceita os que vieram do app, arredondados até 1%', () => {
+    for (const t of ['Você tem **R$ 26.812,24**.', 'Cerca de R$ 27 mil', 'O CDI está em 13,65%', 'A meta é de R$ 3.000,00', 'Guarde 20% da renda']) expect(invented(t, fonte), t).toEqual([]);
+  });
+  it('acusa os que ela inventou', () => {
+    expect(invented('Você tem R$ 31.500,00 e rende 17,2%', fonte)).toEqual(['R$ 31.500,00', '17,2%']);
+    expect(invented('Sobram 4.800 reais', fonte)).toEqual(['4.800 reais']);
+  });
+  it('aceita conta simples que bate no centavo, e só ela', () => {
+    const f = 'Mercado: R$ 1.067,92. Uber: R$ 210,50.';
+    for (const t of ['R$ 1.278,42 somados', 'R$ 857,42 a menos', 'R$ 2.526,00 por ano', 'a metade, R$ 533,96']) expect(invented(t, f), t).toEqual([]);
+    expect(invented('R$ 2.650,00 por ano', f)).toEqual(['R$ 2.650,00']);
+  });
+  it('aceita o número que a pessoa escreveu, com ou sem R$', () => {
+    expect(invented('Guardando R$ 500 por mês', 'E se eu guardar 500 por mês?')).toEqual([]);
+    expect(invented('Um celular de R$ 3.000,00', 'celular de 3 mil')).toEqual([]);
+  });
+});
+
+describe('a conversa', () => {
+  const ia = (respostas: string[], perguntas = ['Qual é o meu saldo?']) => {
+    const vistos: (Brief & { errados?: string[]; consultas?: string })[] = [];
+    return { vistos, remoto: { plan: async (b: Brief) => { vistos.push(b); return perguntas; }, reply: async (b: Brief & { consultas: string; errados: string[] }) => { vistos.push(b); return respostas[vistos.length - 2] ?? ''; } } };
+  };
+  const saldo = answerLocally('Qual é o meu saldo?', data, TODAY).facts![0].value;
+  it('devolve o texto dela com o aviso e leva a conversa anterior', async () => {
+    const { vistos, remoto } = ia([`Você tem ${saldo} na conta corrente.`]);
+    const r = await converse('dá pra viajar?', data, TODAY, [{ question: 'oi', answer: 'olá' }], remoto);
+    expect(r).toMatchObject({ ai: true, text: `Você tem ${saldo} na conta corrente.`, note: expect.stringContaining('IA do seu servidor') });
+    expect(vistos[0]).toMatchObject({ hoje: '30 de dezembro de 2026', conversa: [{ de: 'pessoa', texto: 'oi' }, { de: 'patrick', texto: 'olá' }] });
+    expect(vistos[1].consultas).toContain(saldo);
+  });
+  it('número inventado: pede de novo uma vez e, se insistir, não mostra', async () => {
+    const teimosa = ia(['Você tem R$ 999.999,00.', 'São R$ 888.888,00.', 'R$ 1,00']);
+    expect(await converse('dá pra viajar?', data, TODAY, [], teimosa.remoto)).toBeNull();
+    expect(teimosa.vistos).toHaveLength(3);
+    expect(teimosa.vistos[2].errados).toEqual(['R$ 999.999,00']);
+    const corrigida = ia(['Você tem R$ 999.999,00.', `Você tem ${saldo}.`]);
+    expect((await converse('dá pra viajar?', data, TODAY, [], corrigida.remoto))?.text).toBe(`Você tem ${saldo}.`);
+  });
+  it('sai só texto simples', () => {
+    expect(tidy('# Oi\n- um\n* dois\n[clique](https://x.co) https://y.co — *fim* **forte** 🎉')).toBe('Oi\n• um\n• dois\nclique , fim **forte**');
+  });
+});

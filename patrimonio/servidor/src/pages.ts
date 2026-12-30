@@ -57,6 +57,7 @@ export function panelPage(address: string, nonce: string, centralPort: number): 
 <label>E-mail que envia<input id="mu" type="email" spellcheck="false" autocomplete="off" placeholder="nome@gmail.com"></label><label>Senha de app, não a senha normal<input id="ms" type="password" autocomplete="off" placeholder="16 letras"></label>
 <details><summary>Não é Gmail</summary><div class="grid"><label>Servidor de saída<input id="mh" spellcheck="false" autocomplete="off" value="smtp.gmail.com"></label><label>Porta (465 ou 587)<input id="mp" inputmode="numeric" value="465"></label></div></details>
 <div class="actions"><button class="main" id="mok">Testar e ligar</button><button id="mno">Desligar o envio</button></div></div></details></section>
+<section><h2>IA do Patrick</h2><p id="ia"></p><div class="actions"><button id="iaLiga" hidden>Ligar e testar</button><button id="iaNao" hidden>Desligar</button></div></section>
 <section><h2>Backup automático</h2><p id="resumo"></p><div class="actions"><button id="agora">Fazer backup agora</button><button id="chave">Mostrar chave de recuperação</button><button id="trocar">Trocar a chave</button></div>
 <div id="valor" hidden></div>
 <label>Segunda pasta, em outro disco ou na nuvem (OneDrive, Google Drive)<input id="pasta" spellcheck="false" autocomplete="off" placeholder="Ex.: D:\\Backups Patrimônio"></label><div class="actions"><button id="salvar">Salvar pasta</button></div>
@@ -80,6 +81,8 @@ const cs=s.central.supers,vivo=cs.some(a=>!a.bloqueado);$('superNovo').hidden=vi
 $('central').textContent=vivo?'Quem administra entra com senha e código do autenticador'+(s.central.endereco?', neste PC ou em '+s.central.endereco.slice(8)+'/admin, com o Tailscale ligado.':', só neste PC. Rode o instalador de novo para abrir também na rede privada.'):'Um ambiente à parte para cuidar de usuários, famílias e segurança. Ainda não tem ninguém. Só este painel cria a primeira pessoa.';
 $('supers').replaceChildren(...cs.map(a=>row(a.usuario,'Super Admin'+(a.bloqueado?' · bloqueado':''),act(el('button',{textContent:'Refazer senha e autenticador'}),async()=>{if(confirm('Gerar um link para '+a.usuario+' refazer a senha e o autenticador? Use só se a pessoa perdeu o acesso.'))await convida({id:a.id})}))));
 const m=s.correio;$('correio').className=m&&m.problema?'bad':'';$('correio').textContent=m?(m.problema?'O último e-mail não saiu. '+m.problema:'Ligado: as mensagens saem de '+m.from+'.')+(s.endereco?'':' Falta o endereço do servidor: rode o instalador de novo.'):'Desligado. Ligue para enviar a confirmação das contas, os links de Esqueci minha senha e os avisos de segurança. Até lá, a senha só se troca com um código deste painel.';$('mno').hidden=!m;
+const ia=s.ia,sem=ia.estado==='ausente';$('ia').className=ia.estado==='falhou'?'bad':'';$('ia').textContent={ausente:'Não instalada. Abra "instalar-ia.bat", na pasta do servidor, para o Patrick conversar usando a placa de vídeo deste PC.',desligada:'Desligada. O Patrick responde só com o que já sabe.',falhou:'Não abriu. '+ia.problema+'. O Patrick continua respondendo com o que já sabe.',dormindo:'Pronta. Abre na próxima pergunta.',acordando:'Abrindo.',pronta:'Aberta agora. Fecha sozinha depois de 10 minutos sem perguntas.'}[ia.estado]+(sem?'':' Modelo: '+ia.modelo+'.');
+$('iaLiga').hidden=sem||ia.estado==='pronta'||ia.estado==='acordando';$('iaNao').hidden=sem||ia.estado==='desligada';
 const l=s.backups;$('resumo').textContent=l.length?'Último: '+when(l[0].quando)+'. Um por dia, criptografado, conferido depois de gravado.':'O primeiro backup é feito logo depois de o servidor abrir.';
 if(document.activeElement!==$('pasta'))$('pasta').value=s.segundaPasta;
 $('eventos').replaceChildren(...s.eventos.map(e=>row((EVENTO[e.evento]||e.evento)+(e.ok?'':', recusado'),[when(e.quando),e.quem,e.alvo&&'sobre '+e.alvo,e.detalhe,e.ip].filter(Boolean).join(' · '))));
@@ -94,6 +97,7 @@ act($('superNovo'),()=>convida({}));$('abrir').onclick=()=>open(LOCAL+'/admin/',
 act($('mok'),async()=>{await ask('/correio',{host:$('mh').value,porta:Number($('mp').value),usuario:$('mu').value,senha:$('ms').value});$('ms').value='';$('form').open=false});
 const SAIDA={'gmail.com':['smtp.gmail.com',465],'icloud.com':['smtp.mail.me.com',587],'me.com':['smtp.mail.me.com',587],'yahoo.com':['smtp.mail.yahoo.com',465],'yahoo.com.br':['smtp.mail.yahoo.com',465]};
 $('mu').onchange=()=>{const p=SAIDA[$('mu').value.trim().toLowerCase().split('@')[1]];if(p){$('mh').value=p[0];$('mp').value=p[1]}};
+act($('iaLiga'),()=>ask('/ia',{ligada:true}));act($('iaNao'),()=>ask('/ia',{ligada:false}));
 act($('mno'),()=>ask('/correio',{host:''}));
 act($('agora'),()=>ask('/backup',{}));
 act($('chave'),async()=>{const r=await ask('/chave',{});secret($('valor'),'Chave de recuperação',r.chave,'Guarde fora deste PC, no papel ou em um gerenciador de senhas. Sem ela, os backups não abrem em outro computador.')});

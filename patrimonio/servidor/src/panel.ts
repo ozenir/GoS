@@ -18,7 +18,7 @@ import { backupPath, type State } from './state.ts';
 function snapshot(ctx: State) {
   const { db } = ctx;
   return {
-    versao: ctx.version, endereco: ctx.address(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir(), pasta: ctx.backupDir, correio: ctx.mail.summary(),
+    versao: ctx.version, endereco: ctx.address(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir(), pasta: ctx.backupDir, correio: ctx.mail.summary(), ia: { estado: ctx.brain.state(), modelo: ctx.brain.model(), problema: ctx.brain.problem() },
     contas: db.all('SELECT c.id, c.usuario, c.papel, c.bloqueada, c.espaco_id, c.email, c.email_em, o.nome FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id ORDER BY o.id, c.id').map((c) => ({
       id: Number(c.id), usuario: String(c.usuario), papel: String(c.papel), bloqueada: c.bloqueada !== null, organizacao: String(c.nome), email: c.email === null ? 'sem e-mail' : c.email_em === null ? 'e-mail não confirmado' : 'e-mail confirmado',
       aparelhos: Number(db.get('SELECT COUNT(*) AS n FROM sessoes WHERE conta_id = ? AND encerrada IS NULL', Number(c.id))?.n),
@@ -64,6 +64,14 @@ const ACTIONS: Record<string, (ctx: State, b: Record<string, unknown>) => unknow
     return { caminho };
   },
   '/correio': async (ctx, b) => { await ctx.mail.configure(b); audit(ctx.db, 'correio.alterado', Date.now()); return {}; },
+  '/ia': async (ctx, b) => {
+    ctx.brain.setOn(b.ligada === true);
+    if (b.ligada !== true) return {};
+    await ctx.brain.wake().catch(() => fail(503, 'ia', `A IA não abriu: ${ctx.brain.problem() || 'não está instalada'}.`));
+    const t = Date.now();
+    await ctx.brain.chat([{ role: 'user', content: 'Responda só com a palavra: pronto' }], { max: 12 });
+    return { segundos: Math.round((Date.now() - t) / 100) / 10 };
+  },
   '/chave': (ctx) => ({ chave: ctx.recoveryKey }),
   '/chave/trocar': (ctx) => {
     const done = ctx.rotateRecovery();

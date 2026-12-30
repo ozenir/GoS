@@ -3,6 +3,7 @@ import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileS
 import { join } from 'node:path';
 import { eraseAccount } from './accounts.ts';
 import { audit, pruneAudit } from './audit.ts';
+import { type Brain, openBrain } from './brain.ts';
 import { eraseDue } from './central/actions.ts';
 import { keepCentral } from './central/carry.ts';
 import { record } from './central/trail.ts';
@@ -25,6 +26,8 @@ export interface State {
   readonly central: Db;
   readonly vault: Vault;
   readonly mail: Mail;
+  /** A IA do Patrick, quando instalada neste PC. */
+  readonly brain: Brain;
   /** O app, servido no mesmo endereço da API. Null quando o pacote veio sem ele. */
   readonly site: Site | null;
   readonly dir: string;
@@ -60,7 +63,7 @@ const LOG_LIMIT = 1_000_000;
 const KEY = 'chave-de-recuperacao.txt';
 const NEXT_KEY = 'chave-de-recuperacao.nova.txt';
 
-export function openState(dir: string, version: string, siteDir = ''): State {
+export function openState(dir: string, version: string, siteDir = '', brainFile = ''): State {
   mkdirSync(dir, { recursive: true });
   const at = (f: string) => join(dir, f);
   const read = (f: string) => (existsSync(at(f)) ? readFileSync(at(f), 'utf8').replace(/^\uFEFF/, '').trim() : '');
@@ -98,6 +101,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
     get central() { return central; },
     get vault() { return vault; },
     mail: openMail(() => db, () => vault, (m) => state.log(m)),
+    brain: openBrain(brainFile, at('ia-desligada.txt'), (m) => state.log(m)),
     site: siteDir ? openSite(siteDir) : null,
     dir, version, meter: new Meter(), backupDir: at('backups'), lastProblem: null,
     get panelKey() { return read('painel.txt'); },
@@ -176,7 +180,7 @@ export function openState(dir: string, version: string, siteDir = ''): State {
       record(central, vault, 'backup.restaurado', now, { detail: 'pelo painel do PC' });
       state.log('banco restaurado de um backup');
     },
-    close: () => { central.close(); db.close(); },
+    close: () => { state.brain.close(); central.close(); db.close(); },
   };
   if (!listBackups(state.backupDir).length) mkdirSync(state.backupDir, { recursive: true });
   resumeKey();

@@ -25,12 +25,6 @@ import { liveInvestments } from './yield';
 import { ipcaYear } from './rates';
 import { containsWords, normalizeText } from './text';
 
-/** Permite trocar o motor local por um modelo de linguagem sem mudar a interface. */
-export interface AssistantProvider {
-  /** `previous`: perguntas anteriores da conversa, da mais antiga à mais recente. */
-  answer(question: string, data: FinanceData, today: DateISO, previous?: readonly string[]): Promise<AssistantAnswer>;
-}
-
 export const ASSISTANT_SUGGESTIONS: string[] = [
   'Quanto gastei com alimentação nos últimos seis meses?',
   'Quanto posso gastar neste mês sem comprometer minhas metas?',
@@ -737,5 +731,3 @@ function withOthers(a: AssistantAnswer, chosen: Match, question: string): Assist
   const near = search(question).filter((m) => m !== chosen && m.entry.q !== chosen.entry.q && m.score >= chosen.score * 0.85).slice(0, 1).map((m) => m.entry.q);
   return { ...a, suggestions: without([...near, ...(a.suggestions ?? [])], chosen.entry.q, question).slice(0, 3) };
 }
-
-export const localAssistant: AssistantProvider = { answer: async (question, data, today, previous) => answerLocally(question, data, today, previous) };

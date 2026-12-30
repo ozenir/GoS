@@ -32,11 +32,11 @@ let device = '';
 export const setDeviceName = (name: string): void => { device = encodeURIComponent(name.slice(0, 60)); };
 
 /** No navegador quem autoriza é o cookie, que só vai para o próprio servidor; no celular, a chave no cabeçalho. */
-export async function call<T>(url: string, path: string, token: string | null, body?: unknown): Promise<T> {
+export async function call<T>(url: string, path: string, token: string | null, body?: unknown, timeout = TIMEOUT): Promise<T> {
   const web = host.kind === 'web';
   if (web && !(host.hosted && url === host.origin)) throw new ServerError(400, 'Abra o endereço do servidor no navegador para entrar.');
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT);
+  const timer = setTimeout(() => abort.abort(), timeout);
   let r: Response;
   let data: unknown;
   try {

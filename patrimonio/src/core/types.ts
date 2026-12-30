@@ -431,6 +431,8 @@ export interface AssistantAnswer {
   suggestions?: string[];
   /** Não foi possível entender a pergunta. */
   unsure?: boolean;
+  /** Escrita pela IA do servidor, e não pelas respostas prontas. */
+  ai?: boolean;
   /** Números de apoio mostrados em cartão. */
   facts?: { label: string; value: string }[];
   series?: { label: string; value: Cents }[];

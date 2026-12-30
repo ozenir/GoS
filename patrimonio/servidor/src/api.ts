@@ -9,6 +9,7 @@ import { welcomePage } from './pages.ts';
 import { can, type Permission, SESSION } from './policy.ts';
 import { authenticate, type Client, closeAll, closeSession, isOpen, listSessions, type Session } from './sessions.ts';
 import * as spaces from './spaces.ts';
+import { PATRICK_LIMIT, plan, reply, wakeUp } from './patrick.ts';
 import type { State } from './state.ts';
 import { sync } from './sync.ts';
 import * as team from './team.ts';
@@ -67,6 +68,10 @@ export const ROUTES: Record<string, Route> = {
       return sync(ctx, spaceId, body, now, { access, author: s.accountId });
     },
   },
+
+  'POST /v1/patrick/acordar': { need: 'dados:proprios', run: ({ ctx }) => wakeUp(ctx) },
+  'POST /v1/patrick/plano': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: ({ ctx, s, body, now }) => plan(ctx, s, body, now) },
+  'POST /v1/patrick/resposta': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: ({ ctx, s, body, now }) => reply(ctx, s, body, now) },
 
   // Quem participa e com que acesso é conferido em spaces.ts, a cada pedido. A função na organização não conta.
   'GET /v1/espacos': { need: 'dados:proprios', run: ({ ctx, s }) => spaces.listSpaces(ctx, s) },

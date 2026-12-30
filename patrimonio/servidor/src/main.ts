@@ -20,7 +20,8 @@ const pages = (...places: string[]) => places.map((p) => fileURLToPath(new URL(p
 const site = pages('../web', '../../dist');
 const centralSite = pages('../central', '../../admin/dist');
 if (typeof crypto.argon2 !== 'function') throw new Error('O servidor precisa do Node 24.7 ou mais novo.');
-const state = openState(dir, version, site);
+// Gravado pelo instalador da IA, ao lado do programa: a conta do servidor lê, mas não muda.
+const state = openState(dir, version, site, process.env.PATRIMONIO_IA ?? fileURLToPath(new URL('../ia/ia.json', import.meta.url)));
 const servers = [createApi(state).listen(port, '127.0.0.1'), createPanel(state, panelPort, centralPort).listen(panelPort, '127.0.0.1'),
   createCentral(state, centralSite ? openSite(centralSite, CENTRAL_CSP) : null).listen(centralPort, '127.0.0.1')];
 for (const s of servers) {

@@ -1,10 +1,10 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, ScrollView, TextInput, View } from 'react-native';
 import { router, Stack, type Href } from 'expo-router';
 import Animated, { FadeInDown, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askAssistant, ASSISTANT_SUGGESTIONS, similarQuestions, useFinance, useToday, type AssistantAnswer } from '@/core';
+import { askPatrick, ASSISTANT_SUGGESTIONS, similarQuestions, useFinance, useToday, wakePatrick, type AssistantAnswer } from '@/core';
 import { DemoNotice } from '@/ui/components/Bits';
 import { MoreLink } from '@/ui/components/Card';
 import { errorMessage } from '@/ui/components/Feedback';
@@ -33,6 +33,13 @@ export default function Assistente() {
   const today = useToday();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
+  /** O servidor da pessoa tem IA: dá para conversar, e não só perguntar. */
+  const [ai, setAi] = useState(false);
+  useEffect(() => {
+    let here = true;
+    void wakePatrick().then((on) => { if (here) setAi(on); });
+    return () => { here = false; };
+  }, []);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const seq = useRef(0);
   const seen = useRef(0);
@@ -42,7 +49,7 @@ export default function Assistente() {
   const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, keyboard.get() - rest) }));
   const waiting = turns.some((t) => !t.answer && !t.error);
 
-  const ask = async (q: string) => {
+  const ask = async (q: string, tapped = false) => {
     const question = q.trim();
     if (!question || waiting) return;
     const id = ++seq.current;
@@ -52,7 +59,7 @@ export default function Assistente() {
     setTurns((t) => [...t, { id, question, answer: null }]);
     let patch: Partial<Turn>;
     try {
-      const [answer] = await Promise.all([askAssistant(question, useFinance.getState(), today, turns.map((t) => t.question)), new Promise((ok) => setTimeout(ok, reduceMotion ? 0 : PAUSE))]);
+      const [answer] = await Promise.all([askPatrick(question, useFinance.getState(), today, turns.map((t) => ({ question: t.question, answer: t.answer?.text, ai: t.answer?.ai })), tapped), new Promise((ok) => setTimeout(ok, reduceMotion ? 0 : PAUSE))]);
       patch = { answer };
     } catch (e) {
       patch = { error: errorMessage(e) };
@@ -94,13 +101,13 @@ export default function Assistente() {
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, zIndex: 1 }}>
                   <View style={{ flex: 1, gap: space.sm, paddingBottom: space.xl }}>
                     <Txt variant="largeTitle" accessibilityRole="header">Oi, eu sou o Patrick</Txt>
-                    <Txt variant="callout" tone="secondary">Pergunte sobre seus números, o app ou como economizar e investir.</Txt>
+                    <Txt variant="callout" tone="secondary">{ai ? 'Converse comigo sobre seus números, seus planos ou o app. Escreva do seu jeito.' : 'Pergunte sobre seus números, o app ou como economizar e investir.'}</Txt>
                   </View>
                   <View pointerEvents="none" style={{ marginBottom: -ART.aceno.drop * wave }}><Mascot pose="aceno" scale={wave} /></View>
                 </View>
                 <Spot id="assistente.sugestoes" style={{ gap: space.sm }}>
                   {ASSISTANT_SUGGESTIONS.slice(0, 6).map((s) => (
-                    <Press key={s} accessibilityLabel={s} onPress={() => ask(s)} to={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: c.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 50 }}>
+                    <Press key={s} accessibilityLabel={s} onPress={() => ask(s, true)} to={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: c.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 50 }}>
                       <Txt variant="callout" style={{ flex: 1 }}>{s}</Txt>
                       <Icon name="arrow-up-right" size={17} color={c.textTertiary} />
                     </Press>
@@ -115,7 +122,7 @@ export default function Assistente() {
                 <View style={{ gap: space.sm }}>
                   <PatrickSays face={t.error || t.answer?.unsure ? 'surpresa' : 'feliz'} />
                   {t.answer ? (
-                    <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(280)}><Answer a={t.answer} onAsk={ask} /></Animated.View>
+                    <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(280)}><Answer a={t.answer} onAsk={(q) => ask(q, true)} /></Animated.View>
                   ) : t.error ? (
                     <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: radius.xl, borderTopLeftRadius: 7, paddingHorizontal: space.lg, paddingVertical: 11 }}><Txt variant="callout" tone="negative">{t.error}</Txt></View>
                   ) : <Thinking />}
@@ -127,7 +134,7 @@ export default function Assistente() {
         {chips.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: space.sm, paddingVertical: space.sm }}>
             {chips.map((s) => (
-              <Press key={s} accessibilityLabel={s} onPress={() => ask(s)} style={{ backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' }}><Txt variant="sub" tone="secondary" maxFontSizeMultiplier={1.3}>{s}</Txt></Press>
+              <Press key={s} accessibilityLabel={s} onPress={() => ask(s, true)} style={{ backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' }}><Txt variant="sub" tone="secondary" maxFontSizeMultiplier={1.3}>{s}</Txt></Press>
             ))}
           </ScrollView>
         ) : null}
@@ -144,7 +151,7 @@ export default function Assistente() {
               keyboardAppearance={isDark ? 'dark' : 'light'}
               returnKeyType="send"
               submitBehavior="submit"
-              maxLength={240}
+              maxLength={400}
               maxFontSizeMultiplier={1.5}
               style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: space.lg, paddingVertical: 11, fontFamily: font.medium, fontSize: 16, color: c.text, ...({ outlineStyle: 'none' } as object) }}
             />

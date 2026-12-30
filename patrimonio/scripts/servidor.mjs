@@ -11,10 +11,10 @@ const tree = (from, to) => { for (const f of readdirSync(from, { recursive: true
 // O Windows lê .bat com CRLF e o PowerShell 5 só entende acentos em UTF-8 com BOM.
 const text = (f, bom) => Buffer.from((bom ? '\uFEFF' : '') + readFileSync(f, 'utf8').replace(/\r?\n/g, '\r\n'));
 
-for (const f of ['instalar.bat', 'desinstalar.bat']) add(f, text(`servidor/windows/${f}`, false));
+for (const f of ['instalar.bat', 'instalar-ia.bat', 'desinstalar.bat']) add(f, text(`servidor/windows/${f}`, false));
 add('LEIA-ME.txt', text('servidor/windows/LEIA-ME.txt', true));
-add('arquivos/windows/voltar-versao.bat', text('servidor/windows/voltar-versao.bat', false));
-for (const f of ['instalar.ps1', 'desinstalar.ps1', 'voltar-versao.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
+for (const f of ['voltar-versao.bat', 'remover-ia.bat']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, false));
+for (const f of ['instalar.ps1', 'instalar-ia.ps1', 'desinstalar.ps1', 'voltar-versao.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
 tree('servidor/src', 'arquivos/src');
 tree('dist', 'arquivos/web');
 tree('admin/dist', 'arquivos/central');

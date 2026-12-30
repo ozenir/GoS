@@ -359,11 +359,11 @@ export async function signOut(): Promise<void> {
 }
 
 /** Um pedido com a sessão deste aparelho. */
-export async function authed<T>(path: string, body?: unknown): Promise<T> {
+export async function authed<T>(path: string, body?: unknown, timeout?: number): Promise<T> {
   const { link } = finance();
   const key = await token.read();
   if (!link || !key) throw new ServerError(401, 'Entre novamente para continuar.');
-  return call<T>(link.url, path, key, body);
+  return call<T>(link.url, path, key, body, timeout);
 }
 /** Apaga a conta e os dados do servidor. No celular, o que está no aparelho fica. */
 export async function removeServerAccount(senha: string): Promise<void> {

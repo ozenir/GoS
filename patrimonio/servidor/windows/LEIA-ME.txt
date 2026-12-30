@@ -56,6 +56,17 @@ chega nele. Você passa a saber de backup com falha, disco cheio,
 endereço fora do ar e tentativas de invasão. Com o PC desligado,
 nenhum aviso sai: a queda aparece quando ele volta.
 
+PATRICK COM IA (OPCIONAL)
+O Patrick passa a conversar, com uma IA que roda neste PC. Nenhuma
+pergunta sai daqui. Precisa de uma placa NVIDIA com 6 GB ou mais; com
+8 GB, ele usa um modelo melhor. Ocupa até 7 GB em disco.
+1. Instale ou atualize o servidor primeiro.
+2. Dê dois cliques em "instalar-ia.bat" e espere o download.
+Os números continuam vindo do app: a IA só conversa sobre eles, e pode
+errar. Ela usa a placa de vídeo quando alguém pergunta e a devolve
+depois de 10 minutos parada. Vai jogar? Desligue no painel, em IA do
+Patrick. Para tirar do PC: arquivos\windows\remover-ia.bat.
+
 CONFIRMAR CONTAS E RECUPERAR A SENHA POR E-MAIL
 1. No painel, abra Envio de e-mail e depois Configurar o envio.
 2. Siga os passos para criar uma senha de app na conta Google.

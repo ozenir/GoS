@@ -39,7 +39,7 @@ export class Aparelho {
 export async function ambiente(site = '') {
   const dir = mkdtempSync(join(tmpdir(), 'patrimonio-'));
   writeFileSync(join(dir, 'endereco.txt'), ENDERECO);
-  const st: State = openState(dir, 'teste', site);
+  const st: State = openState(dir, 'teste', site, join(dir, 'ia.json'));
   const correio: Message[] = [];
   st.mail.transport = async (_, m) => { correio.push(m); };
   const api = createApi(st);

@@ -29,6 +29,7 @@ PC da pessoa ─ chave do atalho ─ 127.0.0.1:8788  painel (nunca publicado)
 | `accounts.ts`, `team.ts` | Conta própria; pessoas da organização |
 | `sessions.ts`, `limits.ts`, `hash.ts`, `password.ts` | Sessões, bloqueio progressivo, Argon2id, regra de senha (a mesma no app) |
 | `vault.ts`, `audit.ts`, `backup.ts`, `mail.ts` | Criptografia, auditoria, backup, e-mail |
+| `brain.ts`, `prompt.ts`, `patrick.ts` | IA do Patrick: o motor, as instruções e as rotas |
 
 ## Credenciais
 
@@ -61,6 +62,21 @@ Com o envio ligado, a conta nova exige e-mail e recebe um link de 24 horas, guar
 ## Recuperação de senha
 
 Link com 256 bits aleatórios, guardado como hash, uma vez só, 30 minutos, no máximo 3 por hora. Só vai para e-mail confirmado. O código vem depois do `#`, que não chega a servidores nem a registros, e sai da barra de endereço ao abrir. Trocar a senha encerra todas as sessões e avisa por e-mail. Sem SMTP configurado, quem tem o painel gera um código de uso único.
+
+## IA do Patrick
+
+Opcional, instalada à parte por `instalar-ia.bat`. Um modelo aberto roda no próprio PC; nenhuma pergunta vai para a internet.
+
+```
+app ─ pergunta + resumo calculado pelo app ─ /v1/patrick/* ─ llama-server (127.0.0.1, porta e chave sorteadas) ─ texto
+```
+
+- **Dois passos**: a IA escolhe até 4 perguntas (`plano`, em JSON com formato obrigatório), o app as responde com seus próprios cálculos, e a IA escreve com esses números (`resposta`).
+- **Números**: o app confere cada valor em reais e cada porcentagem do texto contra o que ele calculou. Um número sem origem faz a IA tentar de novo uma vez; se insistir, vale a resposta pronta. A conferência não pega números por extenso nem uma conclusão errada tirada de números certos: por isso toda resposta traz o aviso de que ela pode errar.
+- **Sem poderes**: a IA não lê o banco, não chama rotas e não registra nada. Um texto malicioso no nome de uma compra consegue, no pior caso, estragar uma resposta. Links e marcações são retirados.
+- **Acesso**: só quem entrou, 150 passos por hora por conta (cerca de 60 perguntas), um de cada vez, com fila de 4.
+- **Privacidade**: o servidor não grava nem anota perguntas e respostas. A conversa some ao fechar a tela. O texto passa pela memória do motor, que fecha depois de 10 minutos parado e devolve a placa de vídeo. Quem tem poder de administrador no PC poderia inspecionar essa memória.
+- **Arquivos**: motor e modelo têm o SHA-256 conferido no instalador e ficam em pastas em que só administradores escrevem. O motor roda com a mesma conta sem poderes do servidor, em um processo separado: se cair, o app continua.
 
 ## Funções
 

@@ -1,5 +1,4 @@
 import type { AssistantAnswer, DateISO, FinanceData, TransactionType } from './types';
-import { type AssistantProvider, localAssistant } from './domain/assistant';
 import { suggestCategoryWith } from './domain/categorize';
 import { formatDateAt } from './domain/format';
 import * as simulators from './domain/simulators';
@@ -41,11 +40,7 @@ export const formatDate = (date: DateISO, style: 'curta' | 'longa' | 'relativa' 
 
 // Assistente
 export { ASSISTANT_SUGGESTIONS, similarQuestions } from './domain/assistant';
-export type { AssistantProvider } from './domain/assistant';
-let assistant: AssistantProvider = localAssistant;
-/** Ponto de troca para um provedor com modelo de linguagem. O padrão responde no aparelho. */
-export const setAssistantProvider = (p: AssistantProvider): void => { assistant = p; };
-export const askAssistant = (question: string, data: FinanceData, today: DateISO, previous?: readonly string[]): Promise<AssistantAnswer> => assistant.answer(question, data, today, previous);
+export { askPatrick, wakePatrick } from './sync/patrick';
 
 // Simuladores
 export const sim = {

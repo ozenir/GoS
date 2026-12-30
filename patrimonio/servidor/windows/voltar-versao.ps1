@@ -22,6 +22,8 @@ try {
   $parou = $true
   Stop-ScheduledTask -TaskName $Tarefa
   Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  # O motor da IA, se estiver aberto. O servidor abre outro na próxima pergunta.
+  Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Programa\ia\") } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
   & $Node --disable-warning=ExperimentalWarning (Join-Path $Programa 'src\desfazer.ts') (Join-Path $Raiz 'dados') | Out-Host
   if ($LASTEXITCODE -ne 0) { throw 'o banco não foi alterado' }
   $ts = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
