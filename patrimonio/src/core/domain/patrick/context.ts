@@ -4,7 +4,8 @@ import { addMonths, addMonthsToMonth, monthEnd, monthOf, MONTHS_LONG, monthStart
 import { formatMonth } from '../format';
 import { expand, search } from '../guide/match';
 import { parseAmounts, parseMonths } from '../guide/parse';
-import { formatMoney } from '../money';
+import { formatDecimal, formatMoney } from '../money';
+import { liquidReserve } from '../health';
 import { categoryTotals, expenseOf, monthlyAverages, totals } from '../ledger';
 
 /** O que a IA recebe. Todo número sai do app: ela não vê o banco nem faz contas. */
@@ -64,10 +65,15 @@ function fromZero(q: string): string {
 /** Um valor citado na pergunta: se cabe no mês é o app quem diz. Deixada para a IA, essa comparação sai errada. */
 function fits(question: string, data: FinanceData, today: DateISO): string[] {
   const price = parseAmounts(question).find((a) => !a.monthly)?.value;
-  // Dinheiro que entrou não é compra.
-  if (!price || /\b(ganhei|recebi|vou receber|vou ganhar|herdei|sobrou|sobraram|bonus|decimo terceiro|heranca)\b/.test(expand(question))) return [];
-  const a = answerLocally(`Posso gastar ${formatMoney(price)} neste mês?`, data, today);
+  if (!price) return [];
   const { income, expense } = monthlyAverages(data.transactions, today);
+  // Dinheiro que entrou não é compra: a conta útil é o que ele faz pela reserva.
+  if (/\b(ganhei|recebi|vou receber|vou ganhar|herdei|sobrou|sobraram|bonus|decimo terceiro|heranca)\b/.test(expand(question))) {
+    const kept = liquidReserve(data, today, today) + price;
+    const missing = expense * 6 - kept;
+    return expense > 0 ? [`- Se os ${formatMoney(price)} recebidos forem inteiros para a reserva, ela passa a cobrir ${formatDecimal(kept / expense, 1)} meses de despesas, e ${missing > 0 ? `faltam ${formatMoney(missing)} para os 6 meses` : 'os 6 meses recomendados estão completos'}. Se forem gastos em outra coisa, nada deles sobra para guardar, e a reserva continua cobrindo ${formatDecimal((kept - price) / expense, 1)} meses. Esse dinheiro é à parte da folga de gastos do mês.`] : [];
+  }
+  const a = answerLocally(`Posso gastar ${formatMoney(price)} neste mês?`, data, today);
   const spare = income - expense;
   const n = spare > 0 ? Math.ceil(price / spare) : 0;
   return [`- ${plain(a.text)}${n && n <= 60 ? ` Pela sobra média de ${formatMoney(spare)} por mês, ${n === 1 ? 'um mês de sobra paga' : `são ${n} meses de sobra`}.` : ''}`];
@@ -87,10 +93,12 @@ function twoMonths(question: string, data: FinanceData, today: DateISO): string[
   return [`- De ${monthName(a)} para ${monthName(b)}: o total gasto foi de ${formatMoney(sum(ca))} para ${formatMoney(sum(cb))}, ${verb(sum(cb) - sum(ca))}. O que mais mudou: ${top.map((t) => `${t.n}, de ${formatMoney(t.a)} para ${formatMoney(t.b)}, ${verb(t.b - t.a)}`).join('; ')}.`];
 }
 /** Responde às perguntas que a IA fez ao app e junta as explicações do guia que têm a ver com o assunto. */
-export function lookUp(question: string, asked: readonly string[], data: FinanceData, today: DateISO): string {
+export function lookUp(question: string, asked: readonly string[], data: FinanceData, today: DateISO, before = ''): string {
+  // "E se eu usar para viajar?": o valor foi dito na pergunta anterior.
+  const subject = parseAmounts(question).length ? question : `${before} ${question}`;
   const found = asked.slice(0, 4).map((q) => ({ q, a: answerLocally(q, data, today) })).filter(({ a }) => !a.unsure).map(({ q, a }) => `- ${q} ${dated(written(a), today)}${fromZero(q)}`);
   const guide = search(question).filter((m) => m.score >= 0.5).slice(0, 2).map((m) => `- ${m.entry.q} ${written(answerLocally(m.entry.q, data, today))}`);
-  return [...new Set([...fits(question, data, today), ...twoMonths(question, data, today), ...found, ...guide])].join('\n').slice(0, 6000);
+  return [...new Set([...fits(subject, data, today), ...twoMonths(question, data, today), ...found, ...guide])].join('\n').slice(0, 6000);
 }
 
 // ───────────── Conferência ─────────────
@@ -109,8 +117,8 @@ function figures(text: string): { value: number; kind: 'R$' | '%'; raw: string }
 /** Regras de bolso que o guia ensina e a IA pode citar sem consultar. */
 const RULES = [10, 20, 30, 50, 100];
 /**
- * Os números que a IA escreveu e que ninguém lhe deu. Arredondar até 1% é aceito, e também uma conta simples com os números do app
- * (soma, diferença, metade, por ano ou por mês), desde que bata no centavo.
+ * Os números que a IA escreveu e que ninguém lhe deu. Arredondar até 1% é aceito, e também a metade, o ano ou o mês de um valor do app, no centavo.
+ * Somas e diferenças não: ela subtrai coisas que não se subtraem, e a conta certa de uma ideia errada engana mais.
  */
 export function invented(answer: string, ...sources: string[]): string[] {
   const all = sources.join('\n');
@@ -120,7 +128,7 @@ export function invented(answer: string, ...sources: string[]): string[] {
   const reais = [...new Set(known.filter((k) => k.kind === 'R$').map((k) => k.value))];
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.005, Math.abs(b) * 0.01);
   const exact = (a: number, b: number) => Math.abs(a - b) < 0.011;
-  const derived = (v: number) => reais.some((a) => exact(v, a * 12) || exact(v, a / 12) || exact(v, a / 2) || reais.some((b) => exact(v, a + b) || exact(v, a - b)));
+  const derived = (v: number) => reais.some((a) => exact(v, a * 12) || exact(v, a / 12) || exact(v, a / 2));
   return figures(answer).filter((f) => {
     if (f.kind === '%' && RULES.includes(f.value)) return false;
     if (known.some((k) => k.kind === f.kind && near(f.value, k.value))) return false;

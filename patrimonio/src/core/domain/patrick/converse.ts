@@ -51,7 +51,7 @@ export async function converse(question: string, data: FinanceData, today: DateI
     conversa: history.slice(-3).flatMap((h) => [{ de: 'pessoa' as const, texto: h.question }, ...(h.answer ? [{ de: 'patrick' as const, texto: h.answer.slice(0, 800) }] : [])]),
   };
   const asked = await remote.plan(brief);
-  const consultas = lookUp(question, asked, data, today);
+  const consultas = lookUp(question, asked, data, today, history.at(-1)?.question);
   const sources = [question, brief.retrato, consultas, ...brief.conversa.map((c) => c.texto)];
   let errados: string[] = [];
   for (let i = 0; i < 2; i++) {

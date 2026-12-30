@@ -55,7 +55,8 @@ describe('valor citado na pergunta', () => {
     expect(caro).toMatch(/^- Uma compra de R\$\s3\.000,00 passa da folga deste mês.*2 meses de sobra/);
     expect(lookUp('Posso trocar o fone por um de R$ 300?', [], data, TODAY).split('\n')[0]).toContain('Cabe no mês');
     expect(lookUp('Vale a pena guardar 500 por mês?', [], data, TODAY)).not.toMatch(/folga|Cabe no mês/);
-    expect(lookUp('Ganhei 5 mil de bônus, o que faço?', [], data, TODAY)).not.toMatch(/folga/);
+    expect(lookUp('Ganhei 5 mil de bônus, o que faço?', [], data, TODAY)).toMatch(/^- Se os R\$\s5\.000,00 recebidos .* cobrir 5,8 meses de despesas, e faltam R\$\s1\.955,10/);
+    expect(lookUp('e se eu usar pra viajar?', [], data, TODAY, 'Ganhei 5 mil de bônus, o que faço?')).toMatch(/gastos em outra coisa, nada deles sobra/);
   });
 });
 
@@ -76,10 +77,11 @@ describe('números conferidos', () => {
     expect(invented('Você tem R$ 31.500,00 e rende 17,2%', fonte)).toEqual(['R$ 31.500,00', '17,2%']);
     expect(invented('Sobram 4.800 reais', fonte)).toEqual(['4.800 reais']);
   });
-  it('aceita conta simples que bate no centavo, e só ela', () => {
+  it('aceita metade, ano e mês no centavo; soma e diferença, só as do app', () => {
     const f = 'Mercado: R$ 1.067,92. Uber: R$ 210,50.';
-    for (const t of ['R$ 1.278,42 somados', 'R$ 857,42 a menos', 'R$ 2.526,00 por ano', 'a metade, R$ 533,96']) expect(invented(t, f), t).toEqual([]);
+    for (const t of ['R$ 2.526,00 por ano', 'a metade, R$ 533,96']) expect(invented(t, f), t).toEqual([]);
     expect(invented('R$ 2.650,00 por ano', f)).toEqual(['R$ 2.650,00']);
+    expect(invented('Sobram R$ 857,42', f)).toEqual(['R$ 857,42']);
   });
   it('aceita o número que a pessoa escreveu, com ou sem R$', () => {
     expect(invented('Guardando R$ 500 por mês', 'E se eu guardar 500 por mês?')).toEqual([]);
