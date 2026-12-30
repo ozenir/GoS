@@ -486,9 +486,10 @@ describe('recuperação de senha', () => {
     expect((await a.pedir('/v1/sessao')).status).toBe(200);
     expect((await b.pedir('/v1/sessao')).status).toBe(401);
   });
-  it('trocar o e-mail avisa o antigo e só vale depois de confirmado', async () => {
+  it('trocar o e-mail exige a senha, avisa o antigo e só vale depois de confirmado', async () => {
     const a = await comEmail();
-    expect((await a.pedir('/v1/email', { email: 'nova@exemplo.com' })).status).toBe(200);
+    expect((await a.pedir('/v1/email', { email: 'nova@exemplo.com', senha: 'errada' })).status).toBe(401);
+    expect((await a.pedir('/v1/email', { email: 'nova@exemplo.com', senha: SENHA })).status).toBe(200);
     const [aviso, pedido] = await espere(() => e.correio.length === 2 && e.correio);
     expect([aviso.to, pedido.to]).toEqual(['ana@exemplo.com', 'nova@exemplo.com']);
     expect((await a.pedir('/v1/sessao')).body).toMatchObject({ email: 'ana@exemplo.com', emailPendente: 'nova@exemplo.com' });

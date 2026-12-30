@@ -257,8 +257,10 @@ export async function resetPassword(ctx: State, b: Body, c: Client, now: number)
 
 const NO_MAIL = 'O servidor ainda não envia e-mails. Quem administra liga o envio no painel, no PC.';
 /** O endereço novo só passa a valer depois de confirmado; o antigo recebe um aviso. */
-export function changeEmail(ctx: State, s: Session, b: Body, c: Client, now: number): void {
+export async function changeEmail(ctx: State, s: Session, b: Body, c: Client, now: number): Promise<void> {
   const { db } = ctx;
+  // Mudar o e-mail de recuperação pede a senha, como trocar a senha ou excluir a conta: uma sessão roubada não basta.
+  await confirmIdentity(ctx, s, b.senha, c, now);
   const remove = b.email === '';
   const email = remove ? '' : emailAddress(b.email);
   if (!remove && !canMail(ctx)) fail(409, 'correio', NO_MAIL);

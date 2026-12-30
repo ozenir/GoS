@@ -10,6 +10,8 @@ const KEY = new RegExp(`^(${KINDS})/.{1,200}$`, 's');
 const PERSONAL = /^(profile|tutorial)\//;
 const MAX_VALUE = 600_000;
 const MAX_RECORDS = 300_000;
+// O esquema é a versão do formato dos dados (hoje 4). Um teto impede que um aparelho grave um número absurdo e trave o espaço.
+const MAX_SCHEMA = 1_000;
 
 /** [chave, valor]; valor null = apagado. */
 export type Entry = [string, unknown];
@@ -39,7 +41,7 @@ export interface Shared { access: Access; author: number }
 function run({ db, vault }: Store, spaceId: number, b: Record<string, unknown>, now: number, shared?: Shared): Reply {
   const since = b.desde;
   const schema = b.esquema;
-  if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0 || typeof schema !== 'number' || !Number.isSafeInteger(schema) || !Array.isArray(b.registros)) {
+  if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0 || typeof schema !== 'number' || !Number.isSafeInteger(schema) || schema < 0 || schema > MAX_SCHEMA || !Array.isArray(b.registros)) {
     return fail(400, 'pedido', 'Pedido inválido.');
   }
   const seen = new Set<string>();
@@ -60,7 +62,6 @@ function run({ db, vault }: Store, spaceId: number, b: Record<string, unknown>, 
     const rev = spaceRev(db, spaceId);
     if (b.epoca !== epoca || since > rev) return { situacao: 'restaurado', epoca, rev };
     const known = Number(db.get('SELECT valor FROM meta WHERE chave = ?', `esquema:${spaceId}`)?.valor ?? 0);
-    if (schema < known) return fail(426, 'atualizar', 'Outro aparelho já usa uma versão mais nova do app. Atualize este para continuar.');
 
     if (since < rev) {
       const registros = db.all(`SELECT chave, valor FROM registros WHERE espaco_id = ? AND rev > ? ${since === 0 ? 'AND valor IS NOT NULL' : ''} ORDER BY rowid`, spaceId, since)
@@ -79,6 +80,8 @@ function run({ db, vault }: Store, spaceId: number, b: Record<string, unknown>, 
     }
 
     if (!entries.length) return { situacao: 'em-dia', epoca, rev };
+    // Só a gravação é barrada para um app desatualizado; a leitura acima continua, para ele não ficar preso.
+    if (schema < known) return fail(426, 'atualizar', 'Outro aparelho já usa uma versão mais nova do app. Atualize este para continuar.');
     const next = rev + 1;
     for (const [k, text] of entries) {
       const v = text === null ? null : vault.seal(scopeOf(spaceId), labelOf(spaceId, k), text);

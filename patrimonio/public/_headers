@@ -4,6 +4,10 @@
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=(), accelerometer=(), gyroscope=()
 /_expo/*
   Cache-Control: public, max-age=31536000, immutable
 /assets/*

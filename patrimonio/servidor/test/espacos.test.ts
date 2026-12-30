@@ -37,6 +37,19 @@ describe('espaço compartilhado', { timeout: 30_000 }, () => {
     expect(JSON.stringify((await enviar(bia, 0, [], { espaco: id })).body)).not.toContain('segredo-da-ana');
     expect((await bia.pedir('/v1/sessao')).body.espacos).toEqual([{ id, nome: 'Casa', acesso: 'editar' }]);
   });
+  it('um esquema fora da faixa é recusado e não trava o espaço para o dono', async () => {
+    const { ana, bia, id } = await casa();
+    await enviar(ana, 0, [LUZ], { espaco: id });
+    for (const esquema of [Number.MAX_SAFE_INTEGER, -1, 2000]) expect((await enviar(bia, 1, [['transactions/x', { v: 1 }]], { espaco: id, esquema })).status).toBe(400);
+    expect((await enviar(ana, 1, [], { espaco: id })).body).toMatchObject({ situacao: 'em-dia', rev: 1 });
+    expect((await enviar(ana, 1, [['transactions/agua', { v: 1 }]], { espaco: id })).body).toMatchObject({ situacao: 'em-dia', rev: 2 });
+  });
+  it('um app atrasado ainda lê, mas não grava, quando o espaço já usa um esquema mais novo', async () => {
+    const { ana, bia, id } = await casa();
+    await enviar(ana, 0, [LUZ], { espaco: id, esquema: 5 });
+    expect((await enviar(bia, 0, [], { espaco: id, esquema: 4 })).body).toMatchObject({ situacao: 'juntar', registros: [LUZ] });
+    expect((await enviar(bia, 1, [['transactions/x', { v: 1 }]], { espaco: id, esquema: 4 })).status).toBe(426);
+  });
   it('perfil e tutorial de uma pessoa não entram no espaço dos outros', async () => {
     const { bia, id } = await casa();
     for (const k of ['profile/eu', 'tutorial/eu']) expect((await enviar(bia, 0, [[k, {}]], { espaco: id })).status).toBe(400);

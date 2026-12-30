@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Spot } from '@/ui/tour/Spot';
 
 import {
-  changeEmail, changePassword, chooseData, type Choice, confirmIdentity, type Device, emailProblem, type Exported, exportServerData, host, listDevices, passwordProblem, refreshMe, removeDevice, removeOtherDevices,
+  changeEmail, changePassword, chooseData, type Choice, type Device, emailProblem, type Exported, exportServerData, host, listDevices, passwordProblem, refreshMe, removeDevice, removeOtherDevices,
   removeServerAccount, serverUrl, signOut, syncNow, useAccount, useFinance, useSync,
 } from '@/core';
 import { InlineError, Notice } from '@/ui/components/Bits';
@@ -184,7 +184,7 @@ function AccountSheet({ mode, email, user, onClose, onDone }: { mode: Dialog; em
     if (!ready) return;
     if (shown === 'apagar') { await removeServerAccount(current); toast('Conta excluída'); close(); return; }
     if (shown === 'senha') await changePassword(current, next);
-    else { await confirmIdentity(current); await changeEmail(mail.trim()); }
+    else await changeEmail(mail.trim(), current);
     toast(shown === 'senha' ? 'Senha trocada' : mail.trim() ? 'Veja o link no seu e-mail' : 'E-mail removido');
     close();
     onDone();

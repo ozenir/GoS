@@ -47,7 +47,7 @@ export const ROUTES: Record<string, Route> = {
   },
   'POST /v1/confirmar': { need: 'conta:propria', run: ({ ctx, s, body, client, now }) => accounts.confirmIdentity(ctx, s, body.senha, client, now) },
   'POST /v1/senha': { need: 'conta:propria', run: ({ ctx, s, body, client, now }) => accounts.changePassword(ctx, s, body, client, now) },
-  'POST /v1/email': { need: 'conta:propria', fresh: true, run: ({ ctx, s, body, client, now }) => accounts.changeEmail(ctx, s, body, client, now) },
+  'POST /v1/email': { need: 'conta:propria', run: ({ ctx, s, body, client, now }) => accounts.changeEmail(ctx, s, body, client, now) },
   'POST /v1/email/reenviar': { need: 'conta:propria', run: ({ ctx, s, client, now }) => accounts.resendEmail(ctx, s, client, now) },
   'GET /v1/sessoes': { need: 'conta:propria', run: ({ ctx, s, now }) => ({ sessoes: listSessions(ctx.db, s.accountId, now, s.id) }) },
   'POST /v1/sessoes/encerrar': {
@@ -178,6 +178,7 @@ export function createApi(ctx: State): Server {
   });
   server.headersTimeout = 15_000;
   server.requestTimeout = 120_000;
-  server.maxConnections = 200;
+  // Teto modesto para um servidor de família: limita a memória de muitos envios grandes ao mesmo tempo.
+  server.maxConnections = 64;
   return server;
 }

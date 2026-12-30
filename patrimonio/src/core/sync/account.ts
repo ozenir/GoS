@@ -17,7 +17,7 @@ export const serverSendsMail = async (url: string): Promise<boolean> => (await c
 // Minha conta
 export const confirmIdentity = (senha: string): Promise<unknown> => authed('/v1/confirmar', { senha });
 export const changePassword = (atual: string, nova: string): Promise<unknown> => authed('/v1/senha', { atual, nova }).then(refreshMe);
-export const changeEmail = (email: string): Promise<unknown> => authed('/v1/email', { email }).then(refreshMe);
+export const changeEmail = (email: string, senha: string): Promise<unknown> => authed('/v1/email', { email, senha }).then(refreshMe);
 export const resendEmail = (): Promise<unknown> => authed('/v1/email/reenviar', {}).then(refreshMe);
 export const listDevices = async (): Promise<Device[]> => (await authed<{ sessoes: Device[] }>('/v1/sessoes')).sessoes;
 export const removeDevice = (id: string): Promise<unknown> => authed('/v1/sessoes/encerrar', { id });

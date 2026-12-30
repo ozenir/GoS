@@ -43,7 +43,8 @@ describe('sincronização', () => {
     }
     expect((await enviar(a, -1, [])).status).toBe(400);
     expect((await enviar(a, 0, [['goals/1', 1]], { esquema: 2 })).status).toBe(200);
-    expect((await enviar(a, 1, [])).status).toBe(426);
+    expect((await enviar(a, 1, [])).status).toBe(200); // app atrasado ainda lê, não trava
+    expect((await enviar(a, 1, [['goals/2', 1]])).status).toBe(426); // mas não grava até atualizar
   });
   it('descarta só versões substituídas há mais de 90 dias', async () => {
     const a = await e.conta();
