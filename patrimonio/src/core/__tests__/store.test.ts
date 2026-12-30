@@ -91,6 +91,17 @@ describe('store', () => {
     expect(s().accounts).toMatchObject([{ id: a, archived: true }]);
     expect(totals(s().transactions, '2026-01-01', T).expense).toBe(10_000);
   });
+  it('conta removida não recebe nada novo, e o histórico dela ainda pode ser corrigido', () => {
+    const a = account();
+    const b = account();
+    const t = s().addTransaction({ ...spend, accountId: a });
+    s().removeAccount(a);
+    expect(() => s().addTransaction({ ...spend, accountId: a })).toThrow('Esta conta foi removida');
+    expect(() => s().addTransaction({ ...spend, type: 'transferencia', categoryId: 'transferencia', accountId: b, toAccountId: a })).toThrow('Esta conta foi removida');
+    s().updateTransaction(t, { notes: 'ok' });
+    s().updateTransaction(t, { accountId: b });
+    expect(s().transactions).toMatchObject([{ id: t, notes: 'ok', accountId: b }]);
+  });
   it('remover cartão mantém os gastos e elimina parcelas futuras', () => {
     const c = card();
     s().addTransaction({ ...spend, cardId: c, date: '2026-01-10', method: 'credito' }, { installments: 3 });

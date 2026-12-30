@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatDate, periodName, useCategories, useCategory, useFinance, useToday, useTransactionFlags, useTransactions, type Period, type Transaction, type TransactionType } from '@/core';
+import { formatDate, institutionById, periodName, useAccountChoices, useCategories, useCategory, useFinance, useToday, useTransactionFlags, useTransactions, type Period, type Transaction, type TransactionType } from '@/core';
 import { Chip, DemoNotice, EmptyState, Segmented } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
@@ -54,11 +54,13 @@ function Extrato() {
     if (incoming !== '|||') setFilters({ categoryId: params.categoria, accountId: params.conta, cardId: params.cartao, flags: params.marca });
   }
 
-  const list = useTransactions({ ...filters, query: query.trim() || undefined });
+  const accounts = useAccountChoices();
+  const { accountId, ...others } = filters;
+  const account = accounts.find((a) => a.ids.includes(accountId ?? ''));
+  const list = useTransactions({ ...others, accountIds: accountId ? account?.ids ?? [accountId] : undefined, query: query.trim() || undefined });
   const today = useToday();
   const chosen = useCategory(filters.categoryId ?? '');
   const flags = useTransactionFlags();
-  const accounts = useFinance((s) => s.accounts);
   const cards = useFinance((s) => s.cards);
   const total = useFinance((s) => s.transactions.length);
   const remove = useFinance((s) => s.removeTransaction);
@@ -97,7 +99,7 @@ function Extrato() {
   const chips: { key: keyof Filters; label: string }[] = [
     filters.type && { key: 'type' as const, label: TYPE_LABEL[filters.type] },
     filters.period && { key: 'period' as const, label: periodName(filters.period, today) },
-    filters.accountId && { key: 'accountId' as const, label: accounts.find((a) => a.id === filters.accountId)?.name ?? 'Conta' },
+    filters.accountId && { key: 'accountId' as const, label: account?.name ?? 'Conta' },
     filters.cardId && { key: 'cardId' as const, label: cards.find((a) => a.id === filters.cardId)?.name ?? 'Cartão' },
     filters.categoryId && { key: 'categoryId' as const, label: chosen.name },
     filters.flags && { key: 'flags' as const, label: FLAG[filters.flags].label },
@@ -203,7 +205,8 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
       setLimited(!!value.period);
     }
   }
-  const accounts = useFinance((s) => s.accounts);
+  const accounts = useAccountChoices();
+  const twins = (name: string) => accounts.filter((a) => a.name === name).length > 1;
   const cards = useFinance((s) => s.cards);
   const today = useToday();
   const categories = useCategories();
@@ -230,7 +233,7 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
         </View>
         <Group>
           <SelectField first label="Categoria" value={draft.categoryId ?? ''} onChange={(v) => set({ categoryId: v || undefined })} options={[any, ...categories.map((x) => ({ value: x.id, label: x.name, categoryId: x.id }))]} />
-          <SelectField label="Conta" value={draft.accountId ?? ''} onChange={(v) => set({ accountId: v || undefined, cardId: undefined })} options={[any, ...accounts.map((a) => ({ value: a.id, label: a.name, icon: 'wallet' }))]} />
+          <SelectField label="Conta" value={draft.accountId ?? ''} onChange={(v) => set({ accountId: v || undefined, cardId: undefined })} options={[any, ...accounts.map((a) => ({ value: a.id, label: a.name, sub: a.removed ? 'Removida' : twins(a.name) ? institutionById(a.institutionId).name : undefined, icon: 'wallet' as const }))]} />
           <SelectField label="Cartão" value={draft.cardId ?? ''} onChange={(v) => set({ cardId: v || undefined, accountId: undefined })} options={[{ value: '', label: 'Todos' }, ...cards.map((a) => ({ value: a.id, label: a.name, sub: `final ${a.last4}`, icon: 'credit-card' }))]} />
         </Group>
         <View style={{ gap: space.sm }}>

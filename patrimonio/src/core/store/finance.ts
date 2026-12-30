@@ -170,6 +170,8 @@ export const useFinance = create<FinanceStore>()(
     (set, get) => {
       const uses = (t: Transaction, accountId: ID) => t.accountId === accountId || t.toAccountId === accountId;
       const accountExists = (id: ID) => (get().accounts.some((a) => a.id === id) ? id : check.fail('A conta escolhida não existe mais.'));
+      /** Conta removida guarda o histórico, mas não recebe nada novo: o valor sumiria do saldo. */
+      const accountOpen = (id: ID) => { if (find(get().accounts, accountExists(id), 'Conta').archived) check.fail('Esta conta foi removida. Escolha outra.'); };
       const freeInvestment = (g: Goal) => { if (g.investmentId && get().goals.some((x) => x.id !== g.id && x.investmentId === g.investmentId)) check.fail('Este investimento já guarda o dinheiro de outra meta.'); };
 
       /** Busca e mescla os dados de uma conexão. O estado é relido depois da espera: o usuário pode ter mexido no meio. */
@@ -216,6 +218,7 @@ export const useFinance = create<FinanceStore>()(
           if (count > 1 && input.type !== 'despesa') check.fail('Só despesas podem ser parceladas.');
           const s = get();
           const base = check.references(check.transaction({ ...input, id: newId(), source: 'manual' }), s);
+          for (const id of [base.accountId, base.toAccountId]) if (id) accountOpen(id);
           if (count === 1) {
             set({ transactions: [...s.transactions, base], scheduled: [...s.scheduled, ...followUps(base, s)] });
             return base.id;
@@ -297,7 +300,7 @@ export const useFinance = create<FinanceStore>()(
 
         addCard(c) {
           const next = check.card({ ...c, id: newId() });
-          if (next.paymentAccountId) accountExists(next.paymentAccountId);
+          if (next.paymentAccountId) accountOpen(next.paymentAccountId);
           set((s) => ({ cards: [...s.cards, next] }));
           return next.id;
         },
@@ -319,7 +322,7 @@ export const useFinance = create<FinanceStore>()(
           const s = get();
           const today = systemToday();
           const target = find(s.cards, cardId, 'Cartão');
-          accountExists(accountId);
+          accountOpen(accountId);
           const invoice = cardInvoices(s, cardId, today).find((i) => i.month === month) ?? check.fail('Fatura não encontrada.');
           if (invoice.status === 'paga') check.fail('Esta fatura já está paga.');
           if (invoice.status === 'aberta' || invoice.status === 'futura') check.fail(`Esta fatura ainda não fechou. O fechamento é em ${formatDateAt(invoice.closingDate, 'curta', today)}.`);
@@ -387,7 +390,7 @@ export const useFinance = create<FinanceStore>()(
           const target = find(s.investments, id, 'Investimento');
           if (!Number.isSafeInteger(amount) || amount <= 0) check.fail('Informe o valor do aporte.');
           const flow = newId();
-          accountExists(accountId);
+          accountOpen(accountId);
           const t = check.transaction({
             id: newId(), type: 'despesa', amount, date: today, description: `Aporte em ${target.name}`.slice(0, 120), categoryId: INVESTMENT_CATEGORY,
             accountId, method: 'pix', recurrence: 'nenhuma', source: 'manual', externalId: contributionId(id, flow),
@@ -403,7 +406,7 @@ export const useFinance = create<FinanceStore>()(
           const { currentValue } = liveInvestments([target], s.rates, today)[0];
           if (!Number.isSafeInteger(amount) || amount <= 0) check.fail('Informe o valor do resgate.');
           if (amount > currentValue) check.fail('O resgate é maior que o valor do investimento.');
-          accountExists(accountId);
+          accountOpen(accountId);
           const flow = newId();
           // Sai na mesma proporção o que foi aplicado e o que rendeu.
           const cost = Math.round(target.invested * (amount / currentValue));
@@ -451,7 +454,7 @@ export const useFinance = create<FinanceStore>()(
           const s = get();
           const today = systemToday();
           const target = find(s.debts, id, 'Dívida');
-          accountExists(accountId);
+          accountOpen(accountId);
           if (target.balance <= 0) check.fail('Esta dívida já está quitada.');
           if (target.monthlyPayment <= 0) check.fail('Informe o valor da parcela antes de registrar o pagamento.');
           if (debtPaidIn(s.transactions, id, monthOf(today))) check.fail('A parcela deste mês já foi registrada.');
@@ -468,7 +471,7 @@ export const useFinance = create<FinanceStore>()(
 
         addScheduled(x) {
           const next = check.scheduled({ doneDates: [], ...x, id: newId() });
-          if (next.accountId) accountExists(next.accountId);
+          if (next.accountId) accountOpen(next.accountId);
           set((s) => ({ scheduled: [...s.scheduled, next] }));
           return next.id;
         },

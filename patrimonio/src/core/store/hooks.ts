@@ -7,7 +7,7 @@ import { budgetSummary } from '../domain/budget';
 import { calendarMonth } from '../domain/calendar';
 import { cardInvoices, cardSummary, commitments } from '../domain/cards';
 import { lastMonths, monthOf } from '../domain/dates';
-import { filterTransactions, type TransactionFilter } from '../domain/filter';
+import { type AccountChoice, accountChoices, filterTransactions, type TransactionFilter } from '../domain/filter';
 import { goalProgress, monthlySalary } from '../domain/goals';
 import { healthScore } from '../domain/health';
 import { findSubscriptions, type Subscription, type TransactionFlag, transactionFlags } from '../domain/insights';
@@ -101,6 +101,8 @@ export const useHealthScore = (): HealthScore => useDerived('health', [], (d, to
 export const useMonthlyReport = (month: MonthISO): MonthlyReport => useDerived('report', [month], (d, today) => monthlyReport(d, month, today));
 export const useTransactionFlags = (): Record<ID, TransactionFlag[]> => useDerived('flags', [], (d, today) => transactionFlags(d.transactions, today));
 export const useSubscriptions = (): Subscription[] => useDerived('subscriptions', [], (d, today) => findSubscriptions(d.transactions, today));
+/** As contas para escolher em um filtro, sem repetir a que foi excluída e criada de novo. */
+export const useAccountChoices = (): AccountChoice[] => useDerived('accountChoices', [], (d) => accountChoices(d.accounts, d.transactions));
 /** Mais recentes primeiro. Sem `period`, lançamentos futuros não aparecem. */
 export function useTransactions(filter: TransactionFilter = {}): Transaction[] {
   const flags = useTransactionFlags();

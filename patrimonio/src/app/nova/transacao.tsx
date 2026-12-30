@@ -25,7 +25,8 @@ export default function NovaTransacao() {
   const existing = useFinance((s) => s.transactions.find((t) => t.id === params.id));
   const accounts = useFinance((s) => s.accounts).filter((a) => !a.archived);
   const cards = useFinance((s) => s.cards);
-  const lastSource = useFinance((s) => s.transactions.findLast((t) => t.type === 'despesa' && t.source === 'manual'));
+  // A última origem usada que ainda existe: uma conta ou cartão removido não volta sozinho.
+  const lastSource = useFinance((s) => s.transactions.findLast((t) => t.type === 'despesa' && t.source === 'manual' && (t.cardId ? s.cards.some((k) => k.id === t.cardId) : s.accounts.some((a) => a.id === t.accountId && !a.archived))));
   const add = useFinance((s) => s.addTransaction);
   const update = useFinance((s) => s.updateTransaction);
   const contribute = useFinance((s) => s.contributeToInvestment);
