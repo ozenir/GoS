@@ -233,7 +233,7 @@ function FilterSheet({ visible, onClose, value, onApply }: { visible: boolean; o
         </View>
         <Group>
           <SelectField first label="Categoria" value={draft.categoryId ?? ''} onChange={(v) => set({ categoryId: v || undefined })} options={[any, ...categories.map((x) => ({ value: x.id, label: x.name, categoryId: x.id }))]} />
-          <SelectField label="Conta" value={draft.accountId ?? ''} onChange={(v) => set({ accountId: v || undefined, cardId: undefined })} options={[any, ...accounts.map((a) => ({ value: a.id, label: a.name, sub: a.removed ? 'Removida' : twins(a.name) ? institutionById(a.institutionId).name : undefined, icon: 'wallet' as const }))]} />
+          <SelectField label="Conta" value={draft.accountId ?? ''} onChange={(v) => set({ accountId: v || undefined, cardId: undefined })} options={[any, ...accounts.map((a) => ({ value: a.id, label: a.name, sub: twins(a.name) ? institutionById(a.institutionId).name : undefined, icon: 'wallet' as const }))]} />
           <SelectField label="Cartão" value={draft.cardId ?? ''} onChange={(v) => set({ cardId: v || undefined, accountId: undefined })} options={[{ value: '', label: 'Todos' }, ...cards.map((a) => ({ value: a.id, label: a.name, sub: `final ${a.last4}`, icon: 'credit-card' }))]} />
         </Group>
         <View style={{ gap: space.sm }}>

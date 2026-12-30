@@ -6,7 +6,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spot } from '@/ui/tour/Spot';
 
-import { formatDate, useCategory, useFinance, useTransactionFlags } from '@/core';
+import { accountName, formatDate, useCategory, useFinance, useTransactionFlags } from '@/core';
 import { EmptyState, InlineError, Notice, Tag } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
@@ -56,9 +56,9 @@ export default function Detalhe() {
   const linked = linkedTo(t);
   const fixed = fixedCategory(t);
   const transfer = t.type === 'transferencia';
-  const account = accounts.find((a) => a.id === t.accountId)?.name;
+  const account = accountName(accounts, t.accountId);
   const card = cards.find((a) => a.id === t.cardId);
-  const to = accounts.find((a) => a.id === t.toAccountId)?.name;
+  const to = accountName(accounts, t.toAccountId);
 
   const attach = async (from: 'camera' | 'galeria') => {
     setError(null);
@@ -111,7 +111,7 @@ export default function Detalhe() {
           <Row first title="Categoria" value={category} chevron={!fixed && !viewOnly} onPress={fixed || viewOnly ? undefined : () => setEditing(true)} a11y={`Categoria: ${category}${fixed || viewOnly ? '' : '. Mudar'}`} />
         )}
         {card ? <Row title="Cartão" value={card.name} href={`/cartoes/${card.id}`} /> : account ? <Row first={transfer} title={transfer ? 'De' : 'Conta'} value={account} /> : null}
-        {to ? <Row title="Para" value={to} /> : null}
+        {to ? <Row first={!account && !card} title="Para" value={to} /> : null}
         <Row title="Forma" value={METHOD[t.method]} />
         {t.installment ? <Row title="Parcela" value={`${t.installment.number} de ${t.installment.total}`} /> : null}
         {t.recurrence !== 'nenhuma' ? <Row title="Repetição" value={RECURRENCE[t.recurrence]} /> : null}

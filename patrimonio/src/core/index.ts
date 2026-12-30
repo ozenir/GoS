@@ -14,6 +14,7 @@ export { useToday } from './store/clock';
 export { makePeriod } from './domain/ledger';
 export { monthPeriod, movePeriod, periodName, yearPeriod } from './domain/periods';
 export * from './store/hooks';
+export { accountName } from './domain/filter';
 export type { AccountChoice, TransactionFilter } from './domain/filter';
 export { scheduledCategory, type CategoryMove } from './domain/categorize';
 export { estimatedTax, liveInvestments, parseYield, yearlyRate, yieldOf, type LiveInvestment } from './domain/yield';

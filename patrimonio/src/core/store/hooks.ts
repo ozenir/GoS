@@ -101,8 +101,8 @@ export const useHealthScore = (): HealthScore => useDerived('health', [], (d, to
 export const useMonthlyReport = (month: MonthISO): MonthlyReport => useDerived('report', [month], (d, today) => monthlyReport(d, month, today));
 export const useTransactionFlags = (): Record<ID, TransactionFlag[]> => useDerived('flags', [], (d, today) => transactionFlags(d.transactions, today));
 export const useSubscriptions = (): Subscription[] => useDerived('subscriptions', [], (d, today) => findSubscriptions(d.transactions, today));
-/** As contas para escolher em um filtro, sem repetir a que foi excluída e criada de novo. */
-export const useAccountChoices = (): AccountChoice[] => useDerived('accountChoices', [], (d) => accountChoices(d.accounts, d.transactions));
+/** As contas para escolher em um filtro, sem as removidas. */
+export const useAccountChoices = (): AccountChoice[] => useDerived('accountChoices', [], (d) => accountChoices(d.accounts));
 /** Mais recentes primeiro. Sem `period`, lançamentos futuros não aparecem. */
 export function useTransactions(filter: TransactionFilter = {}): Transaction[] {
   const flags = useTransactionFlags();

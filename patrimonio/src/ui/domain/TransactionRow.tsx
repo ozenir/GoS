@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { formatDate, useCategory, useFinance, type Transaction } from '@/core';
+import { accountName, formatDate, useCategory, useFinance, type Transaction } from '@/core';
 
 import { Divider } from '../components/Card';
 import { CategoryTile, type IconName } from '../components/Icon';
@@ -26,7 +26,7 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
   const { c } = useTheme();
   const { bigText } = useLayout();
   const { money, hidden } = useMoney();
-  const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : s.accounts.find((x) => x.id === t.accountId)?.name));
+  const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : accountName(s.accounts, t.accountId)));
   const author = useAuthor(t.id);
   const transfer = t.type === 'transferencia';
   const category = useCategory(t.categoryId).name;

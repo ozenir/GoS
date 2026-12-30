@@ -14,24 +14,27 @@ export interface TransactionFilter {
   flags?: TransactionFlag;
 }
 
-export interface AccountChoice { id: ID; name: string; institutionId: string; ids: ID[]; removed: boolean }
+export interface AccountChoice { id: ID; name: string; institutionId: string; ids: ID[] }
 
+const twinsOf = <T extends { name: string }>(list: readonly T[], name: string) => list.filter((x) => normalizeText(x.name) === normalizeText(name));
 /**
- * As contas para escolher em um filtro. Excluir uma conta com lançamentos só a arquiva: se há outra com o mesmo nome, as duas são uma opção só,
- * com o histórico inteiro. Sem outra, a excluída aparece no fim, e só se tiver lançamentos.
+ * As contas para escolher em um filtro. Remover uma conta com lançamentos só a arquiva, e ela não aparece mais.
+ * Se a pessoa criou outra com o mesmo nome, essa traz também os lançamentos da antiga.
  */
-export function accountChoices(accounts: readonly Account[], transactions: readonly Transaction[]): AccountChoice[] {
-  const out: AccountChoice[] = accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, institutionId: a.institutionId, ids: [a.id], removed: false }));
-  const used = new Set(transactions.flatMap((t) => [t.accountId, t.toAccountId]));
+export function accountChoices(accounts: readonly Account[]): AccountChoice[] {
+  const out: AccountChoice[] = accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, institutionId: a.institutionId, ids: [a.id] }));
   for (const a of accounts) {
-    if (!a.archived || !used.has(a.id)) continue;
-    const same = out.filter((x) => normalizeText(x.name) === normalizeText(a.name));
+    if (!a.archived) continue;
+    const same = twinsOf(out, a.name);
     // Com duas contas ativas de mesmo nome, vale a do mesmo banco.
-    const home = same.find((x) => x.institutionId === a.institutionId) ?? same[0];
-    if (home) home.ids.push(a.id);
-    else out.push({ id: a.id, name: a.name, institutionId: a.institutionId, ids: [a.id], removed: true });
+    (same.find((x) => x.institutionId === a.institutionId) ?? same[0])?.ids.push(a.id);
   }
   return out;
+}
+/** O nome para mostrar em um lançamento. O de uma conta removida não aparece, a não ser que haja outra com ele. */
+export function accountName(accounts: readonly Account[], id: ID | undefined): string | undefined {
+  const a = accounts.find((x) => x.id === id);
+  return a?.archived ? twinsOf(accounts.filter((x) => !x.archived), a.name)[0]?.name : a?.name;
 }
 
 /** Mais recentes primeiro. Sem período, lançamentos futuros (parcelas a vencer) ficam de fora. */
