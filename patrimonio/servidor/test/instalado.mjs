@@ -27,7 +27,15 @@ if (process.argv[2] === 'conversar') {
   const { perguntas } = await app('patrick/plano', pedido);
   assert.ok(Array.isArray(perguntas) && perguntas.every((p) => typeof p === 'string'));
   const t = Date.now();
-  const { texto } = await app('patrick/resposta', { ...pedido, consultas: '' });
+  // O modelo pequeno do teste às vezes inventa um valor, e o servidor barra dizendo qual. Como no app, pede outra resposta.
+  let texto = '', errados = [];
+  for (let i = 0; i < 5 && !texto; i++) {
+    const r = await app('patrick/resposta', { ...pedido, consultas: '', errados });
+    texto = r.texto;
+    errados = r.errados ?? [];
+    assert.ok(texto || errados.length, 'resposta vazia sem motivo');
+    if (!texto) console.log(`barrada: ${errados.join(', ')}`);
+  }
   assert.ok(texto.length > 0);
   console.log(`a IA respondeu em ${((Date.now() - t) / 1000).toFixed(1)} s: ${texto}`);
   process.exit(0);
