@@ -17,6 +17,7 @@ import { Avatar } from '@/ui/components/TabBar';
 import { Txt } from '@/ui/components/Txt';
 import { CategoryDonut } from '@/ui/domain/CategoryDonut';
 import { CardStack } from '@/ui/domain/CreditCard';
+import { EmailReminder } from '@/ui/domain/EmailReminder';
 import { PeriodChips, periodDates, usePeriodState, type PeriodState } from '@/ui/domain/PeriodPicker';
 import { useMode, useOpenSpace } from '@/ui/domain/Spaces';
 import { SpendingChart } from '@/ui/domain/SpendingChart';
@@ -36,6 +37,7 @@ export default function Inicio() {
   if (!hasMoney) {
     return (
       <TabScreen title="Início" header={<Header />}>
+        <EmailReminder home />
         <Spot id="inicio.primeiros"><FirstSteps /></Spot>
       </TabScreen>
     );
@@ -76,6 +78,7 @@ export default function Inicio() {
   return (
     <TabScreen title="Início" header={<Header />} maxWidth={wide ? 1240 : undefined}>
       <DemoNotice />
+      <EmailReminder home />
       {!hasMovement ? (
         <>
           <Hero />

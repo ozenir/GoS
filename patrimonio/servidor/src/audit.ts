@@ -4,7 +4,7 @@ import { KEEP } from './policy.ts';
 export type AuditEvent =
   | 'entrada' | 'saida' | 'identidade.confirmada'
   | 'sessao.criada' | 'sessao.encerrada' | 'sessao.reuso'
-  | 'senha.pedida' | 'senha.redefinida' | 'senha.trocada' | 'email.trocado' | 'email.confirmado'
+  | 'senha.pedida' | 'senha.redefinida' | 'senha.trocada' | 'email.trocado' | 'email.reenviado' | 'email.confirmado'
   | 'conta.criada' | 'conta.excluida' | 'conta.bloqueada' | 'conta.liberada' | 'convite.criado' | 'papel.alterado'
   | 'espaco.criado' | 'espaco.convite' | 'espaco.entrada' | 'espaco.acesso' | 'espaco.saida' | 'espaco.removida' | 'espaco.excluido'
   | 'familia.entrada' | 'familia.saida'

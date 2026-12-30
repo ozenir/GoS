@@ -76,17 +76,29 @@ const link = (ctx: State, path: string, token: string) => `${ctx.address()}/${pa
 export const canMail = (ctx: State) => ctx.mail.ready() && ctx.address() !== '';
 /** Avisa a pessoa no e-mail confirmado dela, se houver. */
 export function notify(ctx: State, accountId: number, subject: string, lines: string[]): void {
-  const email = ctx.db.get('SELECT email FROM contas WHERE id = ? AND email_em IS NOT NULL', accountId)?.email;
-  if (email) ctx.mail.send({ to: String(email), subject, lines });
+  const a = ctx.db.get('SELECT usuario, email FROM contas WHERE id = ? AND email_em IS NOT NULL', accountId);
+  if (a) ctx.mail.send({ to: String(a.email), name: String(a.usuario), subject, lines });
 }
 const NOT_YOU = 'Se não foi você, use "Esqueci minha senha" na tela de entrada agora mesmo.';
 const at = (now: number, c: Client) => `Quando: ${new Date(now).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. Aparelho: ${c.device}. Endereço de rede: ${c.ip}.`;
 
-function askEmailConfirmation(ctx: State, accountId: number, email: string, now: number): void {
+/** O endereço que ainda espera confirmação: o do último link ou, se ele venceu, o que ficou na conta. */
+const waitingEmail = (db: Db, accountId: number): string | null => {
+  const v = db.get("SELECT email FROM fichas WHERE conta_id = ? AND tipo = 'email'", accountId)?.email ?? db.get('SELECT email FROM contas WHERE id = ? AND email_em IS NULL', accountId)?.email;
+  return v ? String(v) : null;
+};
+/** Sem e-mail confirmado, a conta guarda o endereço: o link vence, o pedido não. */
+function askEmailConfirmation(ctx: State, accountId: number, email: string, now: number, welcome = false): void {
   const token = newToken();
   ctx.db.run("DELETE FROM fichas WHERE conta_id = ? AND tipo = 'email'", accountId);
   ctx.db.run("INSERT INTO fichas (chave, tipo, conta_id, email, expira) VALUES (?, 'email', ?, ?, ?)", sha(token), accountId, email, now + TICKET.email);
-  if (canMail(ctx)) ctx.mail.send({ to: email, subject: 'Confirme seu e-mail', lines: ['Confirme este endereço para poder entrar com ele e recuperar sua senha.', 'O link vale por 24 horas. Se você não pediu, ignore esta mensagem.'], button: { label: 'Confirmar e-mail', url: link(ctx, 'confirmar-email', token) } });
+  ctx.db.run('UPDATE contas SET email = ? WHERE id = ? AND email_em IS NULL', email, accountId);
+  if (!canMail(ctx)) return;
+  ctx.mail.send({
+    to: email, name: String(ctx.db.get('SELECT usuario FROM contas WHERE id = ?', accountId)?.usuario), subject: welcome ? 'Confirme sua conta' : 'Confirme seu e-mail',
+    lines: [`${welcome ? 'Sua conta foi criada. Falta confirmar que este e-mail é seu.' : 'Falta confirmar que este e-mail é seu.'} Depois disso, ele serve para entrar e para recuperar a senha.`, 'O link vale por 24 horas. Se você não pediu, ignore esta mensagem.'],
+    button: { label: welcome ? 'Confirmar conta' : 'Confirmar e-mail', url: link(ctx, 'confirmar-email', token) },
+  });
 }
 
 // ───────────── Entrar ─────────────
@@ -116,10 +128,9 @@ async function check(ctx: State, ident: string, password: unknown, c: Client, no
 /** O que o app precisa saber de quem entrou. */
 export function me(ctx: State, s: Session) {
   const a = ctx.db.get('SELECT c.email, c.email_em, c.criada, c.senha_em, o.nome FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id WHERE c.id = ?', s.accountId)!;
-  const waiting = ctx.db.get("SELECT email FROM fichas WHERE conta_id = ? AND tipo = 'email' AND expira >= ?", s.accountId, Date.now())?.email;
   return {
     id: s.uid, usuario: s.user, papel: s.role, permissoes: PERMISSIONS[s.role], organizacao: String(a.nome), criada: Number(a.criada), senhaEm: Number(a.senha_em),
-    email: a.email_em === null ? null : String(a.email), emailPendente: waiting ? String(waiting) : null, correio: canMail(ctx),
+    email: a.email_em === null ? null : String(a.email), emailPendente: waitingEmail(ctx.db, s.accountId), correio: canMail(ctx),
     epoca: ctx.db.epoch(), rev: spaceRev(ctx.db, s.spaceId), espacos: mySpaces(ctx.db, s.accountId),
   };
 }
@@ -146,7 +157,10 @@ export async function register(ctx: State, b: Body, c: Client, now: number): Pro
   const invalid = () => fail(403, 'codigo', 'Código inválido ou vencido. Peça outro a quem administra o servidor.');
   if (!inviteTicket(db, b.codigo, now, true)) return invalid();
   const user = username(b.usuario);
-  const email = b.email === undefined || b.email === '' ? null : emailAddress(b.email);
+  const blank = b.email === undefined || b.email === '';
+  // Com o envio ligado, toda conta nasce com um e-mail para confirmar.
+  if (blank && canMail(ctx)) fail(400, 'email', 'Informe seu e-mail. É por ele que você confirma a conta e recupera a senha.');
+  const email = blank ? null : emailAddress(b.email);
   const hash = await hashPassword(newPassword(b.senha, ownWords(user, email)));
   return db.atomic(() => {
     // Conferido de novo: o código vale uma vez só, mesmo com dois pedidos ao mesmo tempo.
@@ -162,7 +176,7 @@ export async function register(ctx: State, b: Body, c: Client, now: number): Pro
       joinWith(db, t, id, now);
       audit(db, 'espaco.entrada', now, { org: Number(t.organizacao_id), account: id, ip: c.ip, device: c.device, detail: String(t.acesso) });
     }
-    if (email) askEmailConfirmation(ctx, id, email, now);
+    if (email) askEmailConfirmation(ctx, id, email, now, true);
     return openSession(db, id, c, now);
   });
 }
@@ -201,7 +215,7 @@ function setPassword(db: Db, accountId: number, hash: string, now: number): void
 export function sendReset(ctx: State, db: Db, accountId: number, email: string, reason: string, now: number): void {
   const token = newToken();
   resetTicket(db, accountId, token, now + TICKET.senha);
-  ctx.mail.send({ to: email, subject: 'Escolha uma nova senha', lines: [reason, 'O link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore: sua senha continua a mesma.'], button: { label: 'Escolher nova senha', url: link(ctx, 'redefinir', token) } });
+  ctx.mail.send({ to: email, name: String(db.get('SELECT usuario FROM contas WHERE id = ?', accountId)?.usuario), subject: 'Escolha uma nova senha', lines: [reason, 'O link vale por 30 minutos e só pode ser usado uma vez. Se você não pediu, ignore: sua senha continua a mesma.'], button: { label: 'Escolher nova senha', url: link(ctx, 'redefinir', token) } });
 }
 /** Responde igual para qualquer texto. O trabalho acontece depois da resposta. */
 export function forgotPassword(ctx: State, b: Body, c: Client, now: number): void {
@@ -241,12 +255,13 @@ export async function resetPassword(ctx: State, b: Body, c: Client, now: number)
   return { usuario: String(a.usuario) };
 }
 
+const NO_MAIL = 'O servidor ainda não envia e-mails. Quem administra liga o envio no painel, no PC.';
 /** O endereço novo só passa a valer depois de confirmado; o antigo recebe um aviso. */
 export function changeEmail(ctx: State, s: Session, b: Body, c: Client, now: number): void {
   const { db } = ctx;
   const remove = b.email === '';
   const email = remove ? '' : emailAddress(b.email);
-  if (!remove && !canMail(ctx)) fail(409, 'correio', 'O servidor ainda não envia e-mails. Configure o envio no painel, no PC.');
+  if (!remove && !canMail(ctx)) fail(409, 'correio', NO_MAIL);
   takeOrFail(db, `email:${s.accountId}`, 5, HOUR, now);
   audit(db, 'email.trocado', now, { org: s.orgId, account: s.accountId, session: s.id, ip: c.ip, device: c.device, detail: remove ? 'removido' : 'aguardando confirmação' });
   notify(ctx, s.accountId, 'E-mail da sua conta', [`${remove ? 'Este e-mail foi retirado da sua conta.' : 'Pediram para trocar o e-mail da sua conta por outro.'} ${at(now, c)}`, NOT_YOU]);
@@ -254,6 +269,16 @@ export function changeEmail(ctx: State, s: Session, b: Body, c: Client, now: num
     db.run("DELETE FROM fichas WHERE conta_id = ? AND tipo IN ('email', 'senha')", s.accountId);
     db.run('UPDATE contas SET email = NULL, email_em = NULL WHERE id = ?', s.accountId);
   } else askEmailConfirmation(ctx, s.accountId, email, now);
+}
+/** Outro link para o endereço que já esperava. O anterior deixa de valer. */
+export function resendEmail(ctx: State, s: Session, c: Client, now: number): { email: string } {
+  const { db } = ctx;
+  const email = waitingEmail(db, s.accountId) ?? fail(409, 'email', 'Não há e-mail esperando confirmação.');
+  if (!canMail(ctx)) fail(409, 'correio', NO_MAIL);
+  takeOrFail(db, `email:${s.accountId}`, 5, HOUR, now);
+  audit(db, 'email.reenviado', now, { org: s.orgId, account: s.accountId, session: s.id, ip: c.ip, device: c.device });
+  askEmailConfirmation(ctx, s.accountId, email, now);
+  return { email };
 }
 export function confirmEmail(ctx: State, b: Body, c: Client, now: number): void {
   const { db } = ctx;
@@ -273,9 +298,9 @@ export function confirmEmail(ctx: State, b: Body, c: Client, now: number): void 
 
 /** Tudo o que o servidor guarda sobre a pessoa. */
 export function exportMine(ctx: State, s: Session, c: Client, now: number) {
-  const { id, usuario, papel, organizacao, criada, senhaEm, email } = me(ctx, s);
+  const { id, usuario, papel, organizacao, criada, senhaEm, email, emailPendente } = me(ctx, s);
   audit(ctx.db, 'dados.exportados', now, { org: s.orgId, account: s.accountId, session: s.id, ip: c.ip, device: c.device });
-  return { geradoEm: new Date(now).toISOString(), conta: { id, usuario, papel, organizacao, criada, senhaEm, email }, sessoes: listSessions(ctx.db, s.accountId, now, s.id), atividade: allActivity(ctx.db, s.accountId), registros: exportSpace(ctx, s.spaceId),
+  return { geradoEm: new Date(now).toISOString(), conta: { id, usuario, papel, organizacao, criada, senhaEm, email, emailPendente }, sessoes: listSessions(ctx.db, s.accountId, now, s.id), atividade: allActivity(ctx.db, s.accountId), registros: exportSpace(ctx, s.spaceId),
     espacos: mySpaces(ctx.db, s.accountId).map(({ id: e, nome, acesso }) => ({ nome, acesso, registros: exportSpace(ctx, openShared(ctx.db, s, e).spaceId) })) };
 }
 function allActivity(db: Db, id: number) {

@@ -24,7 +24,7 @@ export const MODULES: { id: string; label: string; ver: string; agir?: string; e
 
 const APP: Record<string, string> = {
   entrada: 'Entrada no app', saida: 'Saída', 'identidade.confirmada': 'Senha confirmada', 'sessao.criada': 'Aparelho conectado', 'sessao.encerrada': 'Sessão encerrada', 'sessao.reuso': 'Chave de sessão repetida',
-  'senha.pedida': 'Pedido de nova senha', 'senha.redefinida': 'Senha redefinida', 'senha.trocada': 'Senha trocada', 'email.trocado': 'Troca de e-mail', 'email.confirmado': 'E-mail confirmado',
+  'senha.pedida': 'Pedido de nova senha', 'senha.redefinida': 'Senha redefinida', 'senha.trocada': 'Senha trocada', 'email.trocado': 'Troca de e-mail', 'email.reenviado': 'Link de confirmação reenviado', 'email.confirmado': 'E-mail confirmado',
   'conta.criada': 'Conta criada', 'conta.excluida': 'Conta excluída', 'conta.bloqueada': 'Acesso impedido', 'conta.liberada': 'Acesso liberado', 'convite.criado': 'Convite criado', 'papel.alterado': 'Função alterada',
   'espaco.criado': 'Espaço criado', 'espaco.convite': 'Convite para um espaço', 'espaco.entrada': 'Entrou em um espaço', 'espaco.acesso': 'Acesso ao espaço alterado', 'espaco.saida': 'Saiu de um espaço', 'espaco.removida': 'Retirada de um espaço', 'espaco.excluido': 'Espaço excluído',
   'familia.entrada': 'Entrou na família', 'familia.saida': 'Saiu da família', 'acesso.negado': 'Acesso negado', 'dados.exportados': 'Dados baixados', 'auditoria.consultada': 'Atividade consultada', 'backup.restaurado': 'Backup restaurado', 'correio.alterado': 'Envio de e-mail configurado',

@@ -19,8 +19,8 @@ function snapshot(ctx: State) {
   const { db } = ctx;
   return {
     versao: ctx.version, endereco: ctx.address(), problema: ctx.lastProblem, segundaPasta: ctx.mirrorDir(), pasta: ctx.backupDir, correio: ctx.mail.summary(),
-    contas: db.all('SELECT c.id, c.usuario, c.papel, c.bloqueada, c.espaco_id, o.nome FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id ORDER BY o.id, c.id').map((c) => ({
-      id: Number(c.id), usuario: String(c.usuario), papel: String(c.papel), bloqueada: c.bloqueada !== null, organizacao: String(c.nome),
+    contas: db.all('SELECT c.id, c.usuario, c.papel, c.bloqueada, c.espaco_id, c.email, c.email_em, o.nome FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id ORDER BY o.id, c.id').map((c) => ({
+      id: Number(c.id), usuario: String(c.usuario), papel: String(c.papel), bloqueada: c.bloqueada !== null, organizacao: String(c.nome), email: c.email === null ? 'sem e-mail' : c.email_em === null ? 'e-mail não confirmado' : 'e-mail confirmado',
       aparelhos: Number(db.get('SELECT COUNT(*) AS n FROM sessoes WHERE conta_id = ? AND encerrada IS NULL', Number(c.id))?.n),
       registros: Number(db.get('SELECT COUNT(*) AS n FROM registros WHERE espaco_id = ? AND valor IS NOT NULL', Number(c.espaco_id))?.n),
     })),

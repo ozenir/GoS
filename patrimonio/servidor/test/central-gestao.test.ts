@@ -282,8 +282,8 @@ describe('segurança', () => {
     expect(r.eventos[0]).toMatchObject({ evento: 'entrada', ok: false, detalhe: 'tentativas demais' });
   });
   it('aviso de aparelho novo não se cala com um nome repetido vindo de outra rede', async () => {
-    await s.ligarCorreio();
     const ana = await s.conta('ana', undefined, 'app');
+    await s.ligarCorreio();
     s.st.db.run("UPDATE contas SET email = 'ana@exemplo.com', email_em = 1");
     await ana.entrar();
     await s.aparelho('app').entrar();

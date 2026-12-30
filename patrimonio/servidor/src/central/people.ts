@@ -158,7 +158,7 @@ const KINDS = {
   entradas: "a.evento = 'entrada' AND a.resultado = 'ok'",
   falhas: "a.evento = 'entrada' AND a.resultado = 'falha'",
   senhas: "a.evento IN ('senha.pedida', 'senha.redefinida')",
-  credenciais: "a.evento IN ('senha.trocada', 'senha.redefinida', 'email.trocado', 'email.confirmado')",
+  credenciais: "a.evento IN ('senha.trocada', 'senha.redefinida', 'email.trocado', 'email.reenviado', 'email.confirmado')",
   bloqueios: "a.evento IN ('conta.bloqueada', 'conta.liberada')",
   suspeitos: "a.evento IN ('sessao.reuso', 'acesso.negado') OR (a.evento = 'entrada' AND a.detalhe = 'tentativas demais')",
 } as const;

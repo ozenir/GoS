@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createResetCode } from '../src/accounts.ts';
 import { ROUTES } from '../src/api.ts';
 import { hashPassword, verifyPassword } from '../src/hash.ts';
+import { mailHtml } from '../src/mail.ts';
 import { passwordProblem } from '../src/password.ts';
 import { FLOOD, SESSION } from '../src/policy.ts';
 import { type Ambiente, ambiente, doLink, ENDERECO, enviar, espere, SENHA } from './apoio.ts';
@@ -133,8 +134,8 @@ describe('não revela quem tem conta', () => {
     expect(menor).toBeLessThan(2);
   });
   it('"esqueci minha senha" responde igual para qualquer e-mail', async () => {
-    await e.ligarCorreio();
     await e.conta();
+    await e.ligarCorreio();
     const r = await Promise.all(['ana', 'ninguem', "' OR 1=1 --", 'x@y.com'].map((usuario) => e.aparelho().pedir('/v1/senha/esqueci', { usuario })));
     expect(r.map((x) => [x.status, JSON.stringify(x.body)])).toEqual(r.map(() => [200, '{}']));
   });
@@ -418,6 +419,56 @@ describe('recuperação de senha', () => {
     await espere(() => e.eventos().filter((x) => x === 'senha.pedida:falha').length === 2);
     await espere(() => e.correio.length === 3);
   });
+  it('com o envio ligado, a conta nova exige e-mail e recebe o link para confirmar', async () => {
+    expect((await e.aparelho().pedir('/v1/saude')).body.correio).toBe(false);
+    await e.ligarCorreio();
+    expect((await e.aparelho().pedir('/v1/saude')).body.correio).toBe(true);
+    const { codigo } = (await e.acao('/convite', {})).body;
+    expect(await e.aparelho().pedir('/v1/conta', { usuario: 'ana', senha: SENHA, codigo })).toMatchObject({ status: 400, body: { erro: 'email' } });
+    expect((await e.aparelho().pedir('/v1/conta', { usuario: 'ana', senha: SENHA, codigo, email: 'ana@exemplo.com' })).status).toBe(200);
+    expect(await espere(() => e.correio[0])).toMatchObject({ to: 'ana@exemplo.com', name: 'ana', subject: 'Confirme sua conta' });
+  });
+  it('pedir outro link cancela o anterior, e o endereço continua esperando mesmo depois de vencer', async () => {
+    // O endereço informado com o envio desligado não se perde.
+    const a = await e.conta('ana', undefined, 'web', { email: 'ana@exemplo.com' });
+    expect((await a.pedir('/v1/email/reenviar', {})).body.erro).toBe('correio');
+    await e.ligarCorreio();
+    e.st.db.run('DELETE FROM fichas');
+    expect((await a.pedir('/v1/sessao')).body).toMatchObject({ email: null, emailPendente: 'ana@exemplo.com', correio: true });
+    for (const _ of [1, 2]) expect((await a.pedir('/v1/email/reenviar', {})).body).toEqual({ email: 'ana@exemplo.com' });
+    const [um, dois] = (await espere(() => e.correio.length === 2 && e.correio)).map(doLink);
+    expect((await e.aparelho().pedir('/v1/email/confirmar', { codigo: um })).status).toBe(403);
+    expect((await e.aparelho().pedir('/v1/email/confirmar', { codigo: dois })).status).toBe(200);
+    expect((await a.pedir('/v1/sessao')).body).toMatchObject({ email: 'ana@exemplo.com', emailPendente: null });
+    expect((await a.pedir('/v1/email/reenviar', {})).body.erro).toBe('email');
+    expect((await e.aparelho().entrar('ana@exemplo.com')).status).toBe(200);
+  });
+  it('no máximo cinco links de confirmação por hora', async () => {
+    await e.ligarCorreio();
+    const a = await e.conta('ana', undefined, 'web', { email: 'ana@exemplo.com' });
+    const status: number[] = [];
+    for (let i = 0; i < 6; i++) status.push((await a.pedir('/v1/email/reenviar', {})).status);
+    expect(status).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+  it('o painel mostra quando o envio parou, e volta ao normal no próximo que sair', async () => {
+    await e.ligarCorreio();
+    const envio = e.st.mail.transport;
+    e.st.mail.transport = () => Promise.reject(Object.assign(new Error('535'), { code: 'EAUTH' }));
+    expect((await e.acao('/correio', { host: 'smtp.exemplo.com', porta: 465, usuario: 'x@exemplo.com', senha: 'errada' })).body.mensagem).toMatch(/senha de app foi recusad/);
+    const a = await e.conta('ana', undefined, 'web', { email: 'ana@exemplo.com' });
+    await espere(() => e.st.mail.summary()?.problema);
+    const { correio } = (await e.acao('/estado')).body;
+    expect(correio.problema).toMatch(/16 letras/);
+    expect(JSON.stringify(correio)).not.toContain('senhadeapp');
+    e.st.mail.transport = envio;
+    await a.pedir('/v1/email/reenviar', {});
+    await espere(() => e.st.mail.summary()?.problema === null);
+  });
+  it('a mensagem trata o que a pessoa digitou como texto e leva o link também por escrito', () => {
+    const m = mailHtml({ to: 'a@b.co', name: '<b>ana</b>', subject: 'Oi & tchau', lines: ['<script>'], button: { label: 'Abrir', url: 'https://pc.ts.net/redefinir#abc' } });
+    expect(m).not.toMatch(/<script|<b>ana/);
+    expect(m.match(/https:\/\/pc\.ts\.net\/redefinir#abc/g)).toHaveLength(2);
+  });
   it('o código do painel serve quando não há e-mail', async () => {
     await e.conta();
     const { codigo } = (await e.acao('/senha', { conta: 1 })).body;
@@ -452,8 +503,8 @@ describe('segredos e dados guardados', () => {
     expect(x).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=4\$/);
     expect(x).not.toBe(y);
     expect([await verifyPassword(SENHA, x), await verifyPassword(`${SENHA} `, x), await verifyPassword(SENHA, 'lixo')]).toEqual([true, false, false]);
-    await e.ligarCorreio();
     const a = await e.conta();
+    await e.ligarCorreio();
     await enviar(a, 0, [['transactions/1', { description: 'consulta-medica-sigilosa' }]]);
     await e.aparelho().entrar('ana', 'senha-errada-digitada');
     await e.aparelho().entrar('minha-senha-no-campo-errado', 'x');

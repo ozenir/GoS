@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Spot } from '@/ui/tour/Spot';
@@ -19,6 +20,7 @@ import { Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { ROLE } from '@/ui/domain/accountText';
 import { AuthForm, DataChoice } from '@/ui/domain/AuthForm';
+import { EmailReminder } from '@/ui/domain/EmailReminder';
 import { ExportResult } from '@/ui/domain/ExportResult';
 import { SYNC } from '@/ui/domain/syncLabel';
 import { useAttempt } from '@/ui/domain/useAttempt';
@@ -63,13 +65,14 @@ type Dialog = 'senha' | 'email' | 'apagar' | null;
 
 function Connected() {
   const { c } = useTheme();
+  const { email: ask } = useLocalSearchParams<{ email?: string }>();
   const url = useFinance((s) => s.link?.url ?? '');
   const user = useFinance((s) => s.link?.user ?? '');
   const me = useAccount((s) => s.me);
   const { status, lastSync, message } = useSync();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [out, setOut] = useState<Exported | null>(null);
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialog, setDialog] = useState<Dialog>(ask ? 'email' : null);
   const { busy, error, attempt, setError } = useAttempt();
   const s = SYNC[status];
   const online = status === 'em-dia' || status === 'sincronizando';
@@ -106,8 +109,9 @@ function Connected() {
       {status === 'entrar' ? <AuthForm initial={{ url, user }} onDone={() => toast('Conectado de novo')} /> : null}
       {status === 'escolher' ? <Card><DataChoice busy={busy} error={error} onPick={(x: Choice) => attempt(() => chooseData(x))} /></Card> : <InlineError message={error} />}
 
+      {online ? <EmailReminder onAdd={() => setDialog('email')} /> : null}
       <Spot id="conta.dados">
-      <Group title="Conta" footer={me && !me.correio ? 'O envio de e-mail ainda não foi ligado no painel do servidor. Até lá, a senha se recupera com um código de quem administra.' : undefined}>
+      <Group title="Conta" footer={me && !me.correio ? 'O servidor ainda não envia e-mails. Quem administra liga em Envio de e-mail, no painel do PC. Até lá, a senha se recupera com um código.' : undefined}>
         <Row first title="Usuário" value={user} />
         {me ? <Row title="Função" value={ROLE[me.papel].label} /> : null}
         {online && me ? <Row title="E-mail" sub={me.emailPendente ? `Falta confirmar ${me.emailPendente}` : undefined} value={me.email ?? (me.emailPendente ? undefined : 'Adicionar')} chevron onPress={() => setDialog('email')} /> : null}
@@ -161,7 +165,7 @@ function Connected() {
 
 const TEXT = {
   senha: ['Trocar senha', 'Trocar senha', 'Os outros aparelhos vão precisar entrar de novo com a senha nova.'],
-  email: ['E-mail', 'Salvar', 'Enviamos um link para confirmar. Até lá, vale o e-mail atual. Deixe em branco para remover.'],
+  email: ['E-mail', 'Salvar', 'Enviamos um link para confirmar que ele é seu.'],
   apagar: ['Excluir minha conta', 'Excluir conta', 'A conta e todos os dados saem do servidor agora, e os outros aparelhos são desconectados. Um espaço compartilhado continua para as outras pessoas. Os backups que já existem no PC guardam uma cópia criptografada até serem descartados.'],
 } as const;
 
@@ -174,7 +178,7 @@ function AccountSheet({ mode, email, user, onClose, onDone }: { mode: Dialog; em
   if (mode && mode !== shown) setShown(mode);
   const mail = address ?? email;
   const own = [user, email.split('@')[0]];
-  const ready = !!current && (shown !== 'senha' || !passwordProblem(next, own)) && (shown !== 'email' || !mail.trim() || !emailProblem(mail));
+  const ready = !!current && (shown !== 'senha' || !passwordProblem(next, own)) && (shown !== 'email' || (mail.trim() ? !emailProblem(mail) : !!email));
   const close = () => { setCurrent(''); setNext(''); setAddress(null); setError(null); onClose(); };
   const save = () => attempt(async () => {
     if (!ready) return;
@@ -189,7 +193,7 @@ function AccountSheet({ mode, email, user, onClose, onDone }: { mode: Dialog; em
   return (
     <Sheet visible={mode !== null} onClose={close} title={title}>
       <View style={{ gap: space.lg }}>
-        <Txt variant="callout" tone="secondary">{text}{shown === 'apagar' && !host.hosted ? ' O que está neste aparelho continua aqui.' : ''}</Txt>
+        <Txt variant="callout" tone="secondary">{text}{shown === 'email' && email ? ' Até lá, vale o atual. Deixe em branco para remover.' : ''}{shown === 'apagar' && !host.hosted ? ' O que está neste aparelho continua aqui.' : ''}</Txt>
         {shown === 'email' ? <Field label="E-mail" value={mail} onChange={setAddress} problem={mail.trim() ? emailProblem(mail) : null} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" maxLength={254} /> : null}
         <SecretField label={shown === 'senha' ? 'Senha atual' : 'Sua senha'} value={current} onChange={setCurrent} />
         {shown === 'senha' ? <SecretField fresh own={own} label="Nova senha" value={next} onChange={setNext} returnKeyType="go" onSubmitEditing={save} /> : null}

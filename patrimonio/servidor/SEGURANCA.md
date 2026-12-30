@@ -54,6 +54,10 @@ PC da pessoa ─ chave do atalho ─ 127.0.0.1:8788  painel (nunca publicado)
 - Desconectar um aparelho apaga a cópia dos dados dele assim que ele falar com o servidor. Um aparelho que nunca mais se conectar não apaga nada.
 - Sair, no navegador, envia o que falta e apaga a cópia local. Sem "Manter conectado", ela é apagada na abertura seguinte.
 
+## Confirmação de e-mail
+
+Com o envio ligado, a conta nova exige e-mail e recebe um link de 24 horas, guardado como hash, uma vez só. Pedir outro cancela o anterior, no máximo 5 por hora. A conta funciona antes de confirmar, mas o e-mail só serve para entrar e recuperar a senha depois. Confirmar exige um toque na tela: programas que abrem links sozinhos não confirmam nada.
+
 ## Recuperação de senha
 
 Link com 256 bits aleatórios, guardado como hash, uma vez só, 30 minutos, no máximo 3 por hora. Só vai para e-mail confirmado. O código vem depois do `#`, que não chega a servidores nem a registros, e sai da barra de endereço ao abrir. Trocar a senha encerra todas as sessões e avisa por e-mail. Sem SMTP configurado, quem tem o painel gera um código de uso único.
@@ -87,7 +91,7 @@ Acima das famílias está a [Central de Administração](CENTRAL.md), com cadast
 
 ## LGPD
 
-- **Coleta**: usuário, senha (hash), e-mail opcional, endereço de rede e nome do aparelho, para segurança. As finanças são as que a pessoa lança.
+- **Coleta**: usuário, senha (hash), e-mail (obrigatório só com o envio ligado), endereço de rede e nome do aparelho, para segurança. As finanças são as que a pessoa lança.
 - **Direitos**: baixar tudo e excluir a conta, pelo app. Uma lista de exclusões impede que um backup antigo traga a conta de volta.
 - **Retenção**: auditoria 184 dias, sessões encerradas 90 dias, histórico de registros apagados 90 dias. Os backups são descartados aos poucos e, até lá, guardam uma cópia criptografada.
 - **Auditoria**: entradas, recusas, saídas, recuperações, senha, e-mail, funções, bloqueios, sessões, exportações e exclusões. Sem senhas, chaves nem o que foi digitado. Gatilhos no banco recusam alterar, ou apagar antes do prazo.

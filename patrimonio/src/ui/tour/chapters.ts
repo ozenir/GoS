@@ -463,7 +463,7 @@ export const CHAPTERS: Chapter[] = [
       {
         path: '/servidor', target: 'conta.dados', when: noServidor, pose: 'moeda',
         title: 'Sua conta, sua senha',
-        body: 'Aqui você troca a **senha** e cadastra um **e-mail** para recuperá-la. Ninguém consegue ver a sua senha, nem quem administra o servidor.',
+        body: 'Aqui você troca a **senha** e cadastra um **e-mail**. Se esquecer a senha, é nele que chega o link para criar outra. Ninguém consegue ver a sua, nem quem administra.',
       },
       {
         path: '/servidor', target: 'conta.aparelhos', when: noServidor, pose: 'surpresa',

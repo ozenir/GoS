@@ -50,9 +50,13 @@ ligado na sua conta.
 Perdeu o celular e os códigos? No painel: "Refazer senha e
 autenticador".
 
-RECUPERAR A SENHA POR E-MAIL
-No painel, em Envio de e-mail, informe um e-mail e uma senha de app.
-Sem isso, a senha é trocada com um código gerado no painel.
+CONFIRMAR CONTAS E RECUPERAR A SENHA POR E-MAIL
+1. No painel, abra Envio de e-mail e depois Configurar o envio.
+2. Siga os passos para criar uma senha de app na conta Google.
+3. Preencha o e-mail e a senha de app e clique em "Testar e ligar".
+Daí em diante, conta nova pede e-mail e recebe um link para confirmar.
+Quem já tem conta cadastra o e-mail em Conta e segurança, no app.
+Com o envio desligado, a senha é trocada com um código do painel.
 
 GUARDE A CHAVE DE RECUPERAÇÃO
 No painel, clique em "Mostrar chave de recuperação" e anote em um

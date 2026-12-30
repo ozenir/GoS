@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { type TextInput, View } from 'react-native';
 
-import { cancelChoice, type Choice, chooseData, emailProblem, host, passwordProblem, requestReset, resetPassword, signIn, useFinance, userProblem } from '@/core';
+import { cancelChoice, type Choice, chooseData, emailProblem, host, passwordProblem, requestReset, resetPassword, serverSendsMail, signIn, useFinance, userProblem } from '@/core';
 
 import { InlineError, Notice, Toggle } from '../components/Bits';
 import { Button } from '../components/Button';
@@ -16,7 +16,7 @@ const SAVE: Record<AuthMode, string> = { entrar: 'Entrar', conta: 'Criar conta',
 export const AUTH_TITLE: Record<AuthMode, [string, string]> = {
   entrar: ['Entre na sua conta', 'Seus dados ficam no seu servidor, só para você.'],
   conta: ['Crie sua conta', 'Use o código de convite que você recebeu.'],
-  esqueci: ['Esqueceu a senha?', 'Enviamos um link para o e-mail confirmado da conta.'],
+  esqueci: ['Esqueceu a senha?', 'Informe seu e-mail ou usuário. O link para criar outra chega no e-mail cadastrado.'],
   enviado: ['Veja seu e-mail', 'Se houver uma conta com e-mail confirmado, o link chega em instantes. Ele vale por 30 minutos e só funciona uma vez.'],
   codigo: ['Escolha uma nova senha', 'Todos os aparelhos vão precisar entrar de novo.'],
 };
@@ -39,17 +39,19 @@ export function AuthForm({ onDone, initial, onMode, resetCode }: Props) {
   const [code, setCode] = useState('');
   const [keep, setKeep] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Se o servidor envia e-mails; `null` enquanto não se sabe. */
+  const [mails, setMails] = useState<boolean | null>(null);
   const [choosing, setChoosing] = useState(false);
   const { busy, error, attempt, setError } = useAttempt();
   const next = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const go = (m: AuthMode) => { setMode(m); setPassword(''); setCode(''); setError(null); setNotice(null); onMode?.(m); };
+  const go = (m: AuthMode) => { setMode(m); setPassword(''); setCode(''); setError(null); setNotice(null); onMode?.(m); if (m === 'conta' || m === 'esqueci') serverSendsMail(url).then(setMails, () => {}); };
   const done = () => { haptic.success(); onDone(); };
   const own = [user, email.split('@')[0]];
   const ready = {
     entrar: !!user.trim() && !!password,
-    conta: !!code.trim() && !userProblem(user) && (!email.trim() || !emailProblem(email)) && !passwordProblem(password, own),
-    esqueci: !!user.trim(),
+    conta: !!code.trim() && !userProblem(user) && (email.trim() ? !emailProblem(email) : mails === false) && !passwordProblem(password, own),
+    esqueci: !!user.trim() && mails !== false,
     enviado: true,
     codigo: (!!resetCode || !!code.trim()) && !passwordProblem(password, own),
   }[mode] && (host.hosted || mode === 'enviado' || !!url.trim());
@@ -71,6 +73,8 @@ export function AuthForm({ onDone, initial, onMode, resetCode }: Props) {
     });
   };
 
+  const again = () => attempt(async () => { await requestReset(url, user.trim()); setNotice('Pedimos outro link. Só o último vale.'); });
+
   if (choosing) {
     return <DataChoice busy={busy} error={error} onPick={(c) => attempt(async () => { await chooseData(c); done(); })} onCancel={() => { cancelChoice(); setChoosing(false); }} />;
   }
@@ -79,7 +83,8 @@ export function AuthForm({ onDone, initial, onMode, resetCode }: Props) {
   return (
     <View style={{ gap: space.lg }}>
       {notice ? <Notice icon="circle-check" tone="positive">{notice}</Notice> : null}
-      {mode === 'enviado' ? <Notice icon="mail">Não chegou? Veja a caixa de spam. Sem e-mail confirmado, peça um código a quem administra o servidor.</Notice> : null}
+      {mode === 'enviado' ? <Notice icon="mail">Não chegou? Veja a caixa de spam. Se a conta não tem e-mail confirmado, peça um código a quem administra o servidor.</Notice> : null}
+      {mode === 'esqueci' && mails === false ? <Notice icon="info">Este servidor ainda não envia e-mails. Peça um código a quem administra e toque em Tenho um código.</Notice> : null}
       {host.hosted || mode === 'enviado' ? null : <Field label="Endereço do servidor" value={url} onChange={setUrl} placeholder="pc.nome.ts.net" keyboardType="url" autoComplete="off" />}
       {askCode ? <Field label="Código" value={code} onChange={setCode} placeholder="ABCD-1234-EFGH" autoComplete="off" autoCapitalize="characters" maxLength={20} /> : null}
       {askUser ? (
@@ -89,7 +94,7 @@ export function AuthForm({ onDone, initial, onMode, resetCode }: Props) {
           returnKeyType={mode === 'esqueci' ? 'send' : 'next'} submitBehavior="submit" onSubmitEditing={() => (mode === 'esqueci' ? submit() : next.current?.focus())}
         />
       ) : null}
-      {mode === 'conta' ? <Field label="E-mail (opcional)" value={email} onChange={setEmail} problem={emailProblem(email)} autoComplete="email" textContentType="emailAddress" keyboardType="email-address" maxLength={254} hint={<Txt variant="caption" tone="secondary" style={{ marginLeft: space.xs }}>Só para recuperar a senha e avisar sobre a sua conta.</Txt>} /> : null}
+      {mode === 'conta' ? <Field label={mails === false ? 'E-mail (opcional)' : 'E-mail'} value={email} onChange={setEmail} problem={emailProblem(email)} autoComplete="email" textContentType="emailAddress" keyboardType="email-address" maxLength={254} hint={<Txt variant="caption" tone="secondary" style={{ marginLeft: space.xs }}>{mails === false ? 'Para recuperar a senha quando o envio for ligado.' : 'Você recebe um link para confirmar a conta. É por ele que se recupera a senha.'}</Txt>} /> : null}
       {mode === 'esqueci' || mode === 'enviado' ? null : (
         <SecretField key={`s-${mode}`} inputRef={next} label={mode === 'codigo' ? 'Nova senha' : 'Senha'} fresh={mode !== 'entrar'} own={own} value={password} onChange={setPassword} maxLength={256} returnKeyType="go" onSubmitEditing={submit} />
       )}
@@ -109,7 +114,7 @@ export function AuthForm({ onDone, initial, onMode, resetCode }: Props) {
           <Button kind="plain" label="Esqueci minha senha" disabled={busy} onPress={() => go('esqueci')} />
           <Button kind="plain" label="Tenho um código de convite" disabled={busy} onPress={() => go('conta')} />
         </View>
-      ) : mode === 'enviado' ? null : (
+      ) : mode === 'enviado' ? <Button kind="plain" label="Enviar outro link" disabled={busy} onPress={again} /> : (
         <View style={{ gap: space.xs }}>
           {mode === 'esqueci' ? <Button kind="plain" label="Tenho um código para trocar a senha" disabled={busy} onPress={() => go('codigo')} /> : null}
           <Button kind="plain" label="Voltar para entrar" disabled={busy} onPress={() => go('entrar')} />

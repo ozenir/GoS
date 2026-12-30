@@ -18,6 +18,7 @@ const EVENTS: Record<string, [IconName, string, string?]> = {
   'senha.redefinida': ['key-round', 'Senha redefinida'],
   'senha.trocada': ['key-round', 'Senha trocada'],
   'email.trocado': ['mail', 'E-mail alterado'],
+  'email.reenviado': ['mail', 'Link de confirmação reenviado'],
   'email.confirmado': ['mail', 'E-mail confirmado'],
   'conta.criada': ['users', 'Conta criada'],
   'conta.excluida': ['trash-2', 'Conta excluída'],

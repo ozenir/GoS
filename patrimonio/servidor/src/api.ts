@@ -27,7 +27,7 @@ type Route =
   /** `fresh`: a senha precisa ter sido confirmada há pouco. */
   | { need: Permission; fresh?: true; limit?: number; run(c: SignedCall): unknown };
 
-const health = (ctx: State) => ({ app: 'patrimonio', versao: ctx.version });
+const health = (ctx: State) => ({ app: 'patrimonio', versao: ctx.version, correio: accounts.canMail(ctx) });
 const before = (q: URLSearchParams) => Number(q.get('antes') ?? NaN);
 
 export const ROUTES: Record<string, Route> = {
@@ -48,6 +48,7 @@ export const ROUTES: Record<string, Route> = {
   'POST /v1/confirmar': { need: 'conta:propria', run: ({ ctx, s, body, client, now }) => accounts.confirmIdentity(ctx, s, body.senha, client, now) },
   'POST /v1/senha': { need: 'conta:propria', run: ({ ctx, s, body, client, now }) => accounts.changePassword(ctx, s, body, client, now) },
   'POST /v1/email': { need: 'conta:propria', fresh: true, run: ({ ctx, s, body, client, now }) => accounts.changeEmail(ctx, s, body, client, now) },
+  'POST /v1/email/reenviar': { need: 'conta:propria', run: ({ ctx, s, client, now }) => accounts.resendEmail(ctx, s, client, now) },
   'GET /v1/sessoes': { need: 'conta:propria', run: ({ ctx, s, now }) => ({ sessoes: listSessions(ctx.db, s.accountId, now, s.id) }) },
   'POST /v1/sessoes/encerrar': {
     need: 'conta:propria', fresh: true, run: ({ ctx, s, body, client, now }) => {
