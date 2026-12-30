@@ -6,6 +6,7 @@ param(
   [ValidateSet('auto', 'grande', 'medio', 'teste')][string]$Modelo = 'auto',
   [string]$Pasta = '',        # onde guardar o modelo; sem ela, o disco fixo com mais espaço
   [switch]$Remover,
+  [switch]$SoConferir,        # diz qual placa encontrou e o que instalaria, sem mudar nada
   [switch]$Silencioso
 )
 $ErrorActionPreference = 'Stop'
@@ -63,6 +64,41 @@ function Send-Panel([string]$Caminho, $Corpo) {
     throw ($m | ConvertFrom-Json).mensagem
   }
 }
+# A placa de vídeo com mais memória. O nvidia-smi é a melhor fonte; sem ele, vale o que o driver anotou no registro do Windows.
+function Get-Card {
+  $cmd = Get-Command nvidia-smi -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  $smi = if ($cmd) { $cmd.Source } else { Join-Path $env:SystemRoot 'System32\nvidia-smi.exe' }
+  $placas = @()
+  if (Test-Path $smi) {
+    # Lido até o fim: cortar a saída com "Select-Object -First" fecha o programa antes da hora, e o código de saída se perde.
+    $linhas = @(& $smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits)
+    if ($LASTEXITCODE -eq 0) {
+      $placas = @($linhas | Where-Object { $_ -match '^(.+?),\s*(\d+),\s*(\d+)\.(\d+)' } | ForEach-Object { @{ nome = $Matches[1]; mb = [int]$Matches[2]; driver = [version]"$($Matches[3]).$($Matches[4])" } })
+    }
+  }
+  if (-not $placas) {
+    # Só as placas presentes: o registro também guarda as que já saíram do PC.
+    $presentes = @(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name })
+    $placas = @(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | Where-Object { $_.DriverDesc -in $presentes } | ForEach-Object {
+      $b = $_.'HardwareInformation.qwMemorySize'
+      if ($b -is [byte[]]) { $b = if ($b.Length -ge 8) { [BitConverter]::ToInt64($b, 0) } else { 0 } }
+      @{ nome = $_.DriverDesc; mb = [int]([long]$b / 1MB); driver = $null }
+    })
+  }
+  $placas | Sort-Object { $_.mb } -Descending | Select-Object -First 1
+}
+# O que instalar nesta placa. Sem o número do driver, só o Vulkan, que serve para qualquer marca.
+function Get-Choice {
+  $placa = Get-Card
+  if ($placa) { Write-Host "$($placa.nome), $([math]::Round($placa.mb / 1024)) GB$(if ($placa.driver) { ", driver $($placa.driver)" })" }
+  $motores = if ($Motor -ne 'auto') { @($Motor) } elseif ($placa -and $placa.driver -ge [version]'551.61') { @('cuda', 'vulkan') } else { @('vulkan') }
+  $qual = $Modelo
+  if ($qual -eq 'auto') {
+    if (-not $placa) { throw 'O Windows não mostra nenhuma placa de vídeo com driver instalado. Sem ela, as respostas demorariam demais.' }
+    $qual = if ($placa.mb -ge 7600) { 'grande' } elseif ($placa.mb -ge 5600) { 'medio' } else { throw "A placa $($placa.nome) tem pouca memória própria. São precisos pelo menos 6 GB." }
+  }
+  @{ motores = $motores; modelo = $qual }
+}
 function Remove-Model {
   if (-not (Test-Path $Config)) { return }
   $m = ([IO.File]::ReadAllText($Config) | ConvertFrom-Json).modelo
@@ -74,6 +110,10 @@ function Remove-Model {
   }
 }
 
+if ($SoConferir) {
+  try { $e = Get-Choice; Write-Host "Instalaria o modelo $($Modelos[$e.modelo].nome) com $($e.motores -join ' ou ')."; exit 0 }
+  catch { Write-Host "Não deu certo: $($_.Exception.Message)"; exit 1 }
+}
 $eu = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
   Write-Host 'O Windows vai pedir permissão de administrador. Escolha Sim.'
@@ -96,19 +136,8 @@ try {
   } else {
     # ---------- Placa de vídeo ----------
     Write-Step 'Conferindo a placa de vídeo'
-    $placa = $null
-    $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-    if ($smi) {
-      $linha = & $smi.Source --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits | Select-Object -First 1
-      if ($LASTEXITCODE -eq 0 -and $linha) { $c = $linha -split ',\s*'; $placa = @{ nome = $c[0]; mb = [int]$c[1]; driver = [version]($c[2] + '.0') } }
-    }
-    if ($placa) { Write-Host "$($placa.nome), $([math]::Round($placa.mb / 1024)) GB, driver $($placa.driver.Major).$($placa.driver.Minor)" }
-    $tentar = if ($Motor -ne 'auto') { @($Motor) } elseif ($placa -and $placa.driver -ge [version]'551.61') { @('cuda', 'vulkan') } else { @('vulkan') }
-    if ($Modelo -eq 'auto') {
-      if ($Motor -ne 'cpu' -and -not $placa) { throw 'Não encontrei uma placa de vídeo NVIDIA. Sem ela, as respostas demorariam demais.' }
-      $Modelo = if ($placa -and $placa.mb -ge 7600) { 'grande' } elseif ($placa -and $placa.mb -ge 5600) { 'medio' } else { throw 'A placa de vídeo tem pouca memória. São precisos pelo menos 6 GB.' }
-    }
-    $m = $Modelos[$Modelo]
+    $escolha = Get-Choice
+    $m = $Modelos[$escolha.modelo]
 
     # ---------- Modelo ----------
     if (-not $Pasta) {
@@ -139,7 +168,7 @@ try {
     # ---------- Motor ----------
     $deu = $false
     $motivo = ''
-    foreach ($tipo in $tentar) {
+    foreach ($tipo in $escolha.motores) {
       Write-Step "Instalando o motor ($tipo)"
       try {
         if (Test-Path $Config) { Remove-Item $Config -Force }

@@ -58,7 +58,8 @@ nenhum aviso sai: a queda aparece quando ele volta.
 
 PATRICK COM IA (OPCIONAL)
 O Patrick passa a conversar, com uma IA que roda neste PC. Nenhuma
-pergunta sai daqui. Precisa de uma placa NVIDIA com 6 GB ou mais; com
+pergunta sai daqui. Precisa de uma placa de vídeo com 6 GB ou mais,
+de preferência NVIDIA; com
 8 GB, ele usa um modelo melhor. Ocupa até 7 GB em disco.
 1. Instale ou atualize o servidor primeiro.
 2. Dê dois cliques em "instalar-ia.bat" e espere o download.

@@ -71,6 +71,25 @@ jobs:
           & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet
           if ($LASTEXITCODE -ne 0) { exit 1 }
           node servidor/test/instalado.mjs conferir
+      - name: A IA reconhece a placa de vídeo, sem instalar nada
+        run: |
+          $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
+          $falsa = New-Item -ItemType Directory "$env:RUNNER_TEMP\placa"
+          $antes = $env:PATH
+          $env:PATH = "$falsa;$antes"
+          function Test-Card([string[]]$Linhas, [int]$Codigo, [string]$Espera) {
+            [IO.File]::WriteAllLines("$falsa\nvidia-smi.cmd", @('@echo off') + ($Linhas | ForEach-Object { "echo $_" }) + "exit /b $Codigo")
+            $texto = (powershell -NoProfile -ExecutionPolicy Bypass -File $ia -SoConferir) -join ' '
+            if ($texto -notmatch $Espera) { throw "Esperava '$Espera' e veio '$texto'" }
+            $texto
+          }
+          Test-Card 'NVIDIA GeForce RTX 3060 Ti, 8192, 621.47' 0 '3060 Ti, 8 GB, driver 621\.47 .*9B com cuda ou vulkan'
+          Test-Card 'NVIDIA GeForce GTX 1050, 2048, 621.47', 'NVIDIA GeForce RTX 2060, 6144, 535.98' 0 'RTX 2060, 6 GB, driver 535\.98 .*4B com vulkan'
+          Test-Card 'NVIDIA GeForce GTX 1050, 2048, 621.47' 0 'GTX 1050 tem pouca'
+          # O nvidia-smi falhou: vale o que o Windows sabe, e nesta máquina não há placa que sirva.
+          Test-Card 'NVIDIA-SMI has failed' 9 'nenhuma placa|pouca mem'
+          $env:PATH = $antes
+          exit 0
       - name: Instalar a IA do Patrick, com o motor de verdade e um modelo pequeno, e conversar
         run: |
           $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
