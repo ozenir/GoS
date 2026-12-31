@@ -6,7 +6,7 @@ import { Txt } from '../components/Txt';
 import { font, radius, space, useTheme } from '../theme';
 
 /** Recado curto do Patrick: a dica e o convite para experimentar. */
-export function Hint({ icon, label, text, strong, solid }: { icon: 'lightbulb' | 'pointer'; label: string; text: string; strong?: boolean; /** Sobre um cartão opaco, onde o vidro não aparece. */ solid?: boolean }) {
+export function Hint({ icon, label, text, strong, solid }: { icon: 'lightbulb' | 'toque'; label: string; text: string; strong?: boolean; /** Sobre um cartão opaco, onde o vidro não aparece. */ solid?: boolean }) {
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 10, padding: space.md, borderRadius: radius.md, backgroundColor: strong ? c.glassBand[0] : solid ? c.fill : c.glassFill }}>

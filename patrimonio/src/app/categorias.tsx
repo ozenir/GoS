@@ -38,7 +38,7 @@ export default function Categorias() {
       {waiting && !viewOnly ? (
         <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-            <Icon name="sparkles" size={24} color={c.accent} />
+            <Icon name="faisca" size={24} color={c.accent} />
             <Txt variant="headline" style={{ flex: 1 }}>{plural(waiting)} {waiting === 1 ? 'cabe' : 'cabem'} em uma categoria mais precisa</Txt>
           </View>
           <Txt variant="callout" tone="secondary">O app ganhou categorias novas. Veja a sugestão e escolha o que muda.</Txt>

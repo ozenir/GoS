@@ -79,7 +79,7 @@ export default function NovaMeta() {
         <MoneyField label="Aporte mensal" value={monthly} onChange={setMonthly} />
       </Group>
       <Group footer={g.investment ? `O acumulado da meta é o valor de hoje do investimento: ${formatMoney(g.goal.saved)}.` : choice.place ? undefined : 'CDB, Tesouro, LCI, poupança: compare quanto cada um junta até o prazo.'}>
-        <Row first icon="landmark" title="Onde guardar" sub={g.investment?.name ?? (choice.place ? placeName(choice.place) : 'Escolher')} chevron onPress={() => { Keyboard.dismiss(); setPlacing(true); }} />
+        <Row first icon="banco" title="Onde guardar" sub={g.investment?.name ?? (choice.place ? placeName(choice.place) : 'Escolher')} chevron onPress={() => { Keyboard.dismiss(); setPlacing(true); }} />
       </Group>
       <GoalPlaceSheet visible={placing} onClose={() => setPlacing(false)} goal={liveGoal(draft, today, market).goal} onPick={(c) => { if (g.investment && !c.investmentId) setSaved(g.goal.saved); setChoice(c); setPlacing(false); }} />
       <View style={{ gap: space.sm }}>
@@ -89,7 +89,7 @@ export default function NovaMeta() {
       </View>
       {target > 0 && g.requiredMonthly > monthly ? (
         <View style={{ gap: space.md }}>
-          <Notice icon="calculator"><NeedText g={g} plain /></Notice>
+          <Notice icon="calculadora"><NeedText g={g} plain /></Notice>
           <Button small kind="secondary" label="Usar esse aporte" onPress={() => setMonthly(g.requiredMonthly)} style={{ alignSelf: 'center' }} />
         </View>
       ) : null}

@@ -16,10 +16,10 @@ import { haptic } from '@/ui/haptics';
 import { space, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
 
-const ICON: Record<ReportKind, IconName> = { mensal: 'file-chart-column', transacoes: 'receipt-text', categorias: 'chart-pie', patrimonio: 'landmark', investimentos: 'chart-line', orcamento: 'target' };
+const ICON: Record<ReportKind, IconName> = { mensal: 'file-chart-column', transacoes: 'extrato', categorias: 'chart-pie', patrimonio: 'gem', investimentos: 'chart-line', orcamento: 'alvo' };
 
 export default function Relatorios() {
-  const { c } = useTheme();
+  const { c, cat } = useTheme();
   const state = usePeriodState('mes');
   const [kind, setKind] = useState<ReportKind>('mensal');
   const [format, setFormat] = useState<ReportFormat>('pdf');
@@ -49,7 +49,7 @@ export default function Relatorios() {
       </View>
       <Spot id="relatorios.tipos" style={{ gap: space.xl }}>
       <Group title="O que exportar">
-        {REPORTS.map((r, i) => <Row key={r.kind} first={i === 0} icon={ICON[r.kind]} title={r.label} sub={r.description} selected={kind === r.kind} onPress={() => { haptic.select(); setKind(r.kind); }} />)}
+        {REPORTS.map((r, i) => <Row key={r.kind} first={i === 0} icon={ICON[r.kind]} iconColor={cat(i)} title={r.label} sub={r.description} selected={kind === r.kind} onPress={() => { haptic.select(); setKind(r.kind); }} />)}
       </Group>
       <Segmented label="Formato" value={format} onChange={setFormat} options={[{ value: 'pdf', label: 'PDF' }, { value: 'xlsx', label: 'Excel' }, { value: 'csv', label: 'CSV' }]} />
       </Spot>

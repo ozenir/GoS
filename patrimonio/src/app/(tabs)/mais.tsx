@@ -60,12 +60,12 @@ export default function Mais() {
       <Group title="Análise">
         <Row first icon="file-chart-column" iconColor={cat(6)} title="Relatório mensal" href="/relatorio-mensal" />
         <Row icon="download" iconColor={cat(6)} title="Relatórios e exportações" href="/relatorios" />
-        <Row icon="activity" iconColor={cat(7)} title="Saúde financeira" href="/saude" />
-        <Row icon="calculator" iconColor={cat(1)} title="Simuladores" href="/simuladores" />
+        <Row icon="medidor" iconColor={cat(7)} title="Saúde financeira" href="/saude" />
+        <Row icon="calculadora" iconColor={cat(1)} title="Simuladores" href="/simuladores" />
       </Group>
       <Group>
-        <Row first icon="upload" title="Importar extrato" href="/importar" />
-        <Row icon="settings" title="Configurações" href="/configuracoes" />
+        <Row first icon="upload" iconColor={cat(4)} title="Importar extrato" href="/importar" />
+        <Row icon="settings" iconColor={cat(0)} title="Configurações" href="/configuracoes" />
       </Group>
       <Txt variant="caption" tone="tertiary" align="center">Patrimônio {Constants.expoConfig?.version ?? '1.0.0'}</Txt>
     </TabScreen>

@@ -1,13 +1,18 @@
-import { type ButtonHTMLAttributes, createElement, type InputHTMLAttributes, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { act, ApiError, type AppEvent, call, type State, type TrailEvent } from './api.ts';
-import { type IconName, PATHS } from './icons.ts';
+import { artOf, type IconName } from './icons.ts';
 import { appEvent, detail, moment, STATE, type Tone, trailEvent } from './text.ts';
 
-export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {PATHS[name].map(([t, a], i) => createElement(t as string, { key: i, ...(a as object) }))}
-  </svg>
-);
+export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => {
+  const { line, soft, solid } = artOf(name);
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {soft ? <path d={soft} fillOpacity={0.2} /> : null}
+      {line ? <path d={line} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {solid ? <path d={solid} /> : null}
+    </svg>
+  );
+};
 
 // ───────────── Dados ─────────────
 

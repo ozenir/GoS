@@ -29,7 +29,7 @@ const BODY: Record<SimulatorId, () => ReactNode> = {
 export default function Simulador() {
   const { id } = useLocalSearchParams<{ id: SimulatorId }>();
   const info = SIMULATORS.find((s) => s.id === id);
-  if (!info) return <Screen title="Simulador"><EmptyState icon="calculator" title="Simulador não encontrado" body="Escolha outro na lista." action="Voltar" onAction={goBack} /></Screen>;
+  if (!info) return <Screen title="Simulador"><EmptyState icon="calculadora" title="Simulador não encontrado" body="Escolha outro na lista." action="Voltar" onAction={goBack} /></Screen>;
   const Body = BODY[info.id];
   return (
     <Screen title={info.title}>

@@ -12,7 +12,7 @@ import { useMode, useViewOnly } from '../domain/Spaces';
 import { TABS } from '../navigation';
 import { elevation, font, radius, space, useLayout, useTheme } from '../theme';
 import { Spot } from '../tour/Spot';
-import { Icon } from './Icon';
+import { ClassicIcon, Icon } from './Icon';
 import { Logo } from './Logo';
 import { Press } from './Press';
 import { Bar } from './Screen';
@@ -33,7 +33,7 @@ export function AddButton({ size = BAR }: { size?: number }) {
       onPress={() => router.push('/nova/transacao')}
       style={{ width: size, height: size, borderRadius: size / 2, boxShadow: isDark ? '0px 8px 24px rgba(20,40,255,0.35)' : '0px 8px 22px rgba(20,40,255,0.32)' }}>
       <LinearGradient colors={['#4AB0FF', '#2A6BFF', '#0B1EFF']} locations={[0, 0.45, 1]} start={{ x: 0.1, y: 0.9 }} end={{ x: 0.9, y: 0.1 }} style={{ flex: 1, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="plus" size={size * 0.45} color="#FFFFFF" strokeWidth={2} />
+        <ClassicIcon name="plus" size={size * 0.45} color="#FFFFFF" strokeWidth={2} />
       </LinearGradient>
     </Press>
   );
@@ -69,7 +69,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                     navigateToTab(route.key);
                   }}
                   style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 44, height: BAR, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                  <Icon name={tab.icon} size={22} color={color} strokeWidth={focused ? 2 : 1.6} />
+                  <ClassicIcon name={tab.icon} size={22} color={color} strokeWidth={focused ? 2 : 1.6} />
                   <Txt variant="micro" color={color} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ fontSize: compact ? 9.2 : 10, lineHeight: 12, letterSpacing: -0.15, fontFamily: focused ? font.bold : font.semibold }}>{tab.label}</Txt>
                 </Press>
               );
@@ -100,7 +100,7 @@ export function Rail() {
             return (
               <Press key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected: on }} onPress={() => router.navigate(tab.href)} style={{ alignItems: 'center', gap: 5, paddingVertical: 10 }}>
                 <View style={{ width: 48, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accentSoft : 'transparent' }}>
-                  <Icon name={tab.icon} size={23} color={on ? c.accent : c.text} strokeWidth={on ? 1.9 : 1.6} />
+                  <ClassicIcon name={tab.icon} size={23} color={on ? c.accent : c.text} strokeWidth={on ? 1.9 : 1.6} />
                 </View>
                 <Txt variant="micro" tone={on ? 'accent' : 'secondary'} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 10.5, letterSpacing: -0.1 }}>{tab.label}</Txt>
               </Press>
@@ -135,10 +135,10 @@ function ModeBadge({ size }: { size: number }) {
   const { c } = useTheme();
   const mode = useMode();
   if (!mode) return null;
-  const shared = mode.icon === 'house';
+  const shared = mode.icon === 'casa-nossa';
   return (
     <View style={{ position: 'absolute', right: -size * 0.24, bottom: -size * 0.18, width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: c.surface, backgroundColor: shared ? c.accent : c.textSecondary, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={mode.icon} size={size * 0.54} color={shared ? '#FFFFFF' : c.surface} strokeWidth={2.6} />
+      <Icon name={shared ? 'house' : 'lock'} size={size * 0.54} color={shared ? '#FFFFFF' : c.surface} strokeWidth={2.6} />
     </View>
   );
 }

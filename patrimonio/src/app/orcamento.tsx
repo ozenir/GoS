@@ -42,7 +42,7 @@ export default function Orcamento() {
       <MonthNav month={month} onChange={setMonth} max={current} min={shiftMonth(current, -14)} />
       {!b.lines.length ? (
         <Card>
-          <EmptyState compact icon="target" title="Defina limites para o mês" body="Comece por uma ou duas categorias, as que mais escapam do controle." action="Criar orçamento" onAction={() => setPicking(true)} {...(shared ? {} : { secondary: 'Montar com o Patrick', onSecondary: () => router.push('/plano') })} />
+          <EmptyState compact icon="chart-pie" title="Defina limites para o mês" body="Comece por uma ou duas categorias, as que mais escapam do controle." action="Criar orçamento" onAction={() => setPicking(true)} {...(shared ? {} : { secondary: 'Montar com o Patrick', onSecondary: () => router.push('/plano') })} />
         </Card>
       ) : (
         <>

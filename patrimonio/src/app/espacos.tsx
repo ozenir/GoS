@@ -105,7 +105,7 @@ export default function Espacos() {
         <Card style={{ gap: space.md }}>
           <Txt variant="headline">Comece pela casa</Txt>
           <Txt variant="callout" tone="secondary">Crie um espaço, cadastre nele a conta que paga as despesas de todos e convide quem mora com você. Cada pessoa entra com a própria conta, e o app mostra quem registrou o quê.</Txt>
-          <Button icon="house" label="Criar espaço" onPress={() => show('criar', null, 'Casa')} />
+          <Button icon="casa-nossa" label="Criar espaço" onPress={() => show('criar', null, 'Casa')} />
           <Button kind="plain" label="Entrar com um código" onPress={() => show('entrar')} />
         </Card>
         </Spot>

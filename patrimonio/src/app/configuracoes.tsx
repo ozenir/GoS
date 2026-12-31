@@ -23,7 +23,7 @@ import { ExportResult } from '@/ui/domain/ExportResult';
 import { Spot } from '@/ui/tour/Spot';
 
 export default function Configuracoes() {
-  const { c } = useTheme();
+  const { c, cat } = useTheme();
   const profile = useFinance((s) => s.profile);
   const settings = useFinance((s) => s.settings);
   const demo = useFinance((s) => s.demo);
@@ -91,7 +91,7 @@ export default function Configuracoes() {
       {linked && sharing ? (
         <Spot id="config.modo">
         <SpaceList title="Modo da conta" footer={spaces.length ? 'O app inteiro mostra só o que está no modo escolhido, e é nele que fica o que você registra.' : undefined}>
-          <Row icon="users" title="Espaços compartilhados" sub={spaces.length ? 'Pessoas e convites' : 'Para a família registrar junto'} chevron href="/espacos" />
+          <Row icon="casa-nossa" iconColor={cat(7)} title="Espaços compartilhados" sub={spaces.length ? 'Pessoas e convites' : 'Para a família registrar junto'} chevron href="/espacos" />
         </SpaceList>
         </Spot>
       ) : null}
@@ -103,28 +103,28 @@ export default function Configuracoes() {
       </Spot>
       <Spot id="config.privacidade">
       <Group title="Privacidade" footer={canLock ? 'Ao sair do app, a tela é coberta e a volta pede biometria ou senha.' : Platform.OS === 'web' ? 'O bloqueio usa a biometria do celular e não funciona no navegador.' : 'Para bloquear o app, ative biometria ou senha nos ajustes deste aparelho.'}>
-        <Row first icon="eye-off" title="Ocultar valores" trailing={<Toggle label="Ocultar valores" value={settings.hideValues} onChange={(hideValues) => setSettings({ hideValues })} />} />
-        <Row icon="fingerprint-pattern" title="Bloquear o app" trailing={<Toggle label="Bloquear o app" disabled={!canLock && !settings.appLock} value={settings.appLock} onChange={toggleLock} />} />
+        <Row first icon="eye-off" iconColor={cat(0)} title="Ocultar valores" trailing={<Toggle label="Ocultar valores" value={settings.hideValues} onChange={(hideValues) => setSettings({ hideValues })} />} />
+        <Row icon="fingerprint-pattern" iconColor={cat(2)} title="Bloquear o app" trailing={<Toggle label="Bloquear o app" disabled={!canLock && !settings.appLock} value={settings.appLock} onChange={toggleLock} />} />
       </Group>
       </Spot>
       <Group title="Categorias">
-        <Row first icon="tags" title="Categorias" value={ownCategories ? (ownCategories === 1 ? '1 sua' : `${ownCategories} suas`) : undefined} chevron href="/categorias" />
-        <Row icon="lightbulb" title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
+        <Row first icon="tags" iconColor={cat(6)} title="Categorias" value={ownCategories ? (ownCategories === 1 ? '1 sua' : `${ownCategories} suas`) : undefined} chevron href="/categorias" />
+        <Row icon="lightbulb" iconColor={cat(1)} title="Regras aprendidas" value={String(rules.length)} chevron onPress={() => setShowRules(true)} />
       </Group>
       <Install />
       <Spot id="config.servidor">
       <Group title={linked ? 'Conta' : 'Servidor'} footer={linked ? undefined : 'Os mesmos dados em todos os seus aparelhos, com backup automático no seu PC.'}>
         {linked
-          ? <Row first icon="shield-check" title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />
-          : <Row first icon="refresh-cw" title="Sincronização" value="Desligada" chevron href="/servidor" />}
-        {manager ? <Row icon="users" title="Usuários" chevron href="/usuarios" /> : null}
+          ? <Row first icon="shield-check" iconColor={cat(4)} title="Conta e segurança" sub={user} value={SYNC[sync].short} chevron href="/servidor" />
+          : <Row first icon="refresh-cw" iconColor={cat(4)} title="Sincronização" value="Desligada" chevron href="/servidor" />}
+        {manager ? <Row icon="users" iconColor={cat(5)} title="Usuários" chevron href="/usuarios" /> : null}
       </Group>
       </Spot>
       <Spot id="config.backup" style={{ gap: space.md }}>
       <Group title="Seus dados" footer={shared ? `O backup leva só o que está em ${shared.name}, sem criptografia. Para restaurar um, volte para o Pessoal.` : 'O backup contém todos os seus dados, sem criptografia. Guarde em um lugar seguro.'}>
-        <Row first icon="upload" title="Exportar backup" onPress={() => attempt(async () => { setOut(null); setOut(await exportBackup()); })} chevron />
+        <Row first icon="upload" iconColor={cat(2)} title="Exportar backup" onPress={() => attempt(async () => { setOut(null); setOut(await exportBackup()); })} chevron />
         {shared ? null : <Row
-          icon="history"
+          icon="history" iconColor={cat(5)}
           title="Restaurar backup"
           chevron
           onPress={() => attempt(async () => {

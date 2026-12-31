@@ -65,7 +65,7 @@ export default function RelatorioMensal() {
           <SectionHeader title="O que fazer agora" />
           {r.recommendations.map((t) => (
             <View key={t} style={{ flexDirection: 'row', gap: space.md }}>
-              <View style={{ marginTop: 1 }}><Icon name="sparkles" size={19} color={c.accent} /></View>
+              <View style={{ marginTop: 1 }}><Icon name="faisca" size={19} color={c.accent} /></View>
               <Txt variant="callout" style={{ flex: 1 }}>{mask(t)}</Txt>
             </View>
           ))}

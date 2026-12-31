@@ -78,7 +78,7 @@ export function GoalPlaceGroup({ g }: { g: GoalProgress }) {
           <>
             <Row
               first
-              leading={bank ? <BankBadge institutionId={bank} size={36} /> : undefined} icon={bank ? undefined : 'landmark'}
+              leading={bank ? <BankBadge institutionId={bank} size={36} /> : undefined} icon={bank ? undefined : 'banco'}
               title={g.investment?.name ?? placeName(place)}
               sub={[g.investment ? placeName(place) : null, bank ? institutionById(bank).name : null].filter(Boolean).join(' · ') || 'Toque para comparar ou trocar'}
               chevron onPress={() => setOpen(true)} a11y={`Onde guardar: ${placeName(place)}. Trocar`}
@@ -86,7 +86,7 @@ export function GoalPlaceGroup({ g }: { g: GoalProgress }) {
             <Row title="Rende em média" sub={p.priced ? 'Por ano até o prazo, já sem imposto' : 'Por ano, a hipótese que você escolheu'} value={formatPct(p.netRate)} />
             <Row title={p.realRate < 0 ? 'Abaixo da inflação' : 'Acima da inflação'} sub="O quanto você ganha de verdade por ano" value={signedPct(p.realRate)} />
           </>
-        ) : <Row first icon="landmark" title="Escolher onde guardar" sub="Compare CDB, Tesouro, LCI e poupança no seu prazo" chevron onPress={() => setOpen(true)} />}
+        ) : <Row first icon="banco" title="Escolher onde guardar" sub="Compare CDB, Tesouro, LCI e poupança no seu prazo" chevron onPress={() => setOpen(true)} />}
       </Group>
       </Spot>
       <GoalPlaceSheet visible={open} onClose={() => setOpen(false)} goal={g.goal} onPick={save} />

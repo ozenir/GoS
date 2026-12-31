@@ -2,7 +2,7 @@ import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-n
 
 import { elevation, font, radius, space, useTheme } from '../theme';
 import type { haptic } from '../haptics';
-import { Icon, type IconName } from './Icon';
+import { ClassicIcon, type ClassicName, Icon, type IconName } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
@@ -58,7 +58,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, busy,
 }
 
 /** Quadrado branco arredondado com ícone fino, como os botões da referência. */
-export function IconButton({ icon, label, onPress, size = 44, badge, flat, color, selected }: { icon: IconName; label: string; onPress: () => void; size?: number; badge?: number; flat?: boolean; color?: string; selected?: boolean }) {
+export function IconButton({ icon, classic, label, onPress, size = 44, badge, flat, color, selected }: { label: string; onPress: () => void; size?: number; badge?: number; flat?: boolean; color?: string; selected?: boolean } & ({ icon: IconName; classic?: undefined } | { /** Só no alto do Início. */ classic: ClassicName; icon?: undefined })) {
   const { c, isDark } = useTheme();
   return (
     <Press
@@ -70,7 +70,7 @@ export function IconButton({ icon, label, onPress, size = 44, badge, flat, color
         { width: size, height: size, borderRadius: radius.md + 1, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: flat ? 'transparent' : c.surface },
         flat ? null : elevation(c, isDark, 1),
       ]}>
-      <Icon name={icon} size={21} color={color} />
+      {icon ? <Icon name={icon} size={22} color={color} /> : <ClassicIcon name={classic} size={21} color={color} />}
       {badge ? (
         <View style={{ position: 'absolute', top: 7, right: 7, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, backgroundColor: isDark ? '#FF7D98' : c.negative, alignItems: 'center', justifyContent: 'center' }}>
           <Txt variant="micro" color={isDark ? '#1B0A10' : '#FFFFFF'} maxFontSizeMultiplier={1} style={{ fontSize: 9.5, lineHeight: 12, letterSpacing: 0 }}>
@@ -83,12 +83,12 @@ export function IconButton({ icon, label, onPress, size = 44, badge, flat, color
 }
 
 /** Ação rápida: quadrado + legenda. */
-export function ActionTile({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+export function ActionTile({ icon, label, onPress }: { icon: ClassicName; label: string; onPress: () => void }) {
   const { c, isDark } = useTheme();
   return (
     <Press accessibilityLabel={label} onPress={onPress} to={0.94} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
       <View style={[{ width: 56, height: 56, borderRadius: 18, borderCurve: 'continuous', backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }, elevation(c, isDark, 1)]}>
-        <Icon name={icon} size={23} />
+        <ClassicIcon name={icon} size={23} />
       </View>
       <Txt variant="caption" tone="secondary" align="center" fit maxFontSizeMultiplier={1.15} style={{ width: '100%' }}>{label}</Txt>
     </Press>

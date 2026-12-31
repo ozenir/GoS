@@ -40,7 +40,7 @@ export default function Patrimonio() {
   if (empty) {
     return (
       <TabScreen title="Patrimônio">
-        <Spot id="patrimonio.vazio"><Card><EmptyState compact icon="landmark" title="Seu patrimônio, por inteiro" body="Some contas, investimentos e bens, desconte as dívidas. É esse número que importa." action="Adicionar conta" onAction={() => router.push('/nova/conta')} secondary="Adicionar bem" onSecondary={() => router.push('/nova/bem')} /></Card></Spot>
+        <Spot id="patrimonio.vazio"><Card><EmptyState compact icon="gem" title="Seu patrimônio, por inteiro" body="Some contas, investimentos e bens, desconte as dívidas. É esse número que importa." action="Adicionar conta" onAction={() => router.push('/nova/conta')} secondary="Adicionar bem" onSecondary={() => router.push('/nova/bem')} /></Card></Spot>
       </TabScreen>
     );
   }

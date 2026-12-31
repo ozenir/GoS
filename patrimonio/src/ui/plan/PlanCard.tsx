@@ -47,8 +47,8 @@ export function PatrickMenu() {
   const plan = usePlan();
   const learned = useFinance((s) => s.settings.tutorial?.length ?? 0);
   const items: { title: string; sub: string; icon: IconName; color: string; href: '/plano' | '/tutorial' }[] = [
-    ...(plan ? [{ title: plan.title, sub: plan.short, icon: 'target' as const, color: cat(0), href: '/plano' as const }] : []),
-    { title: 'Tutorial', sub: learned === 0 ? 'Conheça cada parte do app' : learned < CHAPTERS.length ? `${learned} de ${CHAPTERS.length} capítulos` : 'Reveja quando quiser', icon: 'book-open', color: cat(2), href: '/tutorial' },
+    ...(plan ? [{ title: plan.title, sub: plan.short, icon: 'alvo' as const, color: cat(0), href: '/plano' as const }] : []),
+    { title: 'Tutorial', sub: learned === 0 ? 'Conheça cada parte do app' : learned < CHAPTERS.length ? `${learned} de ${CHAPTERS.length} capítulos` : 'Reveja quando quiser', icon: 'livro', color: cat(2), href: '/tutorial' },
   ];
   return (
     <View style={{ flexDirection: bigText ? 'column' : 'row', gap: space.md }}>

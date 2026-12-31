@@ -87,7 +87,7 @@ export function ProposalsView({ a, style, onStyle, set, caption }: { a: PlanAnsw
           : `Os três fecham o mês e **cada real tem destino**. Eu começaria pelo **${STYLE_NAMES[rec.style]}**. ${rec.why}`} />
       {rescue ? null : (
         <Choices value={[style]} onPick={onStyle} options={all.map((x, i) => ({
-          value: x.style, label: x.style === rec.style ? `${STYLE_NAMES[x.style]} · recomendado` : STYLE_NAMES[x.style], icon: (['coffee', 'activity', 'flame'] as const)[i], slot: [4, 0, 1][i],
+          value: x.style, label: x.style === rec.style ? `${STYLE_NAMES[x.style]} · recomendado` : STYLE_NAMES[x.style], icon: (['folha', 'balanca', 'foguete'] as const)[i], slot: [4, 0, 1][i],
           sub: `${money(toFuture(x))} por mês para o futuro. ${x.cuts ? `Corta ${money(x.cuts)}.` : 'Sem cortes.'}`,
         }))} />
       )}
@@ -122,10 +122,10 @@ function Future({ a: x, p: q }: { a: PlanAnswers; p: PlanProposal }) {
   const debt = worst && x.debts.find((d) => d.id === worst.id);
   const rows: { key: string; icon: IconName; color: string; title: string; sub: string; value: number }[] = [];
   if (q.extraDebt && debt) rows.push({ key: 'd', icon: 'flame', color: cat(3), title: 'Adiantar a dívida cara', sub: `${DEBT_NAMES[debt.kind]}, além do que já paga`, value: q.extraDebt });
-  if (q.reserve) rows.push({ key: 'r', icon: 'umbrella', color: cat(4), title: 'Reserva de emergência', sub: `Até ${money(q.reserveTarget)}, ${reserveMonths(x)} meses do essencial`, value: q.reserve });
+  if (q.reserve) rows.push({ key: 'r', icon: 'boia', color: cat(4), title: 'Reserva de emergência', sub: `Até ${money(q.reserveTarget)}, ${reserveMonths(x)} meses do essencial`, value: q.reserve });
   for (const g of q.goals) {
     rows.push({
-      key: g.goal.id, icon: 'target', color: cat(6), title: g.goal.name, value: g.monthly,
+      key: g.goal.id, icon: 'alvo', color: cat(6), title: g.goal.name, value: g.monthly,
       sub: g.monthly ? `Pronta em ${g.date ? monthText(g.date) : 'data incerta'}${g.late ? `, depois do que você queria. No prazo, seriam ${money(g.needed)}` : ', no prazo'}` : g.later ? `Começa em ${formatMonth(g.later.from.slice(0, 7))} com ${money(g.later.monthly)} por mês${g.date ? ` e fica pronta em ${monthText(g.date)}` : ''}` : 'Espera o mês fechar',
     });
   }
@@ -271,7 +271,7 @@ function Places({ a, p, set }: { a: PlanAnswers; p: PlanProposal; set: (x: Parti
 // ───────────── Confirmar ─────────────
 
 const GROUPS: Record<PlanGroup, { title: string; icon: IconName; slot: number }> = {
-  limites: { title: 'Orçamento do mês', icon: 'chart-pie', slot: 0 }, metas: { title: 'Metas', icon: 'target', slot: 6 }, dividas: { title: 'Dívidas', icon: 'hand-coins', slot: 3 },
+  limites: { title: 'Orçamento do mês', icon: 'chart-pie', slot: 0 }, metas: { title: 'Metas', icon: 'alvo', slot: 6 }, dividas: { title: 'Dívidas', icon: 'hand-coins', slot: 3 },
   contas: { title: 'Contas e investimentos', icon: 'wallet', slot: 2 }, agenda: { title: 'Renda no calendário', icon: 'calendar-days', slot: 4 },
 };
 export function ConfirmView({ changes, on, onToggle }: { changes: PlanChange[]; on: ReadonlySet<PlanGroup>; onToggle: (g: PlanGroup) => void }) {

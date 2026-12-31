@@ -8,7 +8,7 @@ import { Button } from '../components/Button';
 import { Group } from '../components/Card';
 import { errorMessage, toast } from '../components/Feedback';
 import { SelectField, TextField } from '../components/Form';
-import { Icon, OwnTile } from '../components/Icon';
+import { ClassicIcon, Icon, OwnTile } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
@@ -84,7 +84,7 @@ export function CategoryForm({ kind, editing, name: suggested = '', onDone, onCa
             return (
               <View key={x} style={{ width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' }}>
                 <Press accessibilityRole="radio" accessibilityLabel={`Desenho ${i + 1} de ${CATEGORY_ICONS.length}`} accessibilityState={{ checked: on }} feedback="select" onPress={() => setIcon(x)} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? cat(slot) : 'transparent' }}>
-                  <Icon name={x} size={21} color={on ? '#FFFFFF' : c.textSecondary} strokeWidth={on ? 2 : 1.7} />
+                  <ClassicIcon name={x} size={21} color={on ? '#FFFFFF' : c.textSecondary} strokeWidth={on ? 2 : 1.7} />
                 </Press>
               </View>
             );

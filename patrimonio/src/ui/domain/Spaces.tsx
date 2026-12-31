@@ -9,7 +9,7 @@ import { Group } from '../components/Card';
 import { toast } from '../components/Feedback';
 import { Row } from '../components/Rows';
 import { haptic } from '../haptics';
-import { space } from '../theme';
+import { space, useTheme } from '../theme';
 import { capitalize } from './format';
 import { useAttempt } from './useAttempt';
 
@@ -39,6 +39,7 @@ export const useAuthor = (transactionId: string): string | undefined => useFinan
 
 /** Troca o modo da conta: só a pessoa, ou um espaço compartilhado. */
 export function SpaceList({ title, footer, children }: { title?: string; footer?: string; children?: ReactNode }) {
+  const { cat } = useTheme();
   const spaces = useSpaces();
   const open = useOpenSpace();
   const { error, attempt } = useAttempt();
@@ -52,7 +53,7 @@ export function SpaceList({ title, footer, children }: { title?: string; footer?
     <View style={{ gap: space.md }}>
       <Group title={title} footer={footer}>
         <Row first icon="lock" title="Pessoal" sub="Só você vê" selected={!open} onPress={() => go(null, 'Pessoal')} />
-        {spaces.map((x) => <Row key={x.id} icon="house" title={x.name} sub={x.access === 'ver' ? 'Compartilhado, você só vê' : 'Compartilhado'} selected={open?.id === x.id} onPress={() => go(x.id, x.name)} />)}
+        {spaces.map((x) => <Row key={x.id} icon="casa-nossa" iconColor={cat(7)} title={x.name} sub={x.access === 'ver' ? 'Compartilhado, você só vê' : 'Compartilhado'} selected={open?.id === x.id} onPress={() => go(x.id, x.name)} />)}
         {children}
       </Group>
       <InlineError message={error} />
@@ -61,10 +62,10 @@ export function SpaceList({ title, footer, children }: { title?: string; footer?
 }
 
 /** Qual modo está aberto. Nada para quem não participa de nenhum espaço: não há o que distinguir. */
-export function useMode(): { name: string; icon: 'house' | 'lock' } | null {
+export function useMode(): { name: string; icon: 'casa-nossa' | 'lock' } | null {
   const some = useSpaces().length > 0;
   const open = useOpenSpace();
-  return open ? { name: open.name, icon: 'house' } : some ? { name: 'Pessoal', icon: 'lock' } : null;
+  return open ? { name: open.name, icon: 'casa-nossa' } : some ? { name: 'Pessoal', icon: 'lock' } : null;
 }
 
 /** Sem o botão de adicionar, a pessoa precisa saber o porquê. */
@@ -75,7 +76,7 @@ export function ViewOnlyTag() {
 /** Nas telas de dentro e nos formulários: em qual espaço isto vai ficar. */
 export function SpaceTag() {
   const open = useOpenSpace();
-  return open ? <Tag label={open.name} icon="house" tone="accent" /> : null;
+  return open ? <Tag label={open.name} icon="casa-nossa" tone="accent" /> : null;
 }
 
 /** Avisa quem perdeu o acesso a um espaço e sai das telas que mostravam algo dele. */

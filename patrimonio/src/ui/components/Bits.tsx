@@ -105,7 +105,7 @@ export function Delta({ value, text, goodWhenUp = true, suffix, variant = 'sub' 
   const color = good === null ? c.textSecondary : good ? c.positive : c.negative;
   return (
     <View accessible accessibilityLabel={`${flat ? 'Estável' : value > 0 ? 'Alta de' : 'Queda de'} ${text.replace(/^[+\-−]/, '')}${suffix ? ` ${suffix}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, flexWrap: 'wrap' }}>
-      <Icon name={flat ? 'minus' : value > 0 ? 'arrow-up-right' : 'arrow-down-right'} size={variant === 'headline' ? 18 : 15} color={color} strokeWidth={2.2} />
+      <Icon name={flat ? 'minus' : value > 0 ? 'subiu' : 'desceu'} size={variant === 'headline' ? 18 : 15} color={color} strokeWidth={2.2} />
       <Txt variant={variant} color={color} style={{ fontFamily: font.semibold }}>{text}</Txt>
       {suffix ? <Txt variant={variant === 'headline' ? 'sub' : variant} tone="secondary">{suffix}</Txt> : null}
     </View>

@@ -157,7 +157,7 @@ function Extrato() {
         ListEmptyComponent={
           <View style={wrap}>
             {total === 0 ? (
-              <EmptyState icon="receipt-text" title="Tudo começa aqui" body="Registre o que entra e o que sai, ou importe um extrato em OFX ou CSV." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} secondary="Importar extrato" onSecondary={() => router.push('/importar')} />
+              <EmptyState icon="extrato" title="Tudo começa aqui" body="Registre o que entra e o que sai, ou importe um extrato em OFX ou CSV." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} secondary="Importar extrato" onSecondary={() => router.push('/importar')} />
             ) : (
               <EmptyState icon="search" title="Nada encontrado" body="Tente outra palavra ou remova algum filtro." action="Limpar busca e filtros" onAction={() => { setQuery(''); setFilters({}); router.setParams({ categoria: undefined, conta: undefined, cartao: undefined, marca: undefined }); }} />
             )}

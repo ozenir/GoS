@@ -83,7 +83,7 @@ export function Onboarding() {
 
           <Animated.View entering={enter(2)} style={{ gap: space.md }}>
             <Choice primary icon="sprout" title="Começar do zero" body="Cadastre suas contas e veja tudo ganhar forma." onPress={() => begin(false)} />
-            {host.hosted ? null : <Choice icon="sparkles" title="Explorar com dados de demonstração" body="Um ano de movimentações fictícias, sempre identificadas. Apague quando quiser." onPress={() => begin(true)} />}
+            {host.hosted ? null : <Choice icon="faisca" title="Explorar com dados de demonstração" body="Um ano de movimentações fictícias, sempre identificadas. Apague quando quiser." onPress={() => begin(true)} />}
             {host.kind === 'web' ? null : <Button kind="plain" label="Já uso em outro aparelho" onPress={() => setServer(true)} />}
           </Animated.View>
 

@@ -33,7 +33,7 @@ export function Row({ title, sub, icon, iconColor, leading, value, trailing, ton
   const { c } = useTheme();
   const { bigText } = useLayout();
   const press = onPress ?? (href ? () => router.push(href) : undefined);
-  const lead = leading ?? (icon ? <Tile icon={icon} color={iconColor ?? c.textSecondary} size={36} /> : null);
+  const lead = leading ?? (icon ? <Tile icon={icon} color={iconColor ?? (tone === 'negative' ? c.negative : c.accent)} size={36} /> : null);
   const showChevron = chevron ?? !!href;
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: gutter, paddingVertical: 11, minHeight: 54 }}>

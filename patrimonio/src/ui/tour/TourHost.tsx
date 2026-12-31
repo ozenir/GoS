@@ -368,7 +368,7 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
       </View>
       <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: tight ? 10 : space.md }}>
         <Txt variant="callout"><Rich text={named(text.body, name)} /></Txt>
-        {step?.play ? <Hint icon="pointer" label="Experimente" text={step.play} strong /> : null}
+        {step?.play ? <Hint icon="toque" label="Experimente" text={step.play} strong /> : null}
         {step?.tip ? <Hint icon="lightbulb" label="Dica" text={step.tip} /> : null}
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingBottom: tight ? space.md : space.lg, gap: tight ? 10 : space.md }}>

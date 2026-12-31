@@ -1,8 +1,8 @@
 import type { Href } from 'expo-router';
 
-import type { IconName } from './icons';
+import type { ClassicName } from './icons';
 
-export interface NavItem { key: string; label: string; href: Href; icon: IconName; match: string[] }
+export interface NavItem { key: string; label: string; href: Href; icon: ClassicName; match: string[] }
 
 export const TABS: NavItem[] = [
   { key: 'index', label: 'Início', href: '/', icon: 'house', match: ['/'] },

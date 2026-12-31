@@ -46,7 +46,7 @@ function BudgetCard() {
   const pct = b.budget ? b.spent / b.budget : 0;
   const left = b.budget - b.spent;
   if (!b.lines.length) {
-    return <Card><EmptyState compact icon="target" title="Orçamento do mês" body="Dê um limite para cada categoria e veja quanto ainda pode gastar." {...(shared ? { action: 'Criar orçamento', onAction: () => router.push('/orcamento') } : { action: 'Montar com o Patrick', onAction: () => router.push('/plano'), secondary: 'Criar do meu jeito', onSecondary: () => router.push('/orcamento') })} /></Card>;
+    return <Card><EmptyState compact icon="chart-pie" title="Orçamento do mês" body="Dê um limite para cada categoria e veja quanto ainda pode gastar." {...(shared ? { action: 'Criar orçamento', onAction: () => router.push('/orcamento') } : { action: 'Montar com o Patrick', onAction: () => router.push('/plano'), secondary: 'Criar do meu jeito', onSecondary: () => router.push('/orcamento') })} /></Card>;
   }
   const over = b.lines.filter((l) => l.status === 'estourado').length;
   return (
@@ -122,19 +122,21 @@ function GoalsCard() {
 
 function HealthRow() {
   const h = useHealthScore();
+  const { cat } = useTheme();
   const has = useFinance((s) => s.transactions.length > 0);
   if (!has) return null;
   return (
     <Group>
-      <Row first icon="activity" title="Saúde financeira" sub={h.label} value={`${h.score}/100`} href="/saude" />
+      <Row first icon="medidor" iconColor={cat(7)} title="Saúde financeira" sub={h.label} value={`${h.score}/100`} href="/saude" />
     </Group>
   );
 }
 
 function Simulators() {
+  const { cat } = useTheme();
   return (
     <Group title="Simuladores">
-      {SIMULATORS.slice(0, 4).map((s, i) => <Row key={s.id} first={i === 0} icon={s.icon} title={s.title} sub={s.body} href={`/simuladores/${s.id}`} />)}
+      {SIMULATORS.slice(0, 4).map((s, i) => <Row key={s.id} first={i === 0} icon={s.icon} iconColor={cat(i)} title={s.title} sub={s.body} href={`/simuladores/${s.id}`} />)}
       <Row title="Ver todos os simuladores" href="/simuladores" />
     </Group>
   );

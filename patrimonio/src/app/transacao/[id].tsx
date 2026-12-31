@@ -48,7 +48,7 @@ export default function Detalhe() {
   if (!t) {
     return (
       <Screen title="Movimentação">
-        <EmptyState icon="receipt-text" title="Movimentação não encontrada" body="Ela pode ter sido excluída." action="Voltar" onAction={goBack} />
+        <EmptyState icon="extrato" title="Movimentação não encontrada" body="Ela pode ter sido excluída." action="Voltar" onAction={goBack} />
       </Screen>
     );
   }

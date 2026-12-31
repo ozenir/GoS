@@ -84,7 +84,7 @@ export default function Inicio() {
         <>
           <Hero />
           <QuickActions />
-          <EmptyCard icon="receipt-text" title="Nenhuma movimentação ainda" body="Registre a primeira compra ou importe o extrato do seu banco. Os gráficos aparecem a partir daí." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} secondary="Importar extrato" onSecondary={() => router.push('/importar')} />
+          <EmptyCard icon="extrato" title="Nenhuma movimentação ainda" body="Registre a primeira compra ou importe o extrato do seu banco. Os gráficos aparecem a partir daí." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} secondary="Importar extrato" onSecondary={() => router.push('/importar')} />
         </>
       ) : wide ? (
         <View style={{ flexDirection: 'row', gap: space.xxl, alignItems: 'flex-start' }}>
@@ -128,9 +128,9 @@ function Header() {
           <Icon name="search" size={19} color={c.textSecondary} />
           <Txt variant="callout" tone="secondary">Buscar movimentações</Txt>
         </Press>
-      ) : <IconButton icon="search" label="Buscar movimentações" onPress={search} />}
-      <Spot id="inicio.olho" radius={20}><IconButton icon={hidden ? 'eye-off' : 'eye'} label={hidden ? 'Mostrar valores' : 'Ocultar valores'} onPress={() => setSettings({ hideValues: !hidden })} /></Spot>
-      <Spot id="inicio.sino" radius={20}><IconButton icon="bell" label="Alertas" badge={urgent} onPress={() => router.push('/alertas')} /></Spot>
+      ) : <IconButton classic="search" label="Buscar movimentações" onPress={search} />}
+      <Spot id="inicio.olho" radius={20}><IconButton classic={hidden ? 'eye-off' : 'eye'} label={hidden ? 'Mostrar valores' : 'Ocultar valores'} onPress={() => setSettings({ hideValues: !hidden })} /></Spot>
+      <Spot id="inicio.sino" radius={20}><IconButton classic="bell" label="Alertas" badge={urgent} onPress={() => router.push('/alertas')} /></Spot>
     </View>
   );
 }
@@ -349,7 +349,7 @@ function FirstSteps() {
     { icon: 'wallet' as const, title: 'Cadastre sua conta', body: 'Informe o saldo de hoje. É o ponto de partida.', href: '/nova/conta' as const },
     { icon: 'credit-card' as const, title: 'Inclua seus cartões', body: 'Acompanhe limite, faturas e parcelas.', href: '/nova/cartao' as const },
     { icon: 'chart-line' as const, title: 'Some seus investimentos', body: 'Patrimônio é mais do que saldo em conta.', href: '/nova/investimento' as const },
-    { icon: 'target' as const, title: 'Defina uma meta', body: 'Uma reserva, uma viagem, um imóvel.', href: '/nova/meta' as const },
+    { icon: 'alvo' as const, title: 'Defina uma meta', body: 'Uma reserva, uma viagem, um imóvel.', href: '/nova/meta' as const },
   ];
   return (
     <View style={{ gap: space.xl }}>

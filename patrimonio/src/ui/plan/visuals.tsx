@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '../components/Card';
-import { Icon, type IconName } from '../components/Icon';
+import { CategoryTile, Icon, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Rich } from '../components/Rich';
 import { Txt } from '../components/Txt';
@@ -75,7 +75,7 @@ export function Crowd({ items, size = 34 }: { items: { icon: IconName; color: st
   );
 }
 
-export interface ChoiceOption<T extends string> { value: T; label: string; sub?: string; icon: IconName; slot?: number }
+export interface ChoiceOption<T extends string> { value: T; label: string; sub?: string; icon: IconName; slot?: number; /** Usa a ilustração da categoria no lugar do ícone. */ categoryId?: string }
 /** Respostas para tocar. Em grade quando são curtas, uma por linha quando precisam de explicação. */
 export function Choices<T extends string>({ options, value, onPick, grid, multi }: { options: readonly ChoiceOption<T>[]; value: readonly T[]; onPick: (v: T) => void; grid?: boolean; multi?: boolean }) {
   const { c, cat } = useTheme();
@@ -99,7 +99,7 @@ export function Choices<T extends string>({ options, value, onPick, grid, multi 
               ...(two ? { flexGrow: 1, flexBasis: '44%' } : null), flexDirection: 'row', alignItems: 'center', gap: two ? 10 : space.md, minHeight: 60, paddingHorizontal: two ? 10 : space.md, paddingVertical: 10,
               borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1.6, borderColor: on ? c.accent : c.hairline, backgroundColor: on ? c.accentSoft : c.surface,
             }}>
-            <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}22` }}><Icon name={o.icon} size={21} color={color} strokeWidth={1.9} />
+            <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: o.categoryId ? undefined : `${color}22` }}>{o.categoryId ? <CategoryTile categoryId={o.categoryId} size={38} /> : <Icon name={o.icon} size={23} color={color} />}
               {on && two ? <View style={{ position: 'absolute', right: -6, bottom: -6, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent, borderWidth: 2, borderColor: c.surface }}><Icon name="check" size={11} color={c.surface} strokeWidth={3.4} /></View> : null}
             </View>
             <View style={{ flex: 1, gap: 1 }}>

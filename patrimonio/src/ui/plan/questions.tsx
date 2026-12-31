@@ -10,7 +10,7 @@ import { Button } from '../components/Button';
 import { Card, Divider, Group } from '../components/Card';
 import { confirm } from '../components/Feedback';
 import { AmountInput, MoneyField, NumberField, parseIntSafe, parsePct, SelectField, TextField } from '../components/Form';
-import { CategoryTile, iconOr } from '../components/Icon';
+import { CategoryTile } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Slider } from '../components/Slider';
 import { Txt } from '../components/Txt';
@@ -67,7 +67,7 @@ function Home({ a, set }: Props) {
 }
 
 const HOMES: readonly ChoiceOption<NonNullable<PlanAnswers['home']>>[] = [
-  { value: 'aluguel', label: 'Aluguel', sub: 'Pago todo mês', icon: 'key-round', slot: 0 }, { value: 'financiada', label: 'Financiada', sub: 'Ainda pago parcelas', icon: 'landmark', slot: 3 },
+  { value: 'aluguel', label: 'Aluguel', sub: 'Pago todo mês', icon: 'key-round', slot: 0 }, { value: 'financiada', label: 'Financiada', sub: 'Ainda pago parcelas', icon: 'banco', slot: 3 },
   { value: 'propria', label: 'Própria', sub: 'Já é minha', icon: 'house', slot: 4 }, { value: 'cedida', label: 'Com a família', sub: 'Ou casa cedida', icon: 'heart', slot: 1 },
 ];
 function Housing({ a, set }: Props) {
@@ -83,8 +83,8 @@ function Housing({ a, set }: Props) {
 }
 
 const MOVES: readonly ChoiceOption<PlanAnswers['moves'][number]>[] = [
-  { value: 'carro', label: 'Carro', icon: 'car', slot: 2 }, { value: 'moto', label: 'Moto', icon: 'fuel', slot: 1 }, { value: 'publico', label: 'Ônibus ou metrô', icon: 'bus', slot: 4 },
-  { value: 'app', label: 'App ou táxi', icon: 'smartphone', slot: 6 }, { value: 'bike', label: 'Bicicleta ou a pé', icon: 'bike', slot: 7 },
+  { value: 'carro', label: 'Carro', icon: 'car', slot: 2 }, { value: 'moto', label: 'Moto', icon: 'moto', slot: 1 }, { value: 'publico', label: 'Ônibus ou metrô', icon: 'bus', slot: 4 },
+  { value: 'app', label: 'App ou táxi', icon: 'taxi', slot: 6 }, { value: 'bike', label: 'Bicicleta ou a pé', icon: 'bike', slot: 7 },
 ];
 function Moves({ a, set }: Props) {
   const { cat } = useTheme();
@@ -103,10 +103,10 @@ function Moves({ a, set }: Props) {
 // ───────────── Sua renda ─────────────
 
 const JOBS: readonly ChoiceOption<NonNullable<PlanAnswers['job']>>[] = [
-  { value: 'clt', label: 'Carteira assinada', sub: 'Salário fixo, com 13º', icon: 'briefcase', slot: 0 }, { value: 'publico', label: 'Serviço público', sub: 'Renda estável', icon: 'landmark', slot: 2 },
-  { value: 'autonomo', label: 'Por conta própria', sub: 'O valor muda todo mês', icon: 'wrench', slot: 1 }, { value: 'empresario', label: 'Meu negócio', sub: 'Pró-labore e lucro', icon: 'chart-line', slot: 6 },
-  { value: 'aposentado', label: 'Aposentadoria ou pensão', icon: 'umbrella', slot: 4 }, { value: 'estudante', label: 'Bolsa ou ajuda da família', icon: 'graduation-cap', slot: 3 },
-  { value: 'sem_renda', label: 'Sem renda agora', sub: 'O plano cuida do que você tem', icon: 'clock', slot: 7 },
+  { value: 'clt', label: 'Carteira assinada', sub: 'Salário fixo, com 13º', icon: 'briefcase', slot: 0 }, { value: 'publico', label: 'Serviço público', sub: 'Renda estável', icon: 'cracha', slot: 2 },
+  { value: 'autonomo', label: 'Por conta própria', sub: 'O valor muda todo mês', icon: 'wrench', slot: 1 }, { value: 'empresario', label: 'Meu negócio', sub: 'Pró-labore e lucro', icon: 'loja', slot: 6 },
+  { value: 'aposentado', label: 'Aposentadoria ou pensão', icon: 'por-do-sol', slot: 4 }, { value: 'estudante', label: 'Bolsa ou ajuda da família', icon: 'graduation-cap', slot: 3 },
+  { value: 'sem_renda', label: 'Sem renda agora', sub: 'O plano cuida do que você tem', icon: 'ampulheta', slot: 7 },
 ];
 function Job({ a, set }: Props) {
   const { c, cat } = useTheme();
@@ -150,7 +150,7 @@ function Income({ a, set }: Props) {
 
 const EXTRAS: readonly ChoiceOption<NonNullable<PlanAnswers['extraKind']>>[] = [
   { value: 'nao', label: 'Não, só a principal', icon: 'circle-check', slot: 7 }, { value: 'certa', label: 'Sim, todo mês', sub: 'Posso contar com ela', icon: 'repeat', slot: 4 },
-  { value: 'incerta', label: 'De vez em quando', sub: 'Não sei quando nem quanto', icon: 'sparkles', slot: 5 },
+  { value: 'incerta', label: 'De vez em quando', sub: 'Não sei quando nem quanto', icon: 'faisca', slot: 5 },
 ];
 function Extra({ a, set }: Props) {
   const { money } = useMoney();
@@ -184,8 +184,8 @@ function MainAccount({ a, set }: Props) {
 }
 
 const PLACES: readonly ChoiceOption<NonNullable<PlanAnswers['savedAt']>>[] = [
-  { value: 'conta', label: 'Na própria conta', sub: 'Dentro do saldo que já informei', icon: 'wallet', slot: 2 }, { value: 'poupanca', label: 'Poupança', icon: 'piggy-bank', slot: 1 },
-  { value: 'cdb', label: 'CDB ou caixinha', icon: 'layers', slot: 0 }, { value: 'tesouro', label: 'Tesouro Direto', icon: 'landmark', slot: 4 }, { value: 'especie', label: 'Em dinheiro', icon: 'banknote', slot: 7 },
+  { value: 'conta', label: 'Na própria conta', sub: 'Dentro do saldo que já informei', icon: 'wallet', slot: 2 }, { value: 'poupanca', label: 'Poupança', icon: 'pote', slot: 1 },
+  { value: 'cdb', label: 'CDB ou caixinha', icon: 'caixinha', slot: 0 }, { value: 'tesouro', label: 'Tesouro Direto', icon: 'cofre', slot: 4 }, { value: 'especie', label: 'Em dinheiro', icon: 'banknote', slot: 7 },
 ];
 function Saved({ a, set }: Props) {
   const { money } = useMoney();
@@ -228,7 +228,7 @@ function Spending({ step, a, set }: Props & { step: PlanStep }) {
           </View>
         ))}
       </Card>
-      {blank ? <Button kind="secondary" icon="sparkles" label="Não sei: completar com estimativas" onPress={() => set(fillEstimates(step, a))} /> : null}
+      {blank ? <Button kind="secondary" icon="faisca" label="Não sei: completar com estimativas" onPress={() => set(fillEstimates(step, a))} /> : null}
       <Example label="Seu mês até aqui" text={!income
         ? `Já são **${money(spentNow(a))}** por mês. Sem renda agora, este é o número que mais importa.`
         : left < 0 ? `Passou da renda em **${money(-left)}**. Tudo bem: melhor descobrir agora. O plano trabalha com isso.` : `De **${money(income)}**, ainda restam **${money(left)}** sem destino.`}>
@@ -259,8 +259,8 @@ function Yearly({ a, set }: Props) {
 // ───────────── Dívidas ─────────────
 
 const DEBTS: readonly ChoiceOption<PlanDebtKind | 'nenhuma'>[] = [
-  { value: 'nenhuma', label: 'Nenhuma', icon: 'circle-check', slot: 7 }, { value: 'cartao', label: 'Cartão em atraso', icon: 'credit-card', slot: 1 }, { value: 'parcelado', label: 'Fatura parcelada', icon: 'receipt-text', slot: 5 },
-  { value: 'cheque', label: 'Cheque especial', icon: 'triangle-alert', slot: 3 }, { value: 'pessoal', label: 'Empréstimo', icon: 'hand-coins', slot: 6 }, { value: 'consignado', label: 'Consignado', icon: 'briefcase', slot: 0 },
+  { value: 'nenhuma', label: 'Nenhuma', icon: 'circle-check', slot: 7 }, { value: 'cartao', label: 'Cartão em atraso', icon: 'credit-card', slot: 1 }, { value: 'parcelado', label: 'Fatura parcelada', icon: 'extrato', slot: 5 },
+  { value: 'cheque', label: 'Cheque especial', icon: 'triangle-alert', slot: 3 }, { value: 'pessoal', label: 'Empréstimo', icon: 'hand-coins', slot: 6 }, { value: 'consignado', label: 'Consignado', icon: 'cracha', slot: 0 },
   { value: 'veiculo', label: 'Carro ou moto', icon: 'car', slot: 2 }, { value: 'imovel', label: 'Casa ou terreno', icon: 'house', slot: 4 }, { value: 'outro', label: 'Outra', icon: 'ellipsis', slot: 7 },
 ];
 function Debts({ a, set }: Props) {
@@ -320,10 +320,10 @@ function DebtCard({ d, onChange, onAdd, onDrop }: { d: PlanDebt; onChange: (p: P
 
 type Dream = 'viagem' | 'veiculo' | 'imovel' | 'festa' | 'estudos' | 'compra' | 'independencia';
 const DREAMS: readonly (ChoiceOption<Dream> & { kind: PlanGoal['kind']; name: string; months: number; max: number })[] = [
-  { value: 'viagem', label: 'Viajar', icon: 'plane', slot: 6, kind: 'viagem', name: 'Viagem', months: 12, max: 60 }, { value: 'veiculo', label: 'Carro ou moto', icon: 'car', slot: 5, kind: 'veiculo', name: 'Veículo', months: 36, max: 120 },
-  { value: 'imovel', label: 'Casa própria', sub: 'Entrada ou total', icon: 'house', slot: 2, kind: 'imovel', name: 'Entrada da casa', months: 60, max: 240 }, { value: 'festa', label: 'Festa ou casamento', icon: 'party-popper', slot: 1, kind: 'outro', name: 'Festa', months: 18, max: 60 },
+  { value: 'viagem', label: 'Viajar', icon: 'mala', slot: 6, kind: 'viagem', name: 'Viagem', months: 12, max: 60 }, { value: 'veiculo', label: 'Carro ou moto', icon: 'car', slot: 5, kind: 'veiculo', name: 'Veículo', months: 36, max: 120 },
+  { value: 'imovel', label: 'Casa própria', sub: 'Entrada ou total', icon: 'house', slot: 2, kind: 'imovel', name: 'Entrada da casa', months: 60, max: 240 }, { value: 'festa', label: 'Festa ou casamento', icon: 'baloes', slot: 1, kind: 'outro', name: 'Festa', months: 18, max: 60 },
   { value: 'estudos', label: 'Estudar', icon: 'graduation-cap', slot: 3, kind: 'outro', name: 'Estudos', months: 18, max: 120 }, { value: 'compra', label: 'Uma compra grande', icon: 'shopping-bag', slot: 0, kind: 'outro', name: 'Compra', months: 8, max: 60 },
-  { value: 'independencia', label: 'Aposentadoria', icon: 'sprout', slot: 7, kind: 'independencia', name: 'Aposentadoria', months: 240, max: 480 },
+  { value: 'independencia', label: 'Aposentadoria', icon: 'por-do-sol', slot: 7, kind: 'independencia', name: 'Aposentadoria', months: 240, max: 480 },
 ];
 const dreamOf = (g: PlanGoal) => DREAMS.find((d) => d.kind === g.kind && (d.kind !== 'outro' || g.id.startsWith(`${d.value}-`))) ?? DREAMS[5];
 function Goals({ a, set }: Props) {
@@ -383,8 +383,8 @@ function GoalCard({ g, a, max, onChange }: { g: PlanGoal; a: PlanAnswers; max: n
 // ───────────── Seu jeito ─────────────
 
 const ENDS: readonly ChoiceOption<NonNullable<PlanAnswers['monthEnd']>>[] = [
-  { value: 'sobra', label: 'Sobra dinheiro', sub: 'E eu sei para onde ele vai', icon: 'trending-up', slot: 4 }, { value: 'zero', label: 'Fecha no zero', sub: 'Entra e sai na mesma medida', icon: 'minus', slot: 5 },
-  { value: 'falta', label: 'Falta dinheiro', sub: 'Uso cartão ou limite para chegar lá', icon: 'triangle-alert', slot: 3 }, { value: 'nao_sei', label: 'Não sei dizer', sub: 'Nunca parei para olhar', icon: 'search', slot: 0 },
+  { value: 'sobra', label: 'Sobra dinheiro', sub: 'E eu sei para onde ele vai', icon: 'subiu', slot: 4 }, { value: 'zero', label: 'Fecha no zero', sub: 'Entra e sai na mesma medida', icon: 'balanca', slot: 5 },
+  { value: 'falta', label: 'Falta dinheiro', sub: 'Uso cartão ou limite para chegar lá', icon: 'desceu', slot: 3 }, { value: 'nao_sei', label: 'Não sei dizer', sub: 'Nunca parei para olhar', icon: 'duvida', slot: 0 },
 ];
 const MonthEnd = ({ a, set }: Props) => (
   <>
@@ -395,7 +395,7 @@ const MonthEnd = ({ a, set }: Props) => (
 
 function Habits({ a, value, onPick, text }: { a: PlanAnswers; value: string[]; onPick: (c: string) => void; text: string }) {
   const { money } = useMoney();
-  const options = HABITS.filter((c) => (a.spend[c] ?? 0) > 0).map((id): ChoiceOption<string> => { const x = categoryById(id); return { value: id, label: x.name, sub: money(a.spend[id], { compact: true }), icon: iconOr(x.icon), slot: x.colorSlot }; });
+  const options = HABITS.filter((c) => (a.spend[c] ?? 0) > 0).map((id): ChoiceOption<string> => { const x = categoryById(id); return { value: id, label: x.name, sub: money(a.spend[id], { compact: true }), icon: 'tag', categoryId: id }; });
   return (
     <>
       <Choices grid multi options={options} value={value} onPick={onPick} />
@@ -414,7 +414,7 @@ function Pace({ a, set }: Props) {
   const sub = { leve: 'Muda pouco a rotina e cria o hábito', equilibrado: 'Corta o que faz menos falta', firme: 'Aperta agora para chegar antes' };
   return (
     <>
-      <Choices options={all.map((p, i) => ({ value: p.style, label: STYLE_NAMES[p.style], sub: sub[p.style], icon: (['coffee', 'activity', 'flame'] as const)[i], slot: [4, 0, 1][i] }))} value={a.pace ? [a.pace] : []} onPick={(pace) => set({ pace })} />
+      <Choices options={all.map((p, i) => ({ value: p.style, label: STYLE_NAMES[p.style], sub: sub[p.style], icon: (['folha', 'balanca', 'foguete'] as const)[i], slot: [4, 0, 1][i] }))} value={a.pace ? [a.pace] : []} onPick={(pace) => set({ pace })} />
       {all.some((p) => toFuture(p) > 0) ? (
         <Example label="No seu caso" text="Quanto cada ritmo leva por mês para **dívidas, reserva e objetivos**.">
           <Bars items={all.map((p, i) => ({ label: STYLE_NAMES[p.style], value: toFuture(p), text: money(toFuture(p), { compact: true }), color: cat([4, 0, 1][i]) }))} />

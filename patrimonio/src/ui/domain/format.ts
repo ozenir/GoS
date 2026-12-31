@@ -4,17 +4,17 @@ import type { Tone } from '../components/Txt';
 import type { IconName } from '../icons';
 
 export const ACCOUNT_KIND: Record<AccountKind, { label: string; icon: IconName }> = {
-  corrente: { label: 'Conta-corrente', icon: 'landmark' },
-  poupanca: { label: 'Poupança', icon: 'piggy-bank' },
+  corrente: { label: 'Conta-corrente', icon: 'banco' },
+  poupanca: { label: 'Poupança', icon: 'pote' },
   pagamento: { label: 'Conta de pagamento', icon: 'smartphone' },
   dinheiro: { label: 'Dinheiro em espécie', icon: 'banknote' },
 };
 
 export const GOAL_KIND: Record<GoalKind, { label: string; icon: IconName; slot: number }> = {
-  reserva: { label: 'Reserva de emergência', icon: 'umbrella', slot: 4 },
+  reserva: { label: 'Reserva de emergência', icon: 'boia', slot: 4 },
   imovel: { label: 'Compra de imóvel', icon: 'house', slot: 2 },
   veiculo: { label: 'Compra de veículo', icon: 'car', slot: 5 },
-  viagem: { label: 'Viagem', icon: 'plane', slot: 6 },
+  viagem: { label: 'Viagem', icon: 'mala', slot: 6 },
   independencia: { label: 'Independência financeira', icon: 'sprout', slot: 7 },
   patrimonio: { label: 'Acumulação de patrimônio', icon: 'gem', slot: 0 },
   outro: { label: 'Outro objetivo', icon: 'flag', slot: 1 },
@@ -54,13 +54,13 @@ export const METHOD: Record<PaymentMethod, string> = {
 export const RECURRENCE: Record<Recurrence, string> = { nenhuma: 'Não repete', semanal: 'Toda semana', mensal: 'Todo mês', anual: 'Todo ano' };
 
 export const SCHEDULED: Record<ScheduledItem['type'], { label: string; icon: IconName }> = {
-  pagar: { label: 'A pagar', icon: 'circle-arrow-up' },
-  receber: { label: 'A receber', icon: 'circle-arrow-down' },
+  pagar: { label: 'A pagar', icon: 'paguei' },
+  receber: { label: 'A receber', icon: 'recebi' },
   aplicacao: { label: 'Aplicação', icon: 'sprout' },
 };
 
 export const INVOICE: Record<InvoiceStatus, { label: string; tone: Tone; icon: IconName }> = {
-  aberta: { label: 'Aberta', tone: 'accent', icon: 'circle-dashed' },
+  aberta: { label: 'Aberta', tone: 'accent', icon: 'parcial' },
   fechada: { label: 'Fechada', tone: 'warning', icon: 'clock' },
   paga: { label: 'Paga', tone: 'positive', icon: 'check' },
   futura: { label: 'Futura', tone: 'secondary', icon: 'calendar' },

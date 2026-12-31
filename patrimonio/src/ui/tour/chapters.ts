@@ -138,7 +138,7 @@ export const CHAPTERS: Chapter[] = [
     id: 'extrato',
     title: 'Registre e encontre',
     sub: 'Lançamentos, busca, importação e contas',
-    icon: 'arrow-left-right',
+    icon: 'extrato',
     steps: [
       {
         path: '/movimentacoes', target: 'nav.adicionar', pose: 'moeda',
@@ -232,7 +232,7 @@ export const CHAPTERS: Chapter[] = [
     id: 'planejar',
     title: 'Planeje o mês',
     sub: 'Orçamento, contas a vencer e calendário',
-    icon: 'target',
+    icon: 'chart-pie',
     steps: [
       {
         path: '/planejamento', target: 'planejar.orcamento', pose: 'moeda',
@@ -318,7 +318,7 @@ export const CHAPTERS: Chapter[] = [
     id: 'patrimonio',
     title: 'Patrimônio e investimentos',
     sub: 'O que você tem, deve e quanto rende',
-    icon: 'landmark',
+    icon: 'gem',
     steps: [
       {
         path: '/patrimonio', target: 'patrimonio.vazio', when: sem(bens), pose: 'moeda',
@@ -394,7 +394,7 @@ export const CHAPTERS: Chapter[] = [
     id: 'analise',
     title: 'Entenda e decida',
     sub: 'Assistente, saúde financeira e relatórios',
-    icon: 'sparkles',
+    icon: 'faisca',
     steps: [
       {
         path: '/assistente', target: 'assistente.sugestoes', pose: 'feliz',
@@ -435,7 +435,7 @@ export const CHAPTERS: Chapter[] = [
     id: 'familia',
     title: 'Família e sua conta',
     sub: 'Modo da conta, convites e segurança',
-    icon: 'users',
+    icon: 'casa-nossa',
     steps: [
       {
         path: '/configuracoes', target: 'config.servidor', when: sem(noServidor), pose: 'surpresa',

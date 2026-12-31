@@ -17,7 +17,7 @@ export default function Saude() {
   const { mask } = useMoney();
   const has = useFinance((s) => s.transactions.length > 0 || s.investments.length > 0);
   if (!has) {
-    return <Screen title="Saúde financeira"><EmptyState icon="activity" title="Ainda sem pontuação" body="Com algumas movimentações, o índice mostra como sua organização financeira evolui." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} /></Screen>;
+    return <Screen title="Saúde financeira"><EmptyState icon="medidor" title="Ainda sem pontuação" body="Com algumas movimentações, o índice mostra como sua organização financeira evolui." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} /></Screen>;
   }
   const history = h.history;
   return (

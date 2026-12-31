@@ -180,7 +180,7 @@ function Welcome({ name, resume, again, onReset }: { name: string; resume: boole
       {resume ? <Button kind="plain" label="Começar do zero" onPress={onReset} /> : (
         <Group>
           <Row first icon="clock" iconColor={cat(0)} title="Uns oito minutos" sub="Dá para parar e continuar depois" />
-          <Row icon="sparkles" iconColor={cat(5)} title="Não sabe um valor?" sub="Eu sugiro uma estimativa e aviso que é estimativa" />
+          <Row icon="faisca" iconColor={cat(5)} title="Não sabe um valor?" sub="Eu sugiro uma estimativa e aviso que é estimativa" />
           <Row icon="lock" iconColor={cat(4)} title="Só você vê" sub="Suas respostas não aparecem para quem divide o app com você" />
         </Group>
       )}
