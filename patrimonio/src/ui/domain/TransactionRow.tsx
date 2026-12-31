@@ -61,14 +61,11 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
               <Txt variant="body" numberOfLines={bigText ? 2 : 1} style={{ flex: bigText ? undefined : 1 }}>{title}</Txt>
               <Txt variant="body" tabular tone={transfer ? 'secondary' : 'primary'} color={means && tint(means, t.amount)} style={{ fontFamily: font.semibold }}>{value}</Txt>
             </View>
-            {place && hasLogo(bank) ? (
-              <View style={{ flexDirection: 'row', flexWrap: bigText ? 'wrap' : 'nowrap', alignItems: 'center' }}>
-                <Txt variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>{about}</Txt>
-                <Txt variant="caption" tone="secondary" style={{ marginHorizontal: 4 }}>·</Txt>
-                <BankBadge institutionId={bank} size={14} />
-                <Txt variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1, marginLeft: 5 }}>{place}</Txt>
-              </View>
-            ) : <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1}>{meta}</Txt>}
+            {/* Com logo, o banco é só o selo, embaixo do valor; o nome fica nos detalhes e na leitura de tela. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1} style={{ flex: 1 }}>{hasLogo(bank) ? about : meta}</Txt>
+              {hasLogo(bank) ? <BankBadge institutionId={bank} size={16} /> : null}
+            </View>
             {shown.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                 {shown.map((f) => <Tag key={f} label={FLAG[f].label} tone={FLAG[f].tone} />)}
