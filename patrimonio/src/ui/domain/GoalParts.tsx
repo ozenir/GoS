@@ -17,8 +17,8 @@ export function Verdict({ g }: { g: GoalProgress }) {
   const { money } = useMoney();
   const { gap } = g.projection;
   return gap >= 0
-    ? <Tag tone="positive" icon="check" label={gap === 0 ? 'Na medida' : `Sobram ${money(gap)}`} />
-    : <Tag tone="warning" icon="clock" label={`Faltam ${money(-gap)}`} />;
+    ? <Tag tone="positive" label={gap === 0 ? 'Na medida' : `Sobram ${money(gap)}`} />
+    : <Tag tone="warning" label={`Faltam ${money(-gap)}`} />;
 }
 
 export function Pair({ g }: { g: GoalProgress }) {

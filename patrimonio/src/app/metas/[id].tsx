@@ -44,7 +44,7 @@ export default function Meta() {
           <Txt variant="largeTitle" style={{ marginTop: 4 }}>{formatPct(g.pct, 0)}</Txt>
           <View style={{ width: 150 }}><Money value={g.goal.saved} variant="sub" tone="secondary" align="center" /></View>
         </Gauge>
-        <View><Tag label={st.label} tone={st.tone} icon={st.icon} /></View>
+        <View><Tag label={st.label} tone={st.tone} /></View>
       </View>
       {!done && !g.onTrack ? <Notice tone="warning" icon="clock">{g.monthsLeft > 0 ? <NeedText g={g} /> : 'O prazo terminou. Edite a meta e escolha uma nova data.'}</Notice> : null}
       {done ? null : <GoalProjectionView g={g} />}

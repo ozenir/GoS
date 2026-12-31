@@ -96,7 +96,7 @@ export default function Detalhe() {
         <Txt variant="callout" tone="secondary" align="center">{formatDate(t.date, 'longa')}{t.time ? `, ${t.time}` : ''}</Txt>
         {flags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, marginTop: space.xs }}>
-            {flags.map((f) => <Tag key={f} label={FLAG[f].label} icon={FLAG[f].icon} tone={FLAG[f].tone} />)}
+            {flags.map((f) => <Tag key={f} label={FLAG[f].label} tone={FLAG[f].tone} />)}
           </View>
         ) : null}
       </View>

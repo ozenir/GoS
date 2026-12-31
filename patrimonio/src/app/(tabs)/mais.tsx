@@ -9,7 +9,7 @@ import { Icon } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { TabScreen } from '@/ui/components/Screen';
-import { Avatar } from '@/ui/components/TabBar';
+import { Avatar } from '@/ui/components/Avatar';
 import { Txt } from '@/ui/components/Txt';
 import { useMode } from '@/ui/domain/Spaces';
 import { space, useTheme } from '@/ui/theme';

@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Row } from '../components/Rows';
 import { afterSheet, Sheet } from '../components/Sheet';
-import { Avatar } from '../components/TabBar';
+import { Avatar } from '../components/Avatar';
 import { Txt } from '../components/Txt';
 import { haptic } from '../haptics';
 import { pickProfilePhoto } from '../profilePhoto';

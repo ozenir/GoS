@@ -61,7 +61,7 @@ export default function Orcamento() {
             <Txt variant="sub" tone="secondary">
               {formatPct(pct, 0)} de {money(b.budget)}.{isNow ? ` No ritmo atual, ${formatMonth(month, 'longo').split(' ')[0]} fecha em ${money(b.projected)}.` : ''}
             </Txt>
-            {over.length ? <Tag tone="negative" icon="triangle-alert" label={over.length === 1 ? `${over[0].category.name} passou do limite` : `${over.length} categorias passaram do limite`} /> : null}
+            {over.length ? <Tag tone="negative" label={over.length === 1 ? `${over[0].category.name} passou do limite` : `${over.length} categorias passaram do limite`} /> : null}
           </Card>
 
           <Spot id="orcamento.categorias" style={{ gap: space.md }}>

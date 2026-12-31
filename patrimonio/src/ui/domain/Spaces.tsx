@@ -70,13 +70,7 @@ export function useMode(): { name: string; icon: 'casa-nossa' | 'lock' } | null 
 
 /** Sem o botão de adicionar, a pessoa precisa saber o porquê. */
 export function ViewOnlyTag() {
-  return useViewOnly() ? <Tag label="Você só vê" icon="eye" style={{ alignSelf: 'flex-start' }} /> : null;
-}
-
-/** Nas telas de dentro e nos formulários: em qual espaço isto vai ficar. */
-export function SpaceTag() {
-  const open = useOpenSpace();
-  return open ? <Tag label={open.name} icon="casa-nossa" tone="accent" /> : null;
+  return useViewOnly() ? <Tag label="Você só vê" style={{ alignSelf: 'flex-start' }} /> : null;
 }
 
 /** Avisa quem perdeu o acesso a um espaço e sai das telas que mostravam algo dele. */

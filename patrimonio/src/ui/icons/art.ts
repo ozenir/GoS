@@ -53,7 +53,6 @@ export const ART = {
   'circle-x': { soft: dot(12, 12, 10), line: 'M9 9l6 6M15 9l-6 6' },
   'triangle-alert': { soft: 'M9.4 4.6a3 3 0 0 1 5.2 0L21 16.6a3 3 0 0 1-2.6 4.4H5.6A3 3 0 0 1 3 16.6z', line: 'M9 5.6L3 16.6A3 3 0 0 0 5.6 21h12.8a3 3 0 0 0 2.6-4.4l-6-11M12 3.6v9.2', solid: dot(12, 16.9, 1.5) },
   ban: { soft: dot(12, 12, 9), line: `${ring(12, 12, 9, -22, 112)}${ring(12, 12, 9, 158, 292)}M6 18L18 6` },
-  parcial: { line: ring(12, 12, 9, -90, 90) + ring(12, 12, 9, 122, 148) + ring(12, 12, 9, 180, 206) + ring(12, 12, 9, 236, 250), solid: dot(12, 12, 2.4) },
 
   // Tempo
   clock: { soft: dot(12, 12, 9), line: `${ring(12, 12, 9, -24, 282)}M12 7.2v4.5a1 1 0 0 0 .5.9l3 1.7`, solid: dot(17.6, 5, 1.5) },

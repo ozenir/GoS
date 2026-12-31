@@ -48,7 +48,7 @@ export default function Cartoes() {
               <Card style={{ gap: space.md }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                   <Txt variant="headline" style={{ flex: 1 }}>{x.card.name}</Txt>
-                  <Tag label={`Fatura ${st.label.toLowerCase()}`} tone={st.tone} icon={st.icon} />
+                  <Tag label={`Fatura ${st.label.toLowerCase()}`} tone={st.tone} style={{ alignSelf: 'center' }} />
                   <Icon name="chevron-right" size={18} color={c.textTertiary} />
                 </View>
                 <ProgressBar value={x.usedPct} color={high ? c.negative : c.accent} height={10} />

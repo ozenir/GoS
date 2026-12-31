@@ -426,7 +426,7 @@ export const CHAPTERS: Chapter[] = [
       {
         path: '/alertas', target: 'alertas.lista', pose: 'surpresa',
         title: 'O que merece atenção hoje',
-        body: 'São os avisos do sino. Cada um tem uma etiqueta que diz se é urgente ou só informação, e um toque leva ao lugar certo.',
+        body: 'São os avisos do sino. O que pede solução vem primeiro, e o que é só para saber fica no fim. Um toque leva ao lugar certo.',
       },
     ],
     done: { title: 'Decisões com base em fatos!', body: 'Agora, como usar o app em mais de um aparelho e dividir as contas com quem mora com você.' },

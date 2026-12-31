@@ -7,6 +7,7 @@ import { font, motion, radius, space, useTheme } from '../theme';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Icon, type IconName } from './Icon';
+import { Marked } from './Marked';
 import { Press } from './Press';
 import { Txt, type Tone } from './Txt';
 
@@ -74,20 +75,13 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
 const softOf = (tone: Tone, c: ReturnType<typeof useTheme>['c']) =>
   ({ positive: c.positiveSoft, negative: c.negativeSoft, warning: c.warningSoft, accent: c.accentSoft }[tone as 'positive'] ?? c.fill);
 
-/** Etiqueta de estado: sempre texto, com ícone quando há sentido de bom ou ruim. */
-export function Tag({ label, tone = 'secondary', icon, style }: { label: string; tone?: Tone; icon?: IconName; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
-  const fg = { positive: c.positive, negative: c.negative, warning: c.warning, accent: c.accent }[tone as 'positive'] ?? c.textSecondary;
-  return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: softOf(tone, c) }, style]}>
-      {icon ? <Icon name={icon} size={12} color={fg} strokeWidth={2.2} /> : null}
-      <Txt variant="micro" color={fg}>{label}</Txt>
-    </View>
-  );
+/** Etiqueta de estado, em uma linha. */
+export function Tag({ label, tone, style }: { label: string; tone?: Tone; style?: StyleProp<ViewStyle> }) {
+  return <Marked tone={tone} style={style}>{label}</Marked>;
 }
 
 export function DemoTag({ label = 'Dados de demonstração' }: { label?: string }) {
-  return <Tag label={label} icon="info" tone="accent" />;
+  return <Tag label={label} tone="accent" />;
 }
 
 /** Aviso visível apenas enquanto o app mostra dados fictícios. */

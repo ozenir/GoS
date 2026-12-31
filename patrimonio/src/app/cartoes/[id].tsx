@@ -99,7 +99,7 @@ export default function Cartao() {
               <Txt variant="sub" tone="secondary">Fatura de {formatMonth(selected.month, 'longo')}</Txt>
               <Money value={selected.total} variant="title" />
             </View>
-            <Tag label={st.label} tone={st.tone} icon={st.icon} />
+            <Tag label={st.label} tone={st.tone} />
           </View>
           <Txt variant="sub" tone="secondary">Fecha em {formatDate(selected.closingDate, 'curta')} e vence em {formatDate(selected.dueDate, 'curta')}.</Txt>
           {payable ? <Button label="Pagar fatura" onPress={() => { setError(null); setPaying(true); }} /> : null}

@@ -59,12 +59,12 @@ export const SCHEDULED: Record<ScheduledItem['type'], { label: string; icon: Ico
   aplicacao: { label: 'Aplicação', icon: 'sprout' },
 };
 
-export const INVOICE: Record<InvoiceStatus, { label: string; tone: Tone; icon: IconName }> = {
-  aberta: { label: 'Aberta', tone: 'accent', icon: 'parcial' },
-  fechada: { label: 'Fechada', tone: 'warning', icon: 'clock' },
-  paga: { label: 'Paga', tone: 'positive', icon: 'check' },
-  futura: { label: 'Futura', tone: 'secondary', icon: 'calendar' },
-  vencida: { label: 'Vencida', tone: 'negative', icon: 'circle-alert' },
+export const INVOICE: Record<InvoiceStatus, { label: string; tone: Tone }> = {
+  aberta: { label: 'Aberta', tone: 'accent' },
+  fechada: { label: 'Fechada', tone: 'warning' },
+  paga: { label: 'Paga', tone: 'positive' },
+  futura: { label: 'Futura', tone: 'secondary' },
+  vencida: { label: 'Vencida', tone: 'negative' },
 };
 
 export const options = <K extends string>(map: Record<K, string | { label: string; icon?: IconName }>) =>

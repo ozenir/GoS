@@ -246,8 +246,8 @@ function Places({ a, p, set }: { a: PlanAnswers; p: PlanProposal; set: (x: Parti
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                     <Txt variant="headline">{o.name}</Txt>
-                    {i === 0 ? <Tag label="Rende mais" tone="positive" /> : null}
-                    {chosen ? <Tag label="Escolhido" tone="accent" icon="check" /> : null}
+                    {i === 0 ? <Tag label="Rende mais" tone="positive" style={{ alignSelf: 'center' }} /> : null}
+                    {chosen ? <Tag label="Escolhido" tone="accent" style={{ alignSelf: 'center' }} /> : null}
                   </View>
                   <Txt variant="caption" tone="secondary">{[o.place.rateLabel, o.due ? `vence em ${formatDate(o.due)}` : null, o.daily ? 'resgate a qualquer dia' : 'fica preso até o fim'].filter(Boolean).join(' · ')}</Txt>
                 </View>

@@ -44,7 +44,7 @@ export default function Investimento() {
             <Txt variant="callout" style={{ fontFamily: font.semibold }}>{ASSET_CLASS_LABELS[x.assetClass]}</Txt>
             <Txt variant="sub" tone="secondary">{institutionById(x.institutionId).name}</Txt>
           </View>
-          {matured ? <Tag label="Venceu" tone="warning" icon="clock" /> : null}
+          {matured ? <Tag label="Venceu" tone="warning" /> : null}
         </View>
         <Money value={x.currentValue} variant="hero" />
         <Txt variant="callout" tone={gain >= 0 ? 'positive' : 'negative'} style={{ fontFamily: font.semibold }}>{money(gain, { signed: true })} ({signedPct(pct)})</Txt>

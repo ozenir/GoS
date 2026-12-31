@@ -19,11 +19,11 @@ import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
 
-const STATUS: Record<Connection['status'], { label: string; tone: Tone; icon: IconName }> = {
-  ativa: { label: 'Ativa', tone: 'positive', icon: 'check' },
-  sincronizando: { label: 'Atualizando', tone: 'accent', icon: 'refresh-cw' },
-  expirada: { label: 'Expirada', tone: 'warning', icon: 'clock' },
-  erro: { label: 'Com erro', tone: 'negative', icon: 'circle-alert' },
+const STATUS: Record<Connection['status'], { label: string; tone: Tone }> = {
+  ativa: { label: 'Ativa', tone: 'positive' },
+  sincronizando: { label: 'Atualizando', tone: 'accent' },
+  expirada: { label: 'Expirada', tone: 'warning' },
+  erro: { label: 'Com erro', tone: 'negative' },
 };
 
 function lastSync(iso: string | undefined): string {
@@ -99,7 +99,7 @@ export default function Contas() {
                   leading={<BankBadge institutionId={x.institutionId} />}
                   title={institutionById(x.institutionId).name}
                   sub={lastSync(x.lastSync)}
-                  trailing={<Tag label={st.label} tone={st.tone} icon={st.icon} />}
+                  trailing={<Tag label={st.label} tone={st.tone} style={{ alignSelf: 'center' }} />}
                   chevron
                   a11y={`${institutionById(x.institutionId).name}, conexão simulada ${st.label.toLowerCase()}, ${lastSync(x.lastSync)}`}
                   onPress={() => setOpen(x.id)}
@@ -231,7 +231,7 @@ function ConnectionSheet({ connection, onClose }: { connection: Connection | nul
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <BankBadge institutionId={x.institutionId} size={52} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Tag label={st.label} tone={st.tone} icon={st.icon} />
+            <Tag label={st.label} tone={st.tone} />
             <Txt variant="sub" tone="secondary">{lastSync(x.lastSync)}</Txt>
           </View>
         </View>

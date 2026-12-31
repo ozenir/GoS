@@ -13,7 +13,7 @@ import { Card, MoreLink, SectionHeader } from '@/ui/components/Card';
 import { Icon } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
 import { TabScreen } from '@/ui/components/Screen';
-import { Avatar } from '@/ui/components/TabBar';
+import { Avatar } from '@/ui/components/Avatar';
 import { Txt } from '@/ui/components/Txt';
 import { CategoryDonut } from '@/ui/domain/CategoryDonut';
 import { CardStack } from '@/ui/domain/CreditCard';

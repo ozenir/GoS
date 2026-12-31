@@ -36,6 +36,8 @@ export interface Palette {
   negativeSoft: string;
   warning: string;
   warningSoft: string;
+  /** Tinta do marca-texto, sob texto em `text`. */
+  pen: Record<'positive' | 'negative' | 'warning' | 'accent' | 'neutral', string>;
   chartLine: string;
   chartFill: string;
   grid: string;
@@ -77,6 +79,7 @@ export const light: Palette = {
   negativeSoft: '#FBE7EC',
   warning: '#8A5A00',
   warningSoft: '#FBF1DA',
+  pen: { positive: '#B5EFCB', negative: '#FFC2CF', warning: '#FFDF7E', accent: '#E0C4FA', neutral: '#DDDDE7' },
   chartLine: '#6A00AD',
   chartFill: '#C94DE8',
   grid: 'rgba(12,12,20,0.07)',
@@ -117,6 +120,7 @@ export const dark: Palette = {
   negativeSoft: '#3A1822',
   warning: '#F0BE57',
   warningSoft: '#352A12',
+  pen: { positive: '#1C6B42', negative: '#8E2440', warning: '#8A6410', accent: '#5B2C9B', neutral: '#44444F' },
   chartLine: '#B77BFF',
   chartFill: '#9A4DE8',
   grid: 'rgba(255,255,255,0.08)',

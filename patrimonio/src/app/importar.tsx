@@ -114,8 +114,8 @@ export default function Importar() {
           <Card style={{ gap: space.md }}>
             <Txt variant="headline">{file?.name}</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {fresh ? <Tag tone="positive" icon="check" label={fresh === 1 ? '1 nova' : `${fresh} novas`} /> : null}
-              {repeated ? <Tag tone="warning" icon="copy" label={repeated === 1 ? '1 já registrada' : `${repeated} já registradas`} /> : null}
+              {fresh ? <Tag tone="positive" label={fresh === 1 ? '1 nova' : `${fresh} novas`} /> : null}
+              {repeated ? <Tag tone="warning" label={repeated === 1 ? '1 já registrada' : `${repeated} já registradas`} /> : null}
             </View>
             <Button small kind="plain" label="Escolher outro arquivo" onPress={read} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
           </Card>

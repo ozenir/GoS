@@ -61,7 +61,7 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
             <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1}>{meta}</Txt>
             {shown.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                {shown.map((f) => <Tag key={f} label={FLAG[f].label} icon={FLAG[f].icon} tone={FLAG[f].tone} />)}
+                {shown.map((f) => <Tag key={f} label={FLAG[f].label} tone={FLAG[f].tone} />)}
               </View>
             ) : null}
           </View>

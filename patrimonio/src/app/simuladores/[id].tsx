@@ -321,7 +321,7 @@ function Payoff() {
         label="Livre das dívidas em"
         value={plan.months === null ? 'Sem previsão' : monthsText(plan.months)}
         sub={plan.months === null ? 'As parcelas não vencem os juros. Aumente o valor extra.' : `Pagando ${money(plan.totalInterest ?? 0)} de juros`}
-        tag={r.savings !== null && r.savings > 0 ? <Tag tone="positive" icon="check" label={`A avalanche economiza ${money(r.savings)}`} style={{ marginTop: 6 }} /> : undefined}
+        tag={r.savings !== null && r.savings > 0 ? <Tag tone="positive" label={`A avalanche economiza ${money(r.savings)}`} style={{ marginTop: 6 }} /> : undefined}
       />
       <Controls>
         <Slider label="Extra por mês" value={extra} onChange={setExtra} min={0} max={1_000_000} step={5_000} format={(v) => money(v)} />

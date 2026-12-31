@@ -60,7 +60,7 @@ function BudgetCard() {
         <ProgressBar value={pct} color={pct > 1 ? c.negative : c.accent} height={10} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }}>
           <Txt variant="sub" tone="secondary">{money(b.spent)} de {money(b.budget)}</Txt>
-          {over ? <Tag tone="negative" icon="triangle-alert" label={over === 1 ? '1 categoria acima' : `${over} categorias acima`} /> : null}
+          {over ? <Tag tone="negative" label={over === 1 ? '1 categoria acima' : `${over} categorias acima`} style={{ alignSelf: 'center' }} /> : null}
         </View>
       </Card>
     </Press>
