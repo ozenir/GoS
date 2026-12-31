@@ -25,7 +25,7 @@ export interface BarGroup { tick: string; values: number[] }
 
 interface PairedBarsProps {
   groups: BarGroup[];
-  colors: string[];
+  colors: readonly string[];
   height?: number;
   formatAxis: (v: number) => string;
   summary: string;

@@ -21,7 +21,7 @@ export default function Metas() {
     <Screen title="Metas">
       <View>
         <Txt variant="callout" tone="secondary">Guardado para metas</Txt>
-        <Money value={saved} variant="hero" />
+        <Money value={saved} means="investido" variant="hero" />
       </View>
       <View style={{ gap: space.md }}>
         <SectionHeader title={goals.length === 1 ? '1 meta' : `${goals.length} metas`} right={<MoreLink label="Nova" icon="plus" href="/nova/meta" a11y="Nova meta" />} />

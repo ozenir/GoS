@@ -8,7 +8,7 @@ import { InlineError } from '../components/Bits';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { toast } from '../components/Feedback';
-import { Icon } from '../components/Icon';
+import { ColorIcon } from '../components/Icon';
 import { Txt } from '../components/Txt';
 import { space, useTheme } from '../theme';
 import { useAttempt } from './useAttempt';
@@ -38,7 +38,7 @@ export function EmailReminder({ home, onAdd }: { home?: boolean; onAdd?: () => v
   return (
     <Card style={{ gap: space.lg }}>
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-        <Icon name="mail" size={24} color={c.text} />
+        <ColorIcon name="mail" size={28} color={c.text} />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="headline">{waiting ? 'Confirme seu e-mail' : 'Cadastre seu e-mail'}</Txt>
           <Txt variant="sub" tone="secondary">{waiting ? `Abra a mensagem que enviamos para ${waiting} e toque no botão. Não achou? Veja o spam ou peça outro link.` : 'Se você esquecer a senha, é nele que chega o link para criar outra.'}</Txt>

@@ -35,6 +35,11 @@ export interface Palette {
   negative: string;
   negativeSoft: string;
   warning: string;
+  /** Números: o que saiu e o que está em conta. */
+  spend: string;
+  cash: string;
+  /** Entradas e saídas nos gráficos, distinguíveis também por quem não vê bem vermelho ou verde. */
+  flow: readonly [string, string];
   warningSoft: string;
   /** Tinta do marca-texto, sob texto em `text`. */
   pen: Record<'positive' | 'negative' | 'warning' | 'accent' | 'neutral', string>;
@@ -78,6 +83,9 @@ export const light: Palette = {
   negative: '#B00035',
   negativeSoft: '#FBE7EC',
   warning: '#8A5A00',
+  spend: '#B8410A',
+  cash: '#1A4FD6',
+  flow: ['#0E9C94', '#D9480F'],
   warningSoft: '#FBF1DA',
   pen: { positive: '#B5EFCB', negative: '#FFC2CF', warning: '#FFDF7E', accent: '#E0C4FA', neutral: '#DDDDE7' },
   chartLine: '#6A00AD',
@@ -119,6 +127,9 @@ export const dark: Palette = {
   negative: '#FF7D98',
   negativeSoft: '#3A1822',
   warning: '#F0BE57',
+  spend: '#FFA36B',
+  cash: '#8DB2FF',
+  flow: ['#12A39A', '#DB6A1E'],
   warningSoft: '#352A12',
   pen: { positive: '#1C6B42', negative: '#8E2440', warning: '#8A6410', accent: '#5B2C9B', neutral: '#44444F' },
   chartLine: '#B77BFF',

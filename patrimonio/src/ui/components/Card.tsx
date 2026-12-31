@@ -34,7 +34,7 @@ export function MoreLink({ label = 'Todos', href, onPress, icon = 'chevron-right
       style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 28 }}>
       <Txt variant="sub" tone="secondary" maxFontSizeMultiplier={1.3}>{label}</Txt>
       <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.4, borderColor: c.outline, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={13} color={c.textSecondary} strokeWidth={2} />
+        <Icon name={icon} size={13} color={c.textSecondary} />
       </View>
     </Press>
   );

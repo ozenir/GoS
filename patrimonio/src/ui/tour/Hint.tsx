@@ -10,7 +10,7 @@ export function Hint({ icon, label, text, strong, solid }: { icon: 'lightbulb' |
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 10, padding: space.md, borderRadius: radius.md, backgroundColor: strong ? c.glassBand[0] : solid ? c.fill : c.glassFill }}>
-      <View style={{ marginTop: 1 }}><Icon name={icon} size={18} color={strong ? c.accent : c.warning} strokeWidth={2} /></View>
+      <View style={{ marginTop: 1 }}><Icon name={icon} size={18} color={strong ? c.accent : c.warning} /></View>
       <Txt variant="sub" style={{ flex: 1 }}><Txt variant="sub" tone={strong ? 'accent' : 'primary'} style={{ fontFamily: font.bold }}>{label}: </Txt><Rich text={text} variant="sub" /></Txt>
     </View>
   );

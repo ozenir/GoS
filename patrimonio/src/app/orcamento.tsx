@@ -28,7 +28,7 @@ export default function Orcamento() {
   const current = today.slice(0, 7);
   const [month, setMonth] = useState(current);
   const b = useBudget(month);
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   const [editing, setEditing] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const taken = new Set([...b.lines.map((l) => l.category.id), 'investimentos']);
@@ -50,11 +50,11 @@ export default function Orcamento() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
               <View style={{ flex: 1 }}>
                 <Txt variant="sub" tone="secondary">Gasto</Txt>
-                <Money value={b.spent} variant="title" />
+                <Money value={b.spent} means="despesa" variant="title" />
               </View>
               <View style={{ flex: 1, alignItems: 'flex-end' }}>
                 <Txt variant="sub" tone="secondary">{b.budget - b.spent >= 0 ? 'Ainda pode gastar' : 'Acima do limite'}</Txt>
-                <Money value={Math.abs(b.budget - b.spent)} variant="title" align="right" tone={b.budget - b.spent >= 0 ? 'primary' : 'negative'} />
+                <Money value={Math.abs(b.budget - b.spent)} variant="title" align="right" color={tint('uso', pct)} />
               </View>
             </View>
             <ProgressBar label={`${formatPct(pct, 0)} do orçamento usado`} value={pct} color={pct > 1 ? c.negative : c.accent} height={12} />
@@ -79,7 +79,7 @@ export default function Orcamento() {
 
 function Line({ l, now, onPress, say }: { l: BudgetLine; now: boolean; onPress: () => void; say: (v: number) => string }) {
   const { c, cat } = useTheme();
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const over = l.status === 'estourado';
   const color = over ? c.negative : cat(l.category.colorSlot);
   return (
@@ -91,11 +91,11 @@ function Line({ l, now, onPress, say }: { l: BudgetLine; now: boolean; onPress: 
             <Txt variant="headline">{l.category.name}</Txt>
             <Txt variant="sub" tone="secondary">{money(l.spent)} de {money(l.budget)}</Txt>
           </View>
-          <Txt variant="headline" tone={over ? 'negative' : 'primary'} style={{ fontFamily: font.bold }}>{formatPct(l.usedPct, 0)}</Txt>
+          <Txt variant="headline" color={tint('uso', l.usedPct)} style={{ fontFamily: font.bold }}>{formatPct(l.usedPct, 0)}</Txt>
         </View>
         <ProgressBar value={l.usedPct} color={color} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
-          <Txt variant="caption" tone={over ? 'negative' : 'secondary'}>{over ? `${money(-l.remaining)} acima` : `Restam ${money(l.remaining)}`}</Txt>
+          <Txt variant="caption" color={tint('uso', l.usedPct)}>{over ? `${money(-l.remaining)} acima` : `Restam ${money(l.remaining)}`}</Txt>
           {now ? <Txt variant="caption" tone={!over && l.projected > l.budget ? 'warning' : 'secondary'}>Previsão {money(l.projected)}</Txt> : null}
         </View>
       </Card>

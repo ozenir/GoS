@@ -46,7 +46,7 @@ export function CategoryDonut({ period }: { period: Period }) {
             onPick={pick}
             summary={`Gastos por categoria: ${parts.map((p) => `${p.label} ${pct(p.value / total, 0)}`).join(', ')}.`}>
             <Txt variant="micro" tone="secondary" align="center" numberOfLines={1} maxFontSizeMultiplier={1}>{current?.label ?? 'Total'}</Txt>
-            <Money value={current?.value ?? total} compact variant="sub" align="center" maxFontSizeMultiplier={1} style={{ width: '100%', fontFamily: font.bold }} />
+            <Money value={current?.value ?? total} means="despesa" compact variant="sub" align="center" maxFontSizeMultiplier={1} style={{ width: '100%', fontFamily: font.bold }} />
           </Donut>
           <View style={{ flex: stacked ? undefined : 1, width: stacked ? '100%' : undefined, minWidth: 0 }}>
             {parts.map((p) => (

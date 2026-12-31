@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '../components/Card';
-import { CategoryTile, Icon, type IconName } from '../components/Icon';
+import { CategoryTile, ColorIcon, Icon, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Rich } from '../components/Rich';
 import { Txt } from '../components/Txt';
@@ -14,7 +14,7 @@ export function Example({ label = 'Exemplo', text, children }: { label?: string;
   return (
     <Card level={0} style={{ gap: space.md, backgroundColor: c.accentSoft }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon name="lightbulb" size={16} color={c.accent} strokeWidth={2} />
+        <Icon name="lightbulb" size={16} color={c.accent} />
         <Txt variant="caption" tone="accent" style={{ fontFamily: font.bold }}>{label}</Txt>
       </View>
       {children}
@@ -66,10 +66,11 @@ export function Bars({ items, height = 76 }: { items: { label: string; value: nu
 
 /** Desenhos repetidos, um por pessoa ou por mês. */
 export function Crowd({ items, size = 34 }: { items: { icon: IconName; color: string }[]; size?: number }) {
+  const { c } = useTheme();
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {items.slice(0, 14).map((x, i) => (
-        <View key={i} style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: `${x.color}26`, alignItems: 'center', justifyContent: 'center' }}><Icon name={x.icon} size={size * 0.56} color={x.color} strokeWidth={1.9} /></View>
+        <View key={i} style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><ColorIcon name={x.icon} size={size * 0.64} color={x.color} /></View>
       ))}
     </View>
   );
@@ -99,14 +100,14 @@ export function Choices<T extends string>({ options, value, onPick, grid, multi 
               ...(two ? { flexGrow: 1, flexBasis: '44%' } : null), flexDirection: 'row', alignItems: 'center', gap: two ? 10 : space.md, minHeight: 60, paddingHorizontal: two ? 10 : space.md, paddingVertical: 10,
               borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1.6, borderColor: on ? c.accent : c.hairline, backgroundColor: on ? c.accentSoft : c.surface,
             }}>
-            <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: o.categoryId ? undefined : `${color}22` }}>{o.categoryId ? <CategoryTile categoryId={o.categoryId} size={38} /> : <Icon name={o.icon} size={23} color={color} />}
-              {on && two ? <View style={{ position: 'absolute', right: -6, bottom: -6, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent, borderWidth: 2, borderColor: c.surface }}><Icon name="check" size={11} color={c.surface} strokeWidth={3.4} /></View> : null}
+            <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: o.categoryId ? undefined : c.fill }}>{o.categoryId ? <CategoryTile categoryId={o.categoryId} size={38} /> : <ColorIcon name={o.icon} size={25} color={color} />}
+              {on && two ? <View style={{ position: 'absolute', right: -6, bottom: -6, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent, borderWidth: 2, borderColor: c.surface }}><Icon name="check" size={11} color={c.surface} /></View> : null}
             </View>
             <View style={{ flex: 1, gap: 1 }}>
               <Txt variant={two ? 'callout' : 'headline'} style={{ fontFamily: font.semibold }}>{o.label}</Txt>
               {o.sub ? <Txt variant="sub" tone="secondary">{o.sub}</Txt> : null}
             </View>
-            {on && !two ? <Icon name="circle-check" size={20} color={c.accent} strokeWidth={2.2} /> : null}
+            {on && !two ? <Icon name="circle-check" size={20} color={c.accent} /> : null}
           </Press>
         );
       })}
@@ -118,12 +119,12 @@ export function Stepper({ label, sub, icon, slot = 0, value, onChange, min = 0, 
   const { c, cat } = useTheme();
   const button = (name: 'minus' | 'plus', to: number, text: string) => (
     <Press accessibilityLabel={text} feedback="select" disabled={to < min || to > max} onPress={() => onChange(to)} to={0.9} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill, opacity: to < min || to > max ? 0.35 : 1 }}>
-      <Icon name={name} size={20} strokeWidth={2.2} />
+      <Icon name={name} size={20} />
     </Press>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.hairline }}>
-      <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${cat(slot)}22` }}><Icon name={icon} size={21} color={cat(slot)} strokeWidth={1.9} /></View>
+      <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ColorIcon name={icon} size={24} color={cat(slot)} /></View>
       <View style={{ flex: 1 }}>
         <Txt variant="headline">{label}</Txt>
         {sub ? <Txt variant="caption" tone="secondary">{sub}</Txt> : null}

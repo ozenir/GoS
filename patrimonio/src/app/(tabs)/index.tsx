@@ -163,16 +163,16 @@ function Balances({ d }: { d: DashboardSummary }) {
   const { c } = useTheme();
   const { say } = useMoney();
   const items = [
-    { label: 'Disponível', value: d.available, href: '/contas' as const },
-    { label: 'Investido', value: d.invested, href: '/investimentos' as const },
-    { label: 'Dívidas', value: d.debts, href: '/patrimonio' as const },
+    { label: 'Disponível', value: d.available, href: '/contas' as const, means: 'saldo' as const },
+    { label: 'Investido', value: d.invested, href: '/investimentos' as const, means: 'investido' as const },
+    { label: 'Dívidas', value: d.debts, href: '/patrimonio' as const, means: 'divida' as const },
   ];
   return (
     <Card padded={false} style={{ flexDirection: 'row' }}>
       {items.map((it, i) => (
         <Press key={it.label} accessibilityLabel={`${it.label}: ${say(it.value)}`} onPress={() => router.push(it.href)} style={{ flex: 1, paddingVertical: space.lg, paddingHorizontal: space.md, gap: 3, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: c.hairline }}>
           <Txt variant="caption" tone="secondary" numberOfLines={1}>{it.label}</Txt>
-          <Money value={it.value} compact variant="headline" align="center" style={{ width: '100%', fontFamily: font.bold }} />
+          <Money value={it.value} means={it.means} compact variant="headline" align="center" style={{ width: '100%', fontFamily: font.bold }} />
         </Press>
       ))}
     </Card>
@@ -204,13 +204,13 @@ function Cards() {
 
 function Kpis({ state }: { state: PeriodState }) {
   const d = useDashboard(state.period);
-  const { pct } = useMoney();
+  const { pct, tint } = useMoney();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-      <Kpi label="Receitas" value={<Money value={d.income} variant="title2" />} foot={<Delta variant="caption" value={d.incomeChange} text={pct(Math.abs(d.incomeChange ?? 0), 0)} suffix="vs. anterior" />} />
-      <Kpi label="Despesas" value={<Money value={d.expense} variant="title2" />} foot={<Delta variant="caption" goodWhenUp={false} value={d.expenseChange} text={pct(Math.abs(d.expenseChange ?? 0), 0)} suffix="vs. anterior" />} />
-      <Kpi label="Taxa de poupança" value={<Txt variant="title2">{d.savingsRate === null ? 'Sem receita' : pct(d.savingsRate, 0)}</Txt>} foot={<Txt variant="caption" tone="secondary">do que você recebeu</Txt>} />
-      <Kpi label="Rendimentos" value={<Money value={d.investmentIncome} variant="title2" />} foot={<Txt variant="caption" tone="secondary">dos investimentos</Txt>} />
+      <Kpi label="Receitas" value={<Money value={d.income} means="receita" variant="title2" />} foot={<Delta variant="caption" value={d.incomeChange} text={pct(Math.abs(d.incomeChange ?? 0), 0)} suffix="vs. anterior" />} />
+      <Kpi label="Despesas" value={<Money value={d.expense} means="despesa" variant="title2" />} foot={<Delta variant="caption" goodWhenUp={false} value={d.expenseChange} text={pct(Math.abs(d.expenseChange ?? 0), 0)} suffix="vs. anterior" />} />
+      <Kpi label="Taxa de poupança" value={<Txt variant="title2" color={d.savingsRate === null ? undefined : tint('resultado', d.savingsRate)}>{d.savingsRate === null ? 'Sem receita' : pct(d.savingsRate, 0)}</Txt>} foot={<Txt variant="caption" tone="secondary">do que você recebeu</Txt>} />
+      <Kpi label="Rendimentos" value={<Money value={d.investmentIncome} means="resultado" variant="title2" />} foot={<Txt variant="caption" tone="secondary">dos investimentos</Txt>} />
     </View>
   );
 }
@@ -238,8 +238,8 @@ function Recent() {
 /** Duas leituras da mesma história em um cartão: patrimônio e fluxo mensal. */
 function Evolution() {
   const [view, setView] = useState<'patrimonio' | 'fluxo'>('patrimonio');
-  const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { c } = useTheme();
+  const { money, axis, say, tint } = useMoney();
   const history = useNetWorthHistory(12);
   const flow = useMonthlyFlow(12);
   const tick = (m: string) => formatMonth(m, 'curto').slice(0, 3);
@@ -263,15 +263,15 @@ function Evolution() {
       ) : (
         <PairedBars
           groups={flow.map((f) => ({ tick: tick(f.month), values: [f.income, f.expense] }))}
-          colors={[cat(2), cat(3)]}
+          colors={c.flow}
           formatAxis={axis}
           summary={`Receitas e despesas por mês. No mês atual, receitas de ${say(flow[flow.length - 1]?.income ?? 0)} e despesas de ${say(flow[flow.length - 1]?.expense ?? 0)}.`}
           readout={(i) => flow[i] ? (
             <View style={{ gap: 6 }}>
               <Txt variant="caption" tone="secondary">{formatMonth(flow[i].month, 'longo')}</Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 4 }}>
-                <LegendItem color={cat(2)} label="Receitas" value={money(flow[i].income)} />
-                <LegendItem color={cat(3)} label="Despesas" value={money(flow[i].expense)} />
+                <LegendItem color={c.flow[0]} label="Receitas" valueColor={tint('receita', flow[i].income)} value={money(flow[i].income)} />
+                <LegendItem color={c.flow[1]} label="Despesas" valueColor={tint('despesa', flow[i].expense)} value={money(flow[i].expense)} />
               </View>
             </View>
           ) : null}
@@ -283,12 +283,13 @@ function Evolution() {
 
 function Health() {
   const h = useHealthScore();
+  const { tint } = useMoney();
   const weakest = [...h.criteria].filter((x) => !x.noData).sort((a, b) => a.score - b.score)[0];
   return (
     <Press accessibilityLabel={`Índice de saúde financeira: ${h.score} de 100, ${h.label}. Ver detalhes`} to={0.985} onPress={() => router.push('/saude')}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
         <Gauge value={h.score / 100} size={104} thickness={11} label="">
-          <Txt variant="title" maxFontSizeMultiplier={1.1}>{h.score}</Txt>
+          <Txt variant="title" color={tint('nota', h.score)} maxFontSizeMultiplier={1.1}>{h.score}</Txt>
         </Gauge>
         <View style={{ flex: 1, gap: 3 }}>
           <Txt variant="sub" tone="secondary">Saúde financeira</Txt>
@@ -304,20 +305,20 @@ function BudgetMini() {
   const today = useToday();
   const b = useBudget(today.slice(0, 7));
   const { cat, c } = useTheme();
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   if (!b.lines.length) return null;
   const top = [...b.lines].sort((x, y) => y.usedPct - x.usedPct).slice(0, 3);
   return (
     <Card style={{ gap: space.lg }}>
       <SectionHeader title="Orçamento do mês" right={<MoreLink href="/orcamento" label="Ver" a11y="Ver orçamento" />} />
       <Txt variant="callout" tone="secondary" accessibilityLabel={`Gasto ${say(b.spent)} de ${say(b.budget)}`}>
-        <Txt variant="callout" style={{ fontFamily: font.bold }}>{money(b.spent)}</Txt> de {money(b.budget)}
+        <Txt variant="callout" color={tint('uso', b.budget ? b.spent / b.budget : 0)} style={{ fontFamily: font.bold }}>{money(b.spent)}</Txt> de {money(b.budget)}
       </Txt>
       {top.map((l) => (
         <View key={l.category.id} style={{ gap: 7 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
             <Txt variant="sub">{l.category.name}</Txt>
-            <Txt variant="sub" tone={l.status === 'estourado' ? 'negative' : 'secondary'} tabular>{Math.round(l.usedPct * 100)}%{l.status === 'estourado' ? ' · acima' : ''}</Txt>
+            <Txt variant="sub" color={tint('uso', l.usedPct)} tabular style={{ fontFamily: font.semibold }}>{Math.round(l.usedPct * 100)}%{l.status === 'estourado' ? ' · acima' : ''}</Txt>
           </View>
           <ProgressBar label={`${l.category.name}: ${Math.round(l.usedPct * 100)}% usado`} value={l.usedPct} color={l.status === 'estourado' ? c.negative : cat(l.category.colorSlot)} />
         </View>

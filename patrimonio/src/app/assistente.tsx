@@ -164,7 +164,7 @@ export default function Assistente() {
               style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: space.lg, paddingVertical: 11, fontFamily: font.medium, fontSize: 16, color: c.text, ...({ outlineStyle: 'none' } as object) }}
             />
             <Press accessibilityLabel="Enviar" disabled={!text.trim() || waiting} feedback="light" onPress={() => ask(text)} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: text.trim() ? c.ink : c.fill }}>
-              <Icon name="arrow-up" size={21} color={text.trim() ? c.onInk : c.textTertiary} strokeWidth={2.2} />
+              <Icon name="arrow-up" size={21} color={text.trim() ? c.onInk : c.textTertiary} />
             </Press>
           </View>
         </View>
@@ -175,7 +175,7 @@ export default function Assistente() {
 
 function Answer({ a, onAsk }: { a: AssistantAnswer; onAsk: (q: string) => void }) {
   const { c } = useTheme();
-  const { mask, money, say } = useMoney();
+  const { mask, money, say, tint } = useMoney();
   const max = Math.max(1, ...(a.series ?? []).map((s) => Math.abs(s.value)));
   return (
     <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', backgroundColor: c.surface, borderRadius: radius.xl, borderTopLeftRadius: 7, padding: space.lg, gap: space.lg }}>
@@ -212,7 +212,7 @@ function Answer({ a, onAsk }: { a: AssistantAnswer; onAsk: (q: string) => void }
             <View key={`${s.label}${i}`} accessible accessibilityLabel={`${s.label}: ${say(s.value)}`} style={{ gap: 5 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
                 <Txt variant="caption" tone="secondary" style={{ flexShrink: 1 }}>{s.label}</Txt>
-                <Txt variant="caption" tabular>{money(s.value)}</Txt>
+                <Txt variant="caption" color={s.value < 0 ? tint('resultado', s.value) : undefined} tabular>{money(s.value)}</Txt>
               </View>
               <View style={{ height: 6, borderRadius: 3, backgroundColor: c.fill }}><View style={{ height: 6, borderRadius: 3, width: `${Math.max(1.5, (Math.abs(s.value) / max) * 100)}%`, backgroundColor: s.value < 0 ? c.negative : c.accent }} /></View>
             </View>

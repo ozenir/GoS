@@ -70,7 +70,7 @@ export function PeriodPicker({ state }: { state: PeriodState }) {
         <Press accessibilityLabel={`Período: ${name}. Trocar`} feedback="select" onPress={() => setOpen(true)} style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Txt variant="headline" numberOfLines={1} accessibilityLiveRegion="polite" style={{ flexShrink: 1 }}>{name}</Txt>
-            <Icon name="chevron-down" size={16} color={c.textSecondary} strokeWidth={2.2} />
+            <Icon name="chevron-down" size={16} color={c.textSecondary} />
           </View>
           <Txt variant="caption" tone="secondary" tabular>{periodDates(period, today)}</Txt>
         </Press>

@@ -85,7 +85,7 @@ export function CardFace({ summary, tint, width, height, quiet }: { summary: Car
           <Txt variant="title2" color={t.ink} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontFamily: font.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 }}>{bank}</Txt>
           {nick ? <Txt variant="caption" color={t.ink} numberOfLines={1} maxFontSizeMultiplier={1.1}>{nick}</Txt> : null}
         </View>
-        <Icon name="nfc" size={22} color={t.ink} strokeWidth={2} />
+        <Icon name="nfc" size={22} color={t.ink} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: quiet ? 0 : 1 }}>
         <Chip metal={t.chip} />

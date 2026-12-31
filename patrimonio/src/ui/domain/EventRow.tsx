@@ -5,7 +5,7 @@ import { formatDate, useCategory, type CalendarEvent } from '@/core';
 
 import { CategoryTile, Tile } from '../components/Icon';
 import { Row } from '../components/Rows';
-import { useMoney } from '../money';
+import { meansOf, useMoney } from '../money';
 import { useTheme } from '../theme';
 
 export const EVENT: Record<CalendarEvent['type'], string> = { pagar: 'A pagar', receber: 'A receber', aplicacao: 'Aplicação', fatura: 'Fatura', parcela: 'Parcela' };
@@ -13,7 +13,7 @@ export const EVENT: Record<CalendarEvent['type'], string> = { pagar: 'A pagar', 
 /** Algo que ainda vai entrar ou sair, com a categoria à vista como no extrato. Fundo próprio, porque a linha desliza. */
 export function EventRow({ e, first, gutter, dated, onPress, trailing }: { e: CalendarEvent; first: boolean; gutter?: number; /** Mostra o dia; no calendário ele já está no título. */ dated?: boolean; onPress?: () => void; trailing?: ReactNode }) {
   const { c } = useTheme();
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   const { name } = useCategory(e.categoryId ?? '');
   const income = e.type === 'receber';
   const category = e.categoryId ? name : undefined;
@@ -27,6 +27,7 @@ export function EventRow({ e, first, gutter, dated, onPress, trailing }: { e: Ca
         title={e.title}
         sub={sub}
         value={`${income ? '+' : '-'}${money(e.amount)}`}
+        valueColor={tint(meansOf({ type: income ? 'receita' : 'despesa', categoryId: e.categoryId })!, e.amount)}
         a11y={`${e.title}, ${sub}, ${income ? 'a receber' : 'a pagar'} ${say(e.amount)}`}
         onPress={onPress}
         trailing={trailing}

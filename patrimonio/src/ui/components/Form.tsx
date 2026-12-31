@@ -126,7 +126,7 @@ export function SelectField({ label, value, options, onChange, first, placeholde
       <FieldShell label={label} first={first} error={error} a11y={`${label}: ${current?.label ?? placeholder}`} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
           <Txt variant="body" align="right" tone={current ? 'primary' : 'tertiary'} style={{ flexShrink: 1 }}>{current?.label ?? placeholder}</Txt>
-          <Icon name="chevron-down" size={16} color={c.textTertiary} strokeWidth={2} />
+          <Icon name="chevron-down" size={16} color={c.textTertiary} />
         </View>
       </FieldShell>
       <Sheet visible={open} onClose={() => setOpen(false)} title={label}>

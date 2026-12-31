@@ -1,7 +1,7 @@
 import { useFinance, type SmartAlert } from '@/core';
 
 import { Gauge } from '../charts/Gauge';
-import { CategoryTile, Icon, Tile } from '../components/Icon';
+import { CategoryTile, ColorIcon, Tile } from '../components/Icon';
 import { useTheme } from '../theme';
 import { BankBadge } from './Bank';
 import { GOAL_KIND } from './format';
@@ -20,7 +20,7 @@ export function AlertArt({ alert }: { alert: SmartAlert }) {
 
   if (goal) {
     const k = GOAL_KIND[goal.kind];
-    return <Gauge full value={goal.target > 0 ? goal.saved / goal.target : 0} size={SIZE} thickness={5} label="" color={cat(k.slot)}><Icon name={k.icon} size={20} color={cat(k.slot)} /></Gauge>;
+    return <Gauge full value={goal.target > 0 ? goal.saved / goal.target : 0} size={SIZE} thickness={5} label="" color={cat(k.slot)}><ColorIcon name={k.icon} size={22} color={cat(k.slot)} /></Gauge>;
   }
   if (bank) return <BankBadge institutionId={bank} size={SIZE} />;
   if (entry) return <CategoryTile categoryId={entry.categoryId} transaction={entry} size={SIZE} />;

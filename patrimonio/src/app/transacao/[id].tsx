@@ -23,7 +23,7 @@ import { fixedCategory, linkedTo } from '@/ui/domain/linked';
 import { askRemoval } from '@/ui/domain/removal';
 import { useAuthor, useViewOnly } from '@/ui/domain/Spaces';
 import { FLAG, TYPE_LABEL } from '@/ui/domain/TransactionRow';
-import { Money } from '@/ui/money';
+import { meansOf, Money } from '@/ui/money';
 import { radius, space, useTheme } from '@/ui/theme';
 
 const SOURCE = { manual: 'Registrada por você', arquivo: 'Importada de arquivo', openfinance: 'Conexão Open Finance' } as const;
@@ -92,7 +92,7 @@ export default function Detalhe() {
           <CategoryTile categoryId={t.categoryId} transaction={t} size={104} />
         </Animated.View>
         <Txt variant="headline" align="center" style={{ marginTop: space.md }}>{t.merchant || t.description}</Txt>
-        <Money value={t.amount} prefix={t.type === 'receita' ? '+' : transfer ? '' : '-'} variant="hero" align="center" color={t.type === 'receita' ? c.positive : undefined} style={{ alignSelf: 'stretch' }} />
+        <Money value={t.amount} prefix={t.type === 'receita' ? '+' : transfer ? '' : '-'} variant="hero" align="center" means={meansOf(t)} style={{ alignSelf: 'stretch' }} />
         <Txt variant="callout" tone="secondary" align="center">{formatDate(t.date, 'longa')}{t.time ? `, ${t.time}` : ''}</Txt>
         {flags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, marginTop: space.xs }}>

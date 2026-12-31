@@ -40,7 +40,7 @@ const later = (month: string, n: number) => {
 /** Do dinheiro de hoje ao prazo: quanto ele vira, quanto a meta vai custar e o que a inflação leva. */
 export function GoalProjectionView({ g }: { g: GoalProgress }) {
   const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const today = useToday();
   const salary = useMonthlySalary();
   const [editing, setEditing] = useState(false);
@@ -86,7 +86,7 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
       <Spot id="meta.custo">
       <Group title="Quanto a meta vai custar">
         <Row first title="Preço hoje" value={money(g.goal.target)} />
-        {p.plan.price === 'fixo' ? null : <Row title="Inflação" sub={perYear(p.plan.inflation)} value={money(p.inflation, { signed: true })} />}
+        {p.plan.price === 'fixo' ? null : <Row title="Inflação" sub={perYear(p.plan.inflation)} value={money(p.inflation, { signed: true })} valueColor={tint('despesa', p.inflation)} />}
         {p.plan.price === 'desvaloriza' ? <Row title="Desvalorização" sub={`${perYear(p.plan.depreciation)}, por uso e idade`} value={money(p.depreciation, { signed: true })} /> : null}
         <Row title={`Preço em ${end}`} value={money(p.cost)} />
       </Group>
@@ -94,11 +94,11 @@ export function GoalProjectionView({ g }: { g: GoalProgress }) {
 
       <Spot id="meta.dinheiro">
       <Group title="Quanto você vai ter" footer={`Com a inflação, R$ 100 de hoje vão comprar o mesmo que ${money(Math.round(10_000 * p.buyingPower))} em ${end}.`}>
-        <Row first title="Já guardado" value={money(g.goal.saved)} />
-        <Row title="Aportes" sub={p.lastMonthly === g.goal.monthlyContribution ? `${money(g.goal.monthlyContribution)} por mês` : `De ${money(g.goal.monthlyContribution)} a ${money(p.lastMonthly)} por mês`} value={money(p.contributions, { signed: true })} />
-        <Row title="Rendimentos" sub={p.priced ? placeName(p.plan.place!) : perYear(p.plan.yieldRate)} value={money(p.earnings, { signed: true })} />
-        {p.tax > 0 ? <Row title="Imposto" sub="Se resgatar tudo no prazo" value={money(-p.tax, { signed: true })} /> : null}
-        <Row title={`Total em ${end}`} value={money(p.balance)} />
+        <Row first title="Já guardado" value={money(g.goal.saved)} valueColor={tint('investido', g.goal.saved)} />
+        <Row title="Aportes" sub={p.lastMonthly === g.goal.monthlyContribution ? `${money(g.goal.monthlyContribution)} por mês` : `De ${money(g.goal.monthlyContribution)} a ${money(p.lastMonthly)} por mês`} value={money(p.contributions, { signed: true })} valueColor={tint('investido', p.contributions)} />
+        <Row title="Rendimentos" sub={p.priced ? placeName(p.plan.place!) : perYear(p.plan.yieldRate)} value={money(p.earnings, { signed: true })} valueColor={tint('resultado', p.earnings)} />
+        {p.tax > 0 ? <Row title="Imposto" sub="Se resgatar tudo no prazo" value={money(-p.tax, { signed: true })} valueColor={tint('despesa', p.tax)} /> : null}
+        <Row title={`Total em ${end}`} value={money(p.balance)} valueColor={tint('investido', p.balance)} />
         <Row title="Em dinheiro de hoje" sub="O que esse total compra a preços atuais" value={money(p.balanceToday)} />
       </Group>
       </Spot>

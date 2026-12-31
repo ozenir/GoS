@@ -4,12 +4,11 @@ import { artOf, type IconName } from './icons.ts';
 import { appEvent, detail, moment, STATE, type Tone, trailEvent } from './text.ts';
 
 export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => {
-  const { line, soft, solid } = artOf(name);
+  const { fill, line, turn } = artOf(name);
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      {soft ? <path d={soft} fillOpacity={0.2} /> : null}
+      {fill ? <path d={fill} transform={turn ? 'rotate(180 12 12)' : undefined} /> : null}
       {line ? <path d={line} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" /> : null}
-      {solid ? <path d={solid} /> : null}
     </svg>
   );
 };

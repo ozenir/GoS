@@ -49,7 +49,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, busy,
         },
         style,
       ]}>
-      {busy ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={small ? 16 : 19} color={fg} strokeWidth={1.9} /> : null}
+      {busy ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={small ? 16 : 19} color={fg} /> : null}
       <Txt variant={small ? 'sub' : 'headline'} color={fg} align="center" maxFontSizeMultiplier={1.4} style={{ fontFamily: font.semibold, flexShrink: 1 }}>
         {label}
       </Txt>

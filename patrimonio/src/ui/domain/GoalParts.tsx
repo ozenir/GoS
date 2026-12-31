@@ -22,14 +22,14 @@ export function Verdict({ g }: { g: GoalProgress }) {
 }
 
 export function Pair({ g }: { g: GoalProgress }) {
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const p = g.projection;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.md }}>
-      {[['Você terá', p.balance], [COST[g.goal.kind] ?? 'Você vai precisar de', p.cost]].map(([label, v]) => (
+      {([['Você terá', p.balance, tint('resultado', p.balance >= p.cost ? 1 : -1)], [COST[g.goal.kind] ?? 'Você vai precisar de', p.cost, undefined]] as const).map(([label, v, color]) => (
         <View key={label} accessible style={{ flexGrow: 1, flexBasis: 130 }}>
           <Txt variant="caption" tone="secondary">{label}</Txt>
-          <Txt variant="title2" tabular fit>{money(v as number)}</Txt>
+          <Txt variant="title2" color={color} tabular fit>{money(v)}</Txt>
         </View>
       ))}
     </View>

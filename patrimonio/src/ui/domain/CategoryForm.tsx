@@ -69,7 +69,7 @@ export function CategoryForm({ kind, editing, name: suggested = '', onDone, onCa
           {COLOR_NAMES.map((label, i) => (
             <Press key={label} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: slot === i }} feedback="select" onPress={() => setSlot(i)} style={{ flex: 1, maxWidth: 48, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: cat(i), alignItems: 'center', justifyContent: 'center' }}>
-                {slot === i ? <Icon name="check" size={17} color="#FFFFFF" strokeWidth={3} /> : null}
+                {slot === i ? <Icon name="check" size={17} color="#FFFFFF" /> : null}
               </View>
             </Press>
           ))}

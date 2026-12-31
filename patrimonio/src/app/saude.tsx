@@ -14,7 +14,7 @@ import { Spot } from '@/ui/tour/Spot';
 export default function Saude() {
   const { c } = useTheme();
   const h = useHealthScore();
-  const { mask } = useMoney();
+  const { mask, tint } = useMoney();
   const has = useFinance((s) => s.transactions.length > 0 || s.investments.length > 0);
   if (!has) {
     return <Screen title="Saúde financeira"><EmptyState icon="medidor" title="Ainda sem pontuação" body="Com algumas movimentações, o índice mostra como sua organização financeira evolui." action="Adicionar movimentação" onAction={() => router.push('/nova/transacao')} /></Screen>;
@@ -24,7 +24,7 @@ export default function Saude() {
     <Screen title="Saúde financeira">
       <Spot id="saude.nota" style={{ alignItems: 'center', paddingTop: space.md }}>
         <Gauge value={h.score / 100} size={232} thickness={20} label={`Índice de ${h.score} em 100: ${h.label}`}>
-          <Txt variant="hero" maxFontSizeMultiplier={1.1} style={{ fontSize: 64, lineHeight: 72 }}>{h.score}</Txt>
+          <Txt variant="hero" color={tint('nota', h.score)} maxFontSizeMultiplier={1.1} style={{ fontSize: 64, lineHeight: 72 }}>{h.score}</Txt>
           <Txt variant="callout" tone="secondary" maxFontSizeMultiplier={1.1}>de 100</Txt>
         </Gauge>
         <Txt variant="title" style={{ marginTop: -space.md }}>{h.label}</Txt>
@@ -37,7 +37,7 @@ export default function Saude() {
           <View key={x.key} accessible accessibilityLabel={`${x.label}, peso ${formatPct(x.weight, 0)}: ${x.noData ? 'sem dados' : `${x.score} de 100`}. ${mask(x.hint)}`} style={{ gap: 7 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.md }}>
               <Txt variant="headline" style={{ flex: 1 }}>{x.label}</Txt>
-              <Txt variant="headline" tone={x.noData ? 'tertiary' : 'primary'} style={{ fontFamily: font.bold }}>{x.noData ? 'Sem dados' : x.score}</Txt>
+              <Txt variant="headline" tone={x.noData ? 'tertiary' : 'primary'} color={x.noData ? undefined : tint('nota', x.score)} style={{ fontFamily: font.bold }}>{x.noData ? 'Sem dados' : x.score}</Txt>
             </View>
             <ProgressBar value={x.noData ? 0 : x.score / 100} color={c.accent} />
             <Txt variant="sub" tone="secondary">{mask(x.hint)}</Txt>

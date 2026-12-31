@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
 import { Skeleton } from '../components/Bits';
-import { Icon } from '../components/Icon';
+import { ColorIcon } from '../components/Icon';
 import { Txt } from '../components/Txt';
 import { GUTTER, dark, light, radius, space } from '../theme';
 
@@ -34,7 +34,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => void 
   const c = useColorScheme() === 'dark' ? dark : light;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: space.xxxl, gap: space.md }}>
-      <Icon name="circle-alert" size={40} color={c.negative} />
+      <ColorIcon name="circle-alert" size={48} color={c.negative} />
       <Txt variant="title2" color={c.text} align="center" accessibilityRole="header">Algo deu errado nesta tela</Txt>
       <Txt variant="callout" color={c.textSecondary} align="center">Seus dados continuam salvos neste aparelho. Tente abrir de novo.</Txt>
       {__DEV__ ? <Txt variant="caption" color={c.textTertiary} align="center">{error.message}</Txt> : null}

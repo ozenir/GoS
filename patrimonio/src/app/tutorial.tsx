@@ -48,7 +48,7 @@ export default function Tutorial() {
               a11y={`Capítulo ${i + 1}: ${x.title}. ${x.sub}. ${n} ${n === 1 ? 'passo' : 'passos'}${seen ? ', concluído' : ''}`}
               onPress={() => startTour(x.id)}
               trailing={seen
-                ? <Icon name="circle-check" size={22} color={c.positive} strokeWidth={2} />
+                ? <Icon name="circle-check" size={22} color={c.positive} />
                 : <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accentSoft }}><Txt variant="caption" tone="accent">Ver</Txt></View>}
             />
           );

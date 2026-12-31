@@ -4,7 +4,7 @@ import { formatDate, formatPct, type GoalProgress } from '@/core';
 
 import { Gauge } from '../charts';
 import { Tag } from '../components/Bits';
-import { Icon } from '../components/Icon';
+import { ColorIcon } from '../components/Icon';
 import { Txt } from '../components/Txt';
 import { useMoney } from '../money';
 import { space, useTheme } from '../theme';
@@ -23,7 +23,7 @@ export function GoalBody({ g }: { g: GoalProgress }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
       <Gauge full value={g.pct} size={72} thickness={8} label="" color={cat(k.slot)}>
-        <Icon name={k.icon} size={26} color={cat(k.slot)} />
+        <ColorIcon name={k.icon} size={28} color={cat(k.slot)} />
       </Gauge>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt variant="headline">{g.goal.name}</Txt>

@@ -23,7 +23,7 @@ export default function Investimento() {
   const today = useToday();
   const x = useInvestments().find((i) => i.id === id);
   const rates = useFinance((s) => s.rates);
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const [adding, setAdding] = useState<'aporte' | 'resgate' | null>(null);
   if (!x) return <Screen title="Investimento"><EmptyState icon="chart-line" title="Investimento não encontrado" body="Ele pode ter sido removido." action="Voltar" onAction={goBack} /></Screen>;
   const gain = x.currentValue - x.invested;
@@ -46,8 +46,8 @@ export default function Investimento() {
           </View>
           {matured ? <Tag label="Venceu" tone="warning" /> : null}
         </View>
-        <Money value={x.currentValue} variant="hero" />
-        <Txt variant="callout" tone={gain >= 0 ? 'positive' : 'negative'} style={{ fontFamily: font.semibold }}>{money(gain, { signed: true })} ({signedPct(pct)})</Txt>
+        <Money value={x.currentValue} means="investido" variant="hero" />
+        <Txt variant="callout" tone="secondary" color={tint('resultado', gain)} style={{ fontFamily: font.semibold }}>{money(gain, { signed: true })} ({signedPct(pct)})</Txt>
       </View>
 
       {last.length > 1 ? (
@@ -67,18 +67,18 @@ export default function Investimento() {
       {p.since ? (
         <Spot id="investimento.comparacao">
         <Group>
-          <Row first title={`Rendeu ${p.span}`} value={signedPct(p.returnYear)} />
+          <Row first title={`Rendeu ${p.span}`} value={signedPct(p.returnYear)} valueColor={tint('resultado', p.returnYear)} />
           <Row title="CDI nos mesmos dias" value={signedPct(p.cdiYear)} />
           <Row title="Inflação (IPCA)" value={signedPct(p.ipcaYear)} />
-          <Row title={p.realReturnYear < 0 ? 'Abaixo da inflação' : 'Acima da inflação'} value={signedPct(p.realReturnYear)} />
+          <Row title={p.realReturnYear < 0 ? 'Abaixo da inflação' : 'Acima da inflação'} value={signedPct(p.realReturnYear)} valueColor={tint('resultado', p.realReturnYear)} />
         </Group>
         </Spot>
       ) : null}
 
       <Group>
-        <Row first title="Valor aplicado" value={money(x.invested)} />
-        <Row title={tax ? `Imposto se resgatar hoje (IR ${formatPct(tax.rate)})` : 'Impostos e taxas'} value={money(tax?.amount ?? x.taxes)} />
-        <Row title="Valor líquido estimado" value={money(net)} />
+        <Row first title="Valor aplicado" value={money(x.invested)} valueColor={tint('investido', x.invested)} />
+        <Row title={tax ? `Imposto se resgatar hoje (IR ${formatPct(tax.rate)})` : 'Impostos e taxas'} value={money(tax?.amount ?? x.taxes)} valueColor={tint('despesa', tax?.amount ?? x.taxes)} />
+        <Row title="Valor líquido estimado" value={money(net)} valueColor={tint('investido', net)} />
         <Row title="Aplicado em" value={formatDate(x.startDate, 'curta')} />
         {x.rateLabel ? <Row title="Taxa contratada" value={x.rateLabel} /> : null}
         {x.maturity ? <Row title="Vencimento" value={formatDate(x.maturity, 'curta')} /> : null}

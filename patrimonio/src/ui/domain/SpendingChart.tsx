@@ -41,7 +41,7 @@ export function SpendingChart({ period }: { period: Period }) {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md, marginBottom: space.md }}>
         <View style={{ flex: 1 }}>
           <Txt variant="callout" tone="secondary">Gastos por {unit}</Txt>
-          <Money value={d.expense} variant="title2" />
+          <Money value={d.expense} means="despesa" variant="title2" />
         </View>
         <Delta variant="headline" goodWhenUp={false} value={d.expenseChange} text={pct(Math.abs(d.expenseChange ?? 0))} />
       </View>

@@ -78,7 +78,7 @@ export default function Calendario() {
                   </View>
                   <View style={{ flexDirection: 'row', gap: 3, height: 5 }}>
                     {inn ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.positive }} /> : null}
-                    {out ? <View style={{ width: 10, height: 4, borderRadius: 2, backgroundColor: c.negative }} /> : null}
+                    {out ? <View style={{ width: 10, height: 4, borderRadius: 2, backgroundColor: c.spend }} /> : null}
                   </View>
                 </Press>
               </View>
@@ -88,7 +88,7 @@ export default function Calendario() {
         </MonthSwipe>
         <View style={{ flexDirection: 'row', gap: space.lg, justifyContent: 'center', marginTop: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.positive }} /><Txt variant="caption" tone="secondary">Entra</Txt></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 11, height: 4, borderRadius: 2, backgroundColor: c.negative }} /><Txt variant="caption" tone="secondary">Sai</Txt></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 11, height: 4, borderRadius: 2, backgroundColor: c.spend }} /><Txt variant="caption" tone="secondary">Sai</Txt></View>
         </View>
       </Card>
       </Spot>
@@ -100,7 +100,7 @@ export default function Calendario() {
             {hasAccounts ? (
               <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
                 <Txt variant="caption" tone="secondary">{selected.date < today ? 'Saldo no dia' : 'Saldo previsto'}</Txt>
-                <Money value={selected.projectedBalance} variant="headline" tone={selected.projectedBalance < 0 ? 'negative' : 'primary'} />
+                <Money value={selected.projectedBalance} means="saldo" variant="headline" />
               </View>
             ) : null}
           </View>
@@ -115,7 +115,7 @@ export default function Calendario() {
                       onPress={open(e)}
                       trailing={e.scheduledId ? (
                         <Press accessibilityRole="checkbox" accessibilityLabel={`Concluir ${e.title}`} accessibilityState={{ checked: e.done }} onPress={() => mark(e)} hitSlop={10} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}>
-                          <Icon name={e.done ? 'circle-check' : 'circle'} size={25} color={e.done ? c.positive : c.muted} strokeWidth={e.done ? 2 : 1.6} />
+                          <Icon name={e.done ? 'circle-check' : 'circle'} size={25} color={e.done ? c.positive : c.muted} />
                         </Press>
                       ) : undefined}
                     />

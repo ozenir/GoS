@@ -28,7 +28,7 @@ export default function Investimentos() {
   const p = usePortfolio();
   const investments = useInvestments();
   const rates = useFinance((s) => s.rates);
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   const [split, setSplit] = useState<'classe' | 'instituicao'>('classe');
   const [slice, setSlice] = useState<string | null>(null);
 
@@ -64,8 +64,8 @@ export default function Investimentos() {
     <Screen title="Investimentos">
       <View>
         <Txt variant="callout" tone="secondary">Valor atual</Txt>
-        <Money value={p.current} variant="hero" />
-        <Txt variant="callout" tone={p.gain >= 0 ? 'positive' : 'negative'} style={{ fontFamily: font.semibold }}>{money(p.gain, { signed: true })} ({signedPct(p.returnTotal)})</Txt>
+        <Money value={p.current} means="investido" variant="hero" />
+        <Txt variant="callout" tone="secondary" color={tint('resultado', p.gain)} style={{ fontFamily: font.semibold }}>{money(p.gain, { signed: true })} ({signedPct(p.returnTotal)})</Txt>
         <Txt variant="callout" tone="secondary">sobre {money(p.invested)} aplicados</Txt>
       </View>
 
@@ -75,7 +75,7 @@ export default function Investimentos() {
         {[{ l: 'No mês', v: p.returnMonth }, { l: p.span.replace(/^./, (x) => x.toUpperCase()).replace(/\/\d\d(\d\d)$/, '/$1'), v: p.returnYear }, { l: p.realReturnYear < 0 ? 'Abaixo da inflação' : 'Acima da inflação', v: p.realReturnYear }].map((x, i) => (
           <View key={x.l} accessible accessibilityLabel={`${x.l}: ${signedPct(x.v)}`} style={{ flex: 1, alignItems: 'center', paddingVertical: space.lg, paddingHorizontal: 6, gap: 3, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.hairline }}>
             <Txt variant="caption" tone="secondary" align="center" numberOfLines={stacked ? 2 : 1}>{x.l}</Txt>
-            <Txt variant="headline" style={{ fontFamily: font.bold }} color={x.v < 0 ? c.negative : c.text}>{signedPct(x.v)}</Txt>
+            <Txt variant="headline" style={{ fontFamily: font.bold }} color={tint('resultado', x.v)}>{signedPct(x.v)}</Txt>
           </View>
         ))}
       </Card>
@@ -137,7 +137,7 @@ export default function Investimentos() {
                   <Txt variant="callout">{g.label}</Txt>
                   <Txt variant="caption" tone="secondary">{g.hint}</Txt>
                 </View>
-                <Txt variant="callout" tabular tone={g.value < 0 ? 'negative' : 'primary'} style={{ fontFamily: font.semibold }}>{money(g.value, { signed: true })}</Txt>
+                <Txt variant="callout" tabular color={tint(g.key === 'a' ? 'investido' : 'resultado', g.value)} style={{ fontFamily: font.semibold }}>{money(g.value, { signed: true })}</Txt>
               </View>
             ))}
           </View>
@@ -153,7 +153,7 @@ export default function Investimentos() {
         <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: 'center', gap: space.lg }}>
           <Donut parts={parts} size={size} thickness={size * 0.2} active={picked?.key} onPick={pick} summary={parts.map((x) => `${x.label} ${formatPct(x.share, 0)}`).join(', ')}>
             <Txt variant="micro" tone="secondary" align="center" numberOfLines={1} maxFontSizeMultiplier={1}>{picked?.label ?? (parts.length === 1 ? '1 tipo' : `${parts.length} ${split === 'classe' ? 'classes' : 'bancos'}`)}</Txt>
-            {picked ? <Money value={picked.value} compact variant="sub" align="center" maxFontSizeMultiplier={1} style={{ width: '100%', fontFamily: font.bold }} /> : null}
+            {picked ? <Money value={picked.value} means="investido" compact variant="sub" align="center" maxFontSizeMultiplier={1} style={{ width: '100%', fontFamily: font.bold }} /> : null}
           </Donut>
           <View style={{ flex: stacked ? undefined : 1, width: stacked ? '100%' : undefined, }}>
             {parts.map((x) => (
@@ -186,8 +186,8 @@ export default function Investimentos() {
                 value={bigText ? `${money(x.currentValue)} (${signedPct(gain)})` : undefined}
                 trailing={bigText ? undefined :
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Txt variant="callout" tabular style={{ fontFamily: font.semibold }}>{money(x.currentValue)}</Txt>
-                    <Txt variant="caption" tabular tone={gain >= 0 ? 'positive' : 'negative'}>{signedPct(gain)}</Txt>
+                    <Txt variant="callout" color={tint('investido', x.currentValue)} tabular style={{ fontFamily: font.semibold }}>{money(x.currentValue)}</Txt>
+                    <Txt variant="caption" tabular tone="secondary" color={tint('resultado', gain)}>{signedPct(gain)}</Txt>
                   </View>
                 }
               />

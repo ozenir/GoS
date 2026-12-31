@@ -80,7 +80,7 @@ export function FeedbackHost() {
             exiting={FadeOutDown.duration(180)}
             accessibilityLiveRegion="polite"
             style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: c.ink, paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius.pill }, elevation(c, isDark, 2)]}>
-            <Icon name="check" size={17} color={c.onInk} strokeWidth={2.4} />
+            <Icon name="check" size={17} color={c.onInk} />
             <Txt variant="sub" tone="onInk" style={{ flexShrink: 1 }}>{message.text}</Txt>
           </Animated.View>
         </View>

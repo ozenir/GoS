@@ -42,7 +42,7 @@ export default function Contas() {
   const connections = useFinance((s) => s.connections);
   const sync = useFinance((s) => s.syncConnection);
   const balances = useAccountBalances();
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const total = accounts.reduce((s, a) => s + (balances[a.id] ?? 0), 0);
@@ -57,7 +57,7 @@ export default function Contas() {
         <>
           <View>
             <Txt variant="callout" tone="secondary">Saldo em contas</Txt>
-            <Money value={total} variant="hero" />
+            <Money value={total} means="saldo" variant="hero" />
           </View>
           <View style={{ gap: space.md }}>
             <SectionHeader title="Suas contas" right={<MoreLink label="Adicionar" icon="plus" href="/nova/conta" a11y="Adicionar conta" />} />
@@ -73,6 +73,7 @@ export default function Contas() {
                   a11y={`${a.name}, ${ACCOUNT_KIND[a.kind].label}, saldo ${say(balances[a.id] ?? 0)}`}
                   onPress={() => router.push({ pathname: '/nova/conta', params: { id: a.id } })}
                   value={money(balances[a.id] ?? 0)}
+                  valueColor={tint('saldo', balances[a.id] ?? 0)}
                 />
               ))}
             </Group>
@@ -237,7 +238,7 @@ function ConnectionSheet({ connection, onClose }: { connection: Connection | nul
         </View>
         {x.status === 'expirada' ? <Notice tone="warning" icon="clock">A autorização venceu. Atualize para renovar.</Notice> : null}
         <Group title="Permissões concedidas">
-          {x.permissions.map((p, i) => <Row key={p} first={i === 0} title={p} trailing={<Icon name="check" size={18} color={c.positive} strokeWidth={2.2} />} />)}
+          {x.permissions.map((p, i) => <Row key={p} first={i === 0} title={p} trailing={<Icon name="check" size={18} color={c.positive} />} />)}
           {x.consentExpires ? <Row title="Consentimento" value={`${x.consentExpires < today ? 'venceu' : 'até'} ${formatDate(x.consentExpires, 'curta')}`} /> : null}
         </Group>
         {x.demo ? <Notice>Conexão simulada para demonstração. Nenhum dado real é lido.</Notice> : null}

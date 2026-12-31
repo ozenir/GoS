@@ -353,7 +353,7 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
         <LinearGradient pointerEvents="none" colors={c.glassBand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, shape, { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }]} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Press accessibilityLabel="Fechar tutorial" hitSlop={8} to={0.9} onPress={onClose} style={{ width: 32, height: 32, borderRadius: 16, marginLeft: -4, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill }}>
-            <Icon name="x" size={18} color={c.text} strokeWidth={2.2} />
+            <Icon name="x" size={18} color={c.text} />
           </Press>
           <Txt variant="caption" tone="accent" numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityLabel={step ? `Explicação ${run.index + 1} de ${total}` : 'Capítulo concluído'} style={{ flex: 1, fontFamily: font.bold }}>
             {step ? `${run.index + 1} de ${total}` : 'Capítulo concluído'}

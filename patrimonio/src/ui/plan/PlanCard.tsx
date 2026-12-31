@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { formatDate, STYLE_NAMES, useFinance } from '@/core';
 
 import { Card } from '../components/Card';
-import { Icon, type IconName } from '../components/Icon';
+import { ColorIcon, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Txt } from '../components/Txt';
 import { useOpenSpace } from '../domain/Spaces';
@@ -55,7 +55,7 @@ export function PatrickMenu() {
       {items.map((x) => (
         <Press key={x.href} accessibilityRole="link" accessibilityLabel={`${x.title}. ${x.sub}`} to={0.98} onPress={() => router.push(x.href)}
           style={{ ...(bigText ? null : { flex: 1 }), gap: space.md, padding: space.lg, backgroundColor: c.surface, borderRadius: radius.xl, borderCurve: 'continuous' }}>
-          <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: `${x.color}22` }}><Icon name={x.icon} size={22} color={x.color} strokeWidth={1.9} /></View>
+          <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ColorIcon name={x.icon} size={26} color={x.color} /></View>
           <View style={{ gap: 2 }}>
             <Txt variant="headline">{x.title}</Txt>
             <Txt variant="sub" tone="secondary">{x.sub}</Txt>

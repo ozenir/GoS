@@ -51,7 +51,7 @@ export function Arrow({ dir, label, disabled, onPress, size = 44 }: { dir: -1 | 
   const { c } = useTheme();
   return (
     <Press accessibilityLabel={label} disabled={disabled} feedback="select" onPress={onPress} hitSlop={{ top: (44 - size) / 2, bottom: (44 - size) / 2 }} style={{ width: 44, height: size, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
-      <Icon name={dir < 0 ? 'chevron-left' : 'chevron-right'} size={22} color={c.text} strokeWidth={1.9} />
+      <Icon name={dir < 0 ? 'chevron-left' : 'chevron-right'} size={22} color={c.text} />
     </Press>
   );
 }
@@ -107,7 +107,7 @@ export function MonthNav({ month, onChange, min, max, onTitle, open }: MonthLimi
       <Arrow dir={-1} label="Mês anterior" disabled={!allowed(shiftMonth(month, -1))} onPress={() => onChange(shiftMonth(month, -1))} />
       <Press accessibilityLabel={`${formatMonth(month, 'longo')}. Escolher outro mês`} accessibilityState={onTitle ? { expanded: !!open } : undefined} feedback="select" onPress={onTitle ?? (() => setPicking(true))} style={{ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm }}>
         <Txt variant="headline" accessibilityLiveRegion="polite" numberOfLines={1}>{monthTitle(month)}</Txt>
-        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} color={c.textSecondary} strokeWidth={2.2} />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} color={c.textSecondary} />
       </Press>
       <Arrow dir={1} label="Próximo mês" disabled={!allowed(shiftMonth(month, 1))} onPress={() => onChange(shiftMonth(month, 1))} />
       {onTitle ? null : (
@@ -167,7 +167,7 @@ function Calendar({ range, onPick, min, max, start }: DayLimits & { range: { fro
         <>
           <Press accessibilityLabel="Voltar aos dias" feedback="select" onPress={() => setMonths(false)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Txt variant="headline">{monthTitle(month)}</Txt>
-            <Icon name="chevron-up" size={17} color={c.textSecondary} strokeWidth={2.2} />
+            <Icon name="chevron-up" size={17} color={c.textSecondary} />
           </Press>
           <MonthGrid value={month} {...limits} onPick={(m) => { setMonth(m); setMonths(false); }} />
         </>

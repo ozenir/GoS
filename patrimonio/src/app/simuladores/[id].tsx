@@ -52,11 +52,11 @@ function useDefaults() {
   return { expense: d.expense / 6, saved: Math.max(0, (d.income - d.expense) / 6), invested: p.current };
 }
 
-function Result({ label, value, sub, tag }: { label: string; value: string; sub?: string; tag?: ReactNode }) {
+function Result({ label, value, color, sub, tag }: { label: string; value: string; color?: string; sub?: string; tag?: ReactNode }) {
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${label}: ${value}. ${sub ?? ''}`} style={{ gap: 2 }}>
       <Txt variant="callout" tone="secondary">{label}</Txt>
-      <Txt variant="hero" fit>{value}</Txt>
+      <Txt variant="hero" color={color} fit>{value}</Txt>
       {sub ? <Txt variant="callout" tone="secondary">{sub}</Txt> : null}
       {tag}
     </View>
@@ -78,7 +78,7 @@ const ticker = (total: number) => (m: number) => (m === 0 ? 'hoje' : total <= 36
 
 function Scenarios() {
   const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const d = useDefaults();
   const [principal, setPrincipal] = useState(() => snap(d.invested, 500_000, 0, 100_000_000));
   const [monthly, setMonthly] = useState(() => snap(d.saved || 50_000, 10_000, 0, 2_000_000));
@@ -91,7 +91,7 @@ function Scenarios() {
   const idx = thin(mid.series.map((_, i) => i));
   return (
     <>
-      <Result label={`Em ${years(horizon)}, no cenário moderado`} value={money(mid.final)} sub={`${money(mid.realFinal)} em dinheiro de hoje`} />
+      <Result label={`Em ${years(horizon)}, no cenário moderado`} value={money(mid.final)} color={tint('investido', mid.final)} sub={`${money(mid.realFinal)} em dinheiro de hoje`} />
       <Card>
         <MultiLine
           series={list.map((x) => ({ key: x.key, label: x.label, color: colors[x.key], values: idx.map((i) => x.series[i].total), dashed: x.key !== 'base' }))}
@@ -119,7 +119,7 @@ function Scenarios() {
 
 function Compound() {
   const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const d = useDefaults();
   const [principal, setPrincipal] = useState(() => snap(d.invested, 500_000, 0, 100_000_000));
   const [monthly, setMonthly] = useState(50_000);
@@ -129,7 +129,7 @@ function Compound() {
   const pts = thin(r.series);
   return (
     <>
-      <Result label={`Em ${years(horizon)} você teria`} value={money(r.final)} sub={`${money(r.interest)} vieram dos juros`} />
+      <Result label={`Em ${years(horizon)} você teria`} value={money(r.final)} color={tint('investido', r.final)} sub={`${money(r.interest)} vieram dos juros`} />
       <Card>
         <MultiLine
           series={[{ key: 'total', label: 'Com juros', color: cat(0), values: pts.map((p) => p.total) }, { key: 'inv', label: 'Só o que você aplicou', color: cat(1), values: pts.map((p) => p.invested), dashed: true }]}
@@ -156,7 +156,7 @@ function Compound() {
 }
 
 function Reserve() {
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const d = useDefaults();
   const goal = useGoals().find((g) => g.goal.kind === 'reserva');
   const [expense, setExpense] = useState(() => snap(d.expense || 400_000, 10_000, 50_000, 3_000_000));
@@ -169,6 +169,7 @@ function Reserve() {
       <Result
         label="Sua reserva ideal"
         value={money(r.target)}
+        color={tint('investido', r.target)}
         sub={r.missing === 0 ? 'Você já chegou lá.' : r.monthsToReach === null ? 'Defina um aporte para calcular o prazo.' : `Faltam ${money(r.missing)}: pronta em ${monthsText(r.monthsToReach)}`}
       />
       <Group>
@@ -187,7 +188,7 @@ function Reserve() {
 }
 
 function Independence() {
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const d = useDefaults();
   const [expense, setExpense] = useState(() => snap(d.expense || 500_000, 10_000, 50_000, 5_000_000));
   const [current, setCurrent] = useState(() => snap(d.invested, 500_000, 0, 200_000_000));
@@ -200,6 +201,7 @@ function Independence() {
       <Result
         label="Independência financeira em"
         value={r.months === null ? 'Fora de alcance' : r.months === 0 ? 'Agora mesmo' : monthsText(r.months)}
+        color={tint('resultado', r.months === null ? -1 : 1)}
         sub={r.months === null ? 'Aumente o aporte ou reduza o gasto mensal.' : `Patrimônio necessário: ${money(r.target)}`}
       />
       <Card>
@@ -214,7 +216,7 @@ function Independence() {
       </Card>
       <Group>
         <Row first title="Caminho percorrido" value={formatPct(r.pct, 0)} />
-        <Row title="Renda que você já teria" value={`${money(r.currentMonthlyIncome)}/mês`} />
+        <Row title="Renda que você já teria" value={`${money(r.currentMonthlyIncome)}/mês`} valueColor={tint('receita', r.currentMonthlyIncome)} />
       </Group>
       <Controls>
         <Slider label="Gasto mensal desejado" value={expense} onChange={setExpense} min={50_000} max={5_000_000} step={10_000} format={(v) => money(v)} />
@@ -228,7 +230,7 @@ function Independence() {
 }
 
 function Passive() {
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const d = useDefaults();
   const [desired, setDesired] = useState(500_000);
   const [rate, setRate] = useState(0.08);
@@ -237,9 +239,9 @@ function Passive() {
   const r = sim.passiveIncome({ desiredMonthly: desired, annualRate: rate, current, monthly });
   return (
     <>
-      <Result label={`Para receber ${money(desired)} por mês`} value={r.required === null ? 'Sem rendimento' : money(r.required)} sub={r.months === null ? 'Com esse aporte, a renda não é alcançada.' : r.months === 0 ? 'Seu patrimônio já gera essa renda.' : `Você chega lá em ${monthsText(r.months)}`} />
+      <Result label={`Para receber ${money(desired)} por mês`} value={r.required === null ? 'Sem rendimento' : money(r.required)} color={tint('investido', r.required ?? 0)} sub={r.months === null ? 'Com esse aporte, a renda não é alcançada.' : r.months === 0 ? 'Seu patrimônio já gera essa renda.' : `Você chega lá em ${monthsText(r.months)}`} />
       <Group>
-        <Row first title="Renda possível hoje" value={`${money(r.currentMonthly)}/mês`} />
+        <Row first title="Renda possível hoje" value={`${money(r.currentMonthly)}/mês`} valueColor={tint('receita', r.currentMonthly)} />
         <Row title="Caminho percorrido" value={formatPct(r.pct, 0)} />
       </Group>
       <Controls>
@@ -254,7 +256,7 @@ function Passive() {
 
 function Loan() {
   const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const [principal, setPrincipal] = useState(20_000_000);
   const [rate, setRate] = useState(0.0085);
   const [horizon, setHorizon] = useState(20);
@@ -269,6 +271,7 @@ function Loan() {
       <Result
         label={view === 'price' ? 'Parcela fixa' : 'Primeira parcela'}
         value={money(cur.firstPayment)}
+        color={tint('divida', cur.firstPayment)}
         sub={view === 'price' ? `${horizon * 12} parcelas iguais` : `Diminui até ${money(cur.lastPayment)} na última`}
       />
       <Card>
@@ -287,8 +290,8 @@ function Loan() {
         />
       </Card>
       <Group title="Custo total">
-        <Row first title="Juros no SAC" value={money(r.sac.totalInterest)} />
-        <Row title="Juros na Price" value={money(r.price.totalInterest)} />
+        <Row first title="Juros no SAC" value={money(r.sac.totalInterest)} valueColor={tint('despesa', r.sac.totalInterest)} />
+        <Row title="Juros na Price" value={money(r.price.totalInterest)} valueColor={tint('despesa', r.price.totalInterest)} />
         <Row title="Diferença" sub={best ? 'O SAC custa menos, mas começa mais caro' : undefined} value={money(Math.abs(r.price.totalInterest - r.sac.totalInterest))} />
       </Group>
       <Controls>
@@ -303,7 +306,7 @@ function Loan() {
 
 function Payoff() {
   const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const debts = useFinance((s) => s.debts).filter((x) => x.balance > 0);
   const [extra, setExtra] = useState(30_000);
   if (!debts.length) {
@@ -320,6 +323,7 @@ function Payoff() {
       <Result
         label="Livre das dívidas em"
         value={plan.months === null ? 'Sem previsão' : monthsText(plan.months)}
+        color={tint('resultado', plan.months === null ? -1 : 1)}
         sub={plan.months === null ? 'As parcelas não vencem os juros. Aumente o valor extra.' : `Pagando ${money(plan.totalInterest ?? 0)} de juros`}
         tag={r.savings !== null && r.savings > 0 ? <Tag tone="positive" label={`A avalanche economiza ${money(r.savings)}`} style={{ marginTop: 6 }} /> : undefined}
       />
@@ -369,7 +373,7 @@ function useExpectedInflation(years: number): number {
 
 function Inflation() {
   const { cat } = useTheme();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const [amount, setAmount] = useState(1_000_000);
   const [horizon, setHorizon] = useState(10);
   const expected = useExpectedInflation(horizon);
@@ -378,7 +382,7 @@ function Inflation() {
   const r = sim.inflation({ amount, annualRate: rate, years: horizon });
   return (
     <>
-      <Result label={`${money(amount)} parados por ${years(horizon)}`} value={money(r.purchasingPower)} sub={`em poder de compra. Uma perda de ${money(r.loss)}`} />
+      <Result label={`${money(amount)} parados por ${years(horizon)}`} value={money(r.purchasingPower)} color={tint('despesa', r.loss)} sub={`em poder de compra. Uma perda de ${money(r.loss)}`} />
       <Card>
         <MultiLine
           series={[{ key: 'custo', label: 'Preço das mesmas coisas', color: cat(3), values: r.series.map((x) => x.futureCost) }, { key: 'poder', label: 'Poder de compra', color: cat(2), values: r.series.map((x) => x.purchasingPower) }]}

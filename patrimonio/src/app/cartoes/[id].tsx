@@ -33,7 +33,7 @@ export default function Cartao() {
   const balances = useAccountBalances();
   const pay = useFinance((st) => st.payInvoice);
   const label = useCardLabel();
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const months = useRef<ComponentRef<typeof ScrollView>>(null);
   const [month, setMonth] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -71,14 +71,14 @@ export default function Cartao() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
           <View style={{ flex: 1 }}>
             <Txt variant="sub" tone="secondary">Limite disponível</Txt>
-            <Money value={s.available} variant="title2" />
+            <Money value={s.available} color={tint('uso', s.usedPct)} variant="title2" />
           </View>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             <Txt variant="sub" tone="secondary">Limite total</Txt>
             <Money value={s.card.limit} variant="title2" tone="secondary" align="right" />
           </View>
         </View>
-        <ProgressBar label={`${formatPct(s.usedPct, 0)} do limite usado`} value={s.usedPct} color={s.usedPct >= 0.8 ? c.negative : c.accent} height={10} />
+        <ProgressBar label={`${formatPct(s.usedPct, 0)} do limite usado`} value={s.usedPct} color={s.usedPct > 1 ? c.negative : s.usedPct >= 0.8 ? c.warning : c.accent} height={10} />
         <Txt variant="caption" tone="secondary">Fecha dia {s.card.closingDay}, vence dia {s.card.dueDay}.{s.futureInstallments > 0 ? ` Parcelas futuras somam ${money(s.futureInstallments)}.` : ''}</Txt>
       </Card>
 
@@ -97,7 +97,7 @@ export default function Cartao() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md }}>
             <View style={{ flex: 1 }}>
               <Txt variant="sub" tone="secondary">Fatura de {formatMonth(selected.month, 'longo')}</Txt>
-              <Money value={selected.total} variant="title" />
+              <Money value={selected.total} means="despesa" variant="title" />
             </View>
             <Tag label={st.label} tone={st.tone} />
           </View>

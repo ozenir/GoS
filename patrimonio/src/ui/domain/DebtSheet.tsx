@@ -32,7 +32,7 @@ export function DebtSheet({ debt, onClose }: { debt: Debt | null; onClose: () =>
 function Body({ debt: d, onClose }: { debt: Debt; onClose: () => void }) {
   const today = useToday();
   const month = today.slice(0, 7);
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const accounts = useFinance((s) => s.accounts).filter((a) => !a.archived);
   const paid = useFinance((s) => s.transactions.some((t) => t.externalId?.startsWith(`divida:${d.id}:${month}:`)));
   const pay = useFinance((s) => s.payDebtInstallment);
@@ -54,8 +54,8 @@ function Body({ debt: d, onClose }: { debt: Debt; onClose: () => void }) {
   return (
     <View style={{ gap: space.xl }}>
       <Group>
-        <Row first title="Saldo devedor" value={money(d.balance)} />
-        <Row title="Parcela" sub={settled ? undefined : `${d.remainingInstallments} restantes`} value={money(d.monthlyPayment)} />
+        <Row first title="Saldo devedor" value={money(d.balance)} valueColor={tint('divida', d.balance)} />
+        <Row title="Parcela" sub={settled ? undefined : `${d.remainingInstallments} restantes`} value={money(d.monthlyPayment)} valueColor={tint('despesa', d.monthlyPayment)} />
         <Row title="Juros" value={`${formatPct(d.monthlyRate, 2)} a.m.`} />
         <Row title="Tipo" value={DEBT_KIND[d.kind]} />
       </Group>

@@ -10,7 +10,7 @@ import { Press } from '../components/Press';
 import { Txt, type Tone } from '../components/Txt';
 import { Tag } from '../components/Bits';
 import { useAuthor } from './Spaces';
-import { MASK_A11Y, useMoney } from '../money';
+import { MASK_A11Y, meansOf, useMoney } from '../money';
 import { font, space, useLayout, useTheme } from '../theme';
 
 export type Flag = 'duplicada' | 'incomum' | 'recorrente';
@@ -25,12 +25,13 @@ export const TYPE_LABEL = { receita: 'Receita', despesa: 'Despesa', transferenci
 export const TransactionRow = memo(function TransactionRow({ t, flags, first, showDate, gutter = space.lg }: { t: Transaction; flags?: Flag[]; first?: boolean; showDate?: boolean; gutter?: number }) {
   const { c } = useTheme();
   const { bigText } = useLayout();
-  const { money, hidden } = useMoney();
+  const { money, hidden, tint } = useMoney();
   const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : accountName(s.accounts, t.accountId)));
   const author = useAuthor(t.id);
   const transfer = t.type === 'transferencia';
   const category = useCategory(t.categoryId).name;
   const income = t.type === 'receita';
+  const means = meansOf(t);
   const value = `${income ? '+' : transfer ? '' : '-'}${money(t.amount)}`;
   const title = t.merchant || t.description;
   const meta = [
@@ -56,7 +57,7 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: bigText ? 'column' : 'row', gap: bigText ? 1 : space.md, alignItems: bigText ? 'flex-start' : 'center' }}>
               <Txt variant="body" numberOfLines={bigText ? 2 : 1} style={{ flex: bigText ? undefined : 1 }}>{title}</Txt>
-              <Txt variant="body" tabular color={income ? c.positive : c.text} style={{ fontFamily: font.semibold }}>{value}</Txt>
+              <Txt variant="body" tabular tone={transfer ? 'secondary' : 'primary'} color={means && tint(means, t.amount)} style={{ fontFamily: font.semibold }}>{value}</Txt>
             </View>
             <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1}>{meta}</Txt>
             {shown.length ? (

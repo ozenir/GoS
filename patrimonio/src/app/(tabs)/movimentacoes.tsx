@@ -39,7 +39,7 @@ function Extrato() {
   const { c } = useTheme();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   const params = useLocalSearchParams<{ busca?: string; categoria?: string; conta?: string; cartao?: string; marca?: Flag }>();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>({});
@@ -168,7 +168,7 @@ function Extrato() {
           return (
             <View style={[wrap, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.md, paddingTop: space.lg, paddingBottom: space.sm }]}>
               <Txt variant="sub" accessibilityRole="header" style={{ marginLeft: space.xs }}>{formatDate(s.date, 'relativa')}</Txt>
-              {s.total !== 0 ? <Txt variant="sub" tone="secondary" tabular accessibilityLabel={`Total do dia: ${say(s.total)}`} style={{ marginRight: space.lg }}>{money(s.total, { signed: true })}</Txt> : null}
+              {s.total !== 0 ? <Txt variant="sub" color={tint(s.total > 0 ? 'receita' : 'despesa', s.total)} tabular accessibilityLabel={`Total do dia: ${say(s.total)}`} style={{ marginRight: space.lg }}>{money(s.total, { signed: true })}</Txt> : null}
             </View>
           );
         }}

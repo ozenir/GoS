@@ -6,6 +6,7 @@ import { useFinance } from '@/core';
 
 import { WIDE, categorical, dark, light, type Palette } from './tokens';
 
+export * from './numbers';
 export * from './tokens';
 
 export interface Theme {

@@ -189,7 +189,7 @@ function BarKey({ icon, label, disabled, onPress }: { icon: IconName; label: str
   const { c } = useTheme();
   return (
     <Press accessibilityLabel={label} disabled={disabled} feedback="select" onPress={onPress} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
-      <Icon name={icon} size={23} color={c.text} strokeWidth={2} />
+      <Icon name={icon} size={23} color={c.text} />
     </Press>
   );
 }

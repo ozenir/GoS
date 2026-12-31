@@ -10,7 +10,7 @@ import { Tag } from '../components/Bits';
 import { Button } from '../components/Button';
 import { Card, Divider, Group, SectionHeader } from '../components/Card';
 import { AmountInput } from '../components/Form';
-import { CategoryTile, Icon, type IconName } from '../components/Icon';
+import { CategoryTile, ColorIcon, Icon, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Rich } from '../components/Rich';
 import { Row } from '../components/Rows';
@@ -29,7 +29,7 @@ const useMarket = () => { const investments = useFinance((s) => s.investments); 
 const TONE: Record<PlanNote['tone'], { icon: IconName; order: number }> = { urgente: { icon: 'triangle-alert', order: 0 }, atencao: { icon: 'circle-alert', order: 1 }, bom: { icon: 'circle-check', order: 2 }, ideia: { icon: 'lightbulb', order: 3 } };
 export function DiagnosisView({ a, caption }: { a: PlanAnswers; caption: string }) {
   const { c, cat } = useTheme();
-  const { money, mask } = useMoney();
+  const { money, mask, tint } = useMoney();
   const market = useMarket();
   const [all, setAll] = useState(false);
   const d = diagnose(a, market);
@@ -42,7 +42,7 @@ export function DiagnosisView({ a, caption }: { a: PlanAnswers; caption: string 
       <Balloon pose={d.left < 0 || !d.income ? 'surpresa' : 'legal'} caption={caption} title={!d.income ? 'Hora de proteger o que tem' : d.left < 0 ? 'Hoje falta dinheiro no mês' : 'Este é o seu mês hoje'}>
         <View style={{ gap: 2 }}>
           <Txt variant="sub" tone="secondary">{d.left < 0 ? 'Falta por mês' : 'Deveria sobrar por mês'}</Txt>
-          <Money value={Math.abs(d.left)} variant="largeTitle" tone={d.left < 0 ? 'negative' : 'primary'} />
+          <Money value={Math.abs(d.left)} variant="largeTitle" color={tint('resultado', d.left)} />
           <Txt variant="sub" tone="secondary">Entram {money(d.income)} e saem {money(d.spent)}</Txt>
         </View>
         <Meter total={d.income} parts={[
@@ -53,7 +53,7 @@ export function DiagnosisView({ a, caption }: { a: PlanAnswers; caption: string 
       <SectionHeader title="O que eu percebi" />
       {shown.map((n) => (
         <Card key={n.id} style={{ flexDirection: 'row', gap: space.md }}>
-          <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: soft[n.tone] }}><Icon name={TONE[n.tone].icon} size={20} color={color[n.tone]} strokeWidth={2} /></View>
+          <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: soft[n.tone] }}><Icon name={TONE[n.tone].icon} size={20} color={color[n.tone]} /></View>
           <View style={{ flex: 1, gap: 3 }}>
             <Txt variant="headline">{n.title}</Txt>
             <Txt variant="sub" tone="secondary"><Rich text={mask(n.text)} variant="sub" /></Txt>
@@ -116,7 +116,7 @@ const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(
 
 function Future({ a: x, p: q }: { a: PlanAnswers; p: PlanProposal }) {
   const { cat } = useTheme();
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const market = useMarket();
   const worst = debtLines(x, market).filter((l) => l.expensive).sort((m, n) => n.rate - m.rate)[0];
   const debt = worst && x.debts.find((d) => d.id === worst.id);
@@ -132,7 +132,7 @@ function Future({ a: x, p: q }: { a: PlanAnswers; p: PlanProposal }) {
   if (q.yearly) rows.push({ key: 'a', icon: 'calendar-days', color: cat(5), title: 'Contas do ano', sub: 'IPVA, IPTU e o que mais vier', value: q.yearly });
   if (q.invest) rows.push({ key: 'i', icon: 'sprout', color: cat(7), title: 'Investir para o futuro', sub: 'O que sobra depois de tudo garantido', value: q.invest });
   if (!rows.length) return null;
-  return <Group title="Todo mês, para o seu futuro">{rows.map((r, i) => <Row key={r.key} first={i === 0} icon={r.icon} iconColor={r.color} title={r.title} sub={r.sub} value={r.value ? money(r.value) : 'Depois'} />)}</Group>;
+  return <Group title="Todo mês, para o seu futuro">{rows.map((r, i) => <Row key={r.key} first={i === 0} icon={r.icon} iconColor={r.color} title={r.title} sub={r.sub} value={r.value ? money(r.value) : 'Depois'} valueColor={r.value ? tint(r.key === 'd' ? 'divida' : r.key === 'a' ? 'despesa' : 'investido', r.value) : undefined} />)}</Group>;
 }
 
 /** O que acontece, em ordem, se a pessoa seguir o plano. */
@@ -154,7 +154,7 @@ function Road({ a: x, p: q }: { a: PlanAnswers; p: PlanProposal }) {
       {stops.map((s, i) => (
         <View key={s.text} style={{ flexDirection: 'row', gap: space.md }}>
           <View style={{ alignItems: 'center' }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={i === stops.length - 1 ? 'flag' : 'check'} size={14} color={c.accent} strokeWidth={2.4} /></View>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={i === stops.length - 1 ? 'flag' : 'check'} size={14} color={c.accent} /></View>
             {i < stops.length - 1 ? <View style={{ flex: 1, width: 2, minHeight: 14, marginBottom: -space.lg, backgroundColor: c.accentSoft }} /> : null}
           </View>
           <View style={{ flex: 1 }}>
@@ -288,12 +288,12 @@ export function ConfirmView({ changes, on, onToggle }: { changes: PlanChange[]; 
         return (
           <Card key={g} padded={false} style={{ opacity: ok ? 1 : 0.6 }}>
             <Press accessibilityRole="checkbox" accessibilityState={{ checked: ok }} accessibilityLabel={GROUPS[g].title} feedback="select" to={0.99} onPress={() => onToggle(g)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg }}>
-              <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${cat(GROUPS[g].slot)}22` }}><Icon name={GROUPS[g].icon} size={21} color={cat(GROUPS[g].slot)} strokeWidth={1.9} /></View>
+              <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}><ColorIcon name={GROUPS[g].icon} size={24} color={cat(GROUPS[g].slot)} /></View>
               <View style={{ flex: 1 }}>
                 <Txt variant="headline">{GROUPS[g].title}</Txt>
                 <Txt variant="sub" tone="secondary">{g === 'limites' ? `${list.length} categorias, ${money(total)} por mês` : list.length === 1 ? '1 item' : `${list.length} itens`}</Txt>
               </View>
-              <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: ok ? 0 : 2, borderColor: c.textTertiary, backgroundColor: ok ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ok ? <Icon name="check" size={17} color={c.surface} strokeWidth={2.8} /> : null}</View>
+              <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: ok ? 0 : 2, borderColor: c.textTertiary, backgroundColor: ok ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ok ? <Icon name="check" size={17} color={c.surface} /> : null}</View>
             </Press>
             {ok && g !== 'limites' ? list.map((x) => (
               <View key={x.key}>

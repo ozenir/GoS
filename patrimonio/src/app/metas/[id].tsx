@@ -9,7 +9,7 @@ import { Button, IconButton } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
 import { AmountInput } from '@/ui/components/Form';
-import { Icon } from '@/ui/components/Icon';
+import { ColorIcon } from '@/ui/components/Icon';
 import { Row } from '@/ui/components/Rows';
 import { goBack, Screen } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
@@ -27,7 +27,7 @@ export default function Meta() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const g = useGoals().find((x) => x.goal.id === id);
   const { cat } = useTheme();
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const [adding, setAdding] = useState(false);
   if (!g) return <Screen title="Meta"><EmptyState icon="flag" title="Meta não encontrada" body="Ela pode ter sido removida." action="Voltar" onAction={goBack} /></Screen>;
   const k = GOAL_KIND[g.goal.kind];
@@ -40,8 +40,8 @@ export default function Meta() {
       footer={done ? undefined : <Button label="Adicionar aporte" icon="plus" onPress={() => setAdding(true)} />}>
       <View style={{ alignItems: 'center', gap: space.lg, paddingTop: space.md }}>
         <Gauge full value={g.pct} size={228} thickness={20} label={`${formatPct(g.pct, 0)} da meta concluída`} color={cat(k.slot)}>
-          <Icon name={k.icon} size={28} color={cat(k.slot)} />
-          <Txt variant="largeTitle" style={{ marginTop: 4 }}>{formatPct(g.pct, 0)}</Txt>
+          <ColorIcon name={k.icon} size={34} color={cat(k.slot)} />
+          <Txt variant="largeTitle" color={tint(done ? 'resultado' : 'investido', g.pct)} style={{ marginTop: 4 }}>{formatPct(g.pct, 0)}</Txt>
           <View style={{ width: 150 }}><Money value={g.goal.saved} variant="sub" tone="secondary" align="center" /></View>
         </Gauge>
         <View><Tag label={st.label} tone={st.tone} /></View>
@@ -50,13 +50,13 @@ export default function Meta() {
       {done ? null : <GoalProjectionView g={g} />}
       <Group title="Detalhes">
         <Row first title="Valor desejado" sub="A preços de hoje" value={money(g.goal.target)} />
-        <Row title="Acumulado" sub={g.investment ? `Valor de hoje de ${g.investment.name}` : undefined} value={money(g.goal.saved)} />
+        <Row title="Acumulado" sub={g.investment ? `Valor de hoje de ${g.investment.name}` : undefined} value={money(g.goal.saved)} valueColor={tint('investido', g.goal.saved)} />
         <Row title="Falta" value={money(Math.max(0, g.goal.target - g.goal.saved))} />
         <Row title="Prazo" value={formatDate(g.goal.deadline, 'curta')} sub={done ? undefined : g.monthsLeft > 0 ? `Faltam ${monthsText(g.monthsLeft)}` : 'Prazo encerrado'} />
         {done ? null : (
           <>
             <Row title="Aporte necessário" value={`${money(g.requiredMonthly)}/mês`} />
-            <Row title="Seu aporte" value={`${money(g.goal.monthlyContribution)}/mês`} sub={g.goal.later ? `Pelo seu plano, ${money(g.goal.later.monthly)} a partir de ${formatMonth(g.goal.later.from.slice(0, 7))}` : undefined} />
+            <Row title="Seu aporte" value={`${money(g.goal.monthlyContribution)}/mês`} valueColor={tint(g.onTrack ? 'resultado' : 'uso', g.onTrack ? g.goal.monthlyContribution : 0.9)} sub={g.goal.later ? `Pelo seu plano, ${money(g.goal.later.monthly)} a partir de ${formatMonth(g.goal.later.from.slice(0, 7))}` : undefined} />
             <Row title="Previsão" value={g.projectedDate ? formatDate(g.projectedDate, 'curta').slice(3) : 'Sem previsão'} sub={g.projectedDate ? 'Quando seu dinheiro alcança o preço da meta' : g.goal.monthlyContribution > 0 ? 'Neste ritmo, o dinheiro não alcança o preço' : 'Defina um aporte mensal para calcular'} />
           </>
         )}

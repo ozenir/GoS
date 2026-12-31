@@ -70,12 +70,12 @@ export function MultiLine({ series, ticks, height = 210, formatAxis, summary, re
 }
 
 /** Item de legenda: marca colorida, nome e valor em texto neutro. */
-export function LegendItem({ color, label, value, line }: { color: string; label: string; value?: string; line?: boolean }) {
+export function LegendItem({ color, label, value, valueColor, line }: { color: string; label: string; value?: string; valueColor?: string; line?: boolean }) {
   return (
     <View accessible accessibilityLabel={value ? `${label}: ${value}` : label} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
       <View style={{ width: line ? 14 : 10, height: line ? 3 : 10, borderRadius: 5, backgroundColor: color }} />
       <Txt variant="caption" tone="secondary">{label}</Txt>
-      {value ? <Txt variant="caption" tabular style={{ fontFamily: 'RedHatDisplay_600SemiBold' }}>{value}</Txt> : null}
+      {value ? <Txt variant="caption" color={valueColor} tabular style={{ fontFamily: 'RedHatDisplay_600SemiBold' }}>{value}</Txt> : null}
     </View>
   );
 }

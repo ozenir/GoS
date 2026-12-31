@@ -24,7 +24,7 @@ export type { Subscription, TransactionFlag } from './domain/insights';
 export type { OpenFinanceProvider } from './domain/openfinance';
 
 // Catálogos
-export { ASSET_CLASS_LABELS, categoryById, categoryOf, chartSlots, COLOR_SLOTS, INSTITUTIONS, isCustomId, institutionById, TRANSFER_CATEGORY } from './domain/categories';
+export { ASSET_CLASS_LABELS, categoryById, categoryOf, chartSlots, COLOR_SLOTS, INSTITUTIONS, INVESTMENT_CATEGORY, isCustomId, institutionById, TRANSFER_CATEGORY } from './domain/categories';
 export { comparePlaces, currentGoal, GOAL_PLACES, expectedNetYield, goalPlan, goalProgress, liveGoal, longCdi } from './domain/goals';
 export {
   activeSpend, DEBT_NAMES, debtRate, emptyAnswers, ESSENTIAL, estimate, fillEstimates, HABITS, isOpenEnded, missing, monthsAhead, planIncome, type PlanStep, planSteps,

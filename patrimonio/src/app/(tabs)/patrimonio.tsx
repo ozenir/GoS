@@ -13,13 +13,13 @@ import { Txt } from '@/ui/components/Txt';
 import { DebtSheet } from '@/ui/domain/DebtSheet';
 import { ASSET_KIND, DEBT_KIND } from '@/ui/domain/format';
 import { Money, useMoney } from '@/ui/money';
-import { space, useLayout, useTheme } from '@/ui/theme';
+import { font, type Means, space, useLayout, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
 
 export default function Patrimonio() {
   const { cat, c } = useTheme();
   const { wide } = useLayout();
-  const { money, axis, say } = useMoney();
+  const { money, axis, say, tint } = useMoney();
   const b = useNetWorthBreakdown();
   const history = useNetWorthHistory(12);
   const portfolio = usePortfolio();
@@ -71,18 +71,19 @@ export default function Patrimonio() {
     <Spot id="patrimonio.composicao">
     <Card style={{ gap: space.lg }}>
       <SectionHeader title="O que compõe" />
-      <Side title="Ativos" total={totalAssets} items={b.assets} colors={[2, 0, 4, 1, 5]} />
-      <Side title="Passivos" total={totalDebts} items={b.liabilities} colors={[3, 5, 6, 1]} empty="Nenhuma dívida registrada." />
+      <Side means="saldo" title="Ativos" total={totalAssets} items={b.assets} colors={[2, 0, 4, 1, 5]} />
+      <Side means="divida" title="Passivos" total={totalDebts} items={b.liabilities} colors={[3, 5, 6, 1]} empty="Nenhuma dívida registrada." />
     </Card>
     </Spot>
   );
 
+  const used = cards.reduce((s, x) => s + x.used, 0);
   const lists = (
     <>
       <Group>
-        <Row first icon="wallet" iconColor={cat(2)} title="Contas" sub={accounts.length === 1 ? '1 conta' : `${accounts.length} contas`} value={money(cash)} href="/contas" />
-        <Row icon="chart-line" iconColor={cat(0)} title="Investimentos" sub={investments.length ? `${formatPct(portfolio.returnTotal)} de retorno` : 'Nenhum ainda'} value={money(portfolio.current)} href="/investimentos" />
-        <Row icon="credit-card" iconColor={cat(3)} title="Cartões" sub={cards.length === 1 ? '1 cartão' : `${cards.length} cartões`} value={money(cards.reduce((s, x) => s + x.used, 0))} href="/cartoes" />
+        <Row first icon="wallet" iconColor={cat(2)} title="Contas" sub={accounts.length === 1 ? '1 conta' : `${accounts.length} contas`} value={money(cash)} valueColor={tint('saldo', cash)} href="/contas" />
+        <Row icon="chart-line" iconColor={cat(0)} title="Investimentos" sub={investments.length ? `${formatPct(portfolio.returnTotal)} de retorno` : 'Nenhum ainda'} value={money(portfolio.current)} valueColor={tint('investido', portfolio.current)} href="/investimentos" />
+        <Row icon="credit-card" iconColor={cat(3)} title="Cartões" sub={cards.length === 1 ? '1 cartão' : `${cards.length} cartões`} value={money(used)} valueColor={tint('divida', used)} href="/cartoes" />
       </Group>
 
       <Spot id="patrimonio.bens" style={{ gap: space.xxl }}>
@@ -90,7 +91,7 @@ export default function Patrimonio() {
         <SectionHeader title="Bens" right={<MoreLink label="Adicionar" icon="plus" href="/nova/bem" a11y="Adicionar bem" />} />
         {assets.length ? (
           <Group>
-            {assets.map((a, i) => <Row key={a.id} first={i === 0} icon={ASSET_KIND[a.kind].icon} iconColor={cat(4)} title={a.name} sub={ASSET_KIND[a.kind].label} value={money(a.value)} chevron onPress={() => router.push({ pathname: '/nova/bem', params: { id: a.id } })} />)}
+            {assets.map((a, i) => <Row key={a.id} first={i === 0} icon={ASSET_KIND[a.kind].icon} iconColor={cat(4)} title={a.name} sub={ASSET_KIND[a.kind].label} value={money(a.value)} valueColor={tint('saldo', a.value)} chevron onPress={() => router.push({ pathname: '/nova/bem', params: { id: a.id } })} />)}
           </Group>
         ) : <Txt variant="callout" tone="secondary">Imóvel, carro, algo de valor. Também contam.</Txt>}
       </View>
@@ -99,7 +100,7 @@ export default function Patrimonio() {
         <SectionHeader title="Dívidas" right={<MoreLink label="Adicionar" icon="plus" href="/nova/divida" a11y="Adicionar dívida" />} />
         {debts.length ? (
           <Group>
-            {debts.map((d, i) => <Row key={d.id} first={i === 0} icon="hand-coins" iconColor={c.negative} title={d.name} sub={d.balance > 0 ? `${DEBT_KIND[d.kind]} · ${d.remainingInstallments}x de ${money(d.monthlyPayment)}` : 'Quitada'} value={money(d.balance)} chevron onPress={() => setDebtId(d.id)} />)}
+            {debts.map((d, i) => <Row key={d.id} first={i === 0} icon="hand-coins" iconColor={c.negative} title={d.name} sub={d.balance > 0 ? `${DEBT_KIND[d.kind]} · ${d.remainingInstallments}x de ${money(d.monthlyPayment)}` : 'Quitada'} value={money(d.balance)} valueColor={tint('divida', d.balance)} chevron onPress={() => setDebtId(d.id)} />)}
           </Group>
         ) : <Txt variant="callout" tone="secondary">Nenhuma dívida registrada.</Txt>}
       </View>
@@ -121,15 +122,15 @@ export default function Patrimonio() {
   );
 }
 
-function Side({ title, total, items, colors, empty }: { title: string; total: number; items: { label: string; value: number }[]; colors: number[]; empty?: string }) {
+function Side({ means, title, total, items, colors, empty }: { means: Means; title: string; total: number; items: { label: string; value: number }[]; colors: number[]; empty?: string }) {
   const { cat } = useTheme();
-  const { money, say } = useMoney();
+  const { money, say, tint } = useMoney();
   const shown = items.filter((x) => x.value > 0);
   return (
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.md }}>
         <Txt variant="headline">{title}</Txt>
-        <Txt variant="headline" tabular>{money(total)}</Txt>
+        <Txt variant="headline" color={tint(means, total)} tabular>{money(total)}</Txt>
       </View>
       {shown.length ? (
         <>
@@ -139,7 +140,7 @@ function Side({ title, total, items, colors, empty }: { title: string; total: nu
               <View key={x.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: cat(colors[i % colors.length]) }} />
                 <Txt variant="sub" tone="secondary" style={{ flex: 1 }}>{x.label}</Txt>
-                <Txt variant="sub" tabular>{money(x.value)}</Txt>
+                <Txt variant="sub" color={tint(x.label === 'Investimentos' ? 'investido' : means, x.value)} tabular style={{ fontFamily: font.semibold }}>{money(x.value)}</Txt>
               </View>
             ))}
           </View>

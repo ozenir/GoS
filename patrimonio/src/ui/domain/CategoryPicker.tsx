@@ -73,7 +73,7 @@ export function CategoryField({ kind, value, onChange }: { kind: CategoryKind; v
           feedback="select"
           onPress={() => setOpen(true)}
           style={{ minHeight: 98, flex: 1, borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 2, borderColor: 'transparent', backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8 }}>
-          <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="ellipsis" size={24} color={c.textSecondary} strokeWidth={2.2} /></View>
+          <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="ellipsis" size={24} color={c.textSecondary} /></View>
           <Txt variant="caption" align="center" maxFontSizeMultiplier={1.4} style={{ fontFamily: font.semibold }}>Todas</Txt>
         </Press>
       </Grid>

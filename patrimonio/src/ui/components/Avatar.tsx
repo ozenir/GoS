@@ -30,7 +30,7 @@ function ModeBadge({ size }: { size: number }) {
   const shared = mode.icon === 'casa-nossa';
   return (
     <View style={{ position: 'absolute', right: -size * 0.24, bottom: -size * 0.18, width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: c.surface, backgroundColor: shared ? c.accent : c.textSecondary, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={shared ? 'house' : 'lock'} size={size * 0.54} color={shared ? '#FFFFFF' : c.surface} strokeWidth={2.6} />
+      <Icon name={shared ? 'house' : 'lock'} size={size * 0.54} color={shared ? '#FFFFFF' : c.surface} />
     </View>
   );
 }

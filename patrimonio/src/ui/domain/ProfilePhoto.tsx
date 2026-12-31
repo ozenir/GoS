@@ -43,7 +43,7 @@ export function ProfilePhoto({ attempt }: { attempt: (f: () => Promise<unknown>)
         <View>
           <Avatar name={name} size={96} />
           <View style={{ position: 'absolute', right: -3, bottom: -3, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ink, borderWidth: 3, borderColor: c.bg }}>
-            <Icon name="camera" size={15} color={c.onInk} strokeWidth={2} />
+            <Icon name="camera" size={15} color={c.onInk} />
           </View>
         </View>
         <View style={{ minHeight: 32, justifyContent: 'center' }}><Txt variant="callout" tone="link">{label}</Txt></View>

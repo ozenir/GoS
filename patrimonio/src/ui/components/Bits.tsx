@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, wit
 import { font, motion, radius, space, useTheme } from '../theme';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Icon, type IconName } from './Icon';
+import { ColorIcon, Icon, type IconName } from './Icon';
 import { Marked } from './Marked';
 import { Press } from './Press';
 import { Txt, type Tone } from './Txt';
@@ -22,11 +22,11 @@ export function Chip({ label, selected, onPress, icon, onClear }: { label: strin
       feedback="select"
       hitSlop={{ top: 4, bottom: 4 }}
       style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.2, borderColor: selected ? c.ink : c.hairline, backgroundColor: selected ? c.ink : c.surface, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {icon ? <Icon name={icon} size={15} color={fg} strokeWidth={1.9} /> : null}
+      {icon ? <Icon name={icon} size={15} color={fg} /> : null}
       <Txt variant="sub" color={fg} maxFontSizeMultiplier={1.3} style={{ fontFamily: font.semibold }}>{label}</Txt>
       {onClear ? (
         <Press accessibilityLabel={`Remover filtro ${label}`} onPress={onClear} hitSlop={12} style={{ marginRight: -4 }}>
-          <Icon name="x" size={14} color={fg} strokeWidth={2.2} />
+          <Icon name="x" size={14} color={fg} />
         </Press>
       ) : null}
     </Press>
@@ -99,7 +99,7 @@ export function Delta({ value, text, goodWhenUp = true, suffix, variant = 'sub' 
   const color = good === null ? c.textSecondary : good ? c.positive : c.negative;
   return (
     <View accessible accessibilityLabel={`${flat ? 'Estável' : value > 0 ? 'Alta de' : 'Queda de'} ${text.replace(/^[+\-−]/, '')}${suffix ? ` ${suffix}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, flexWrap: 'wrap' }}>
-      <Icon name={flat ? 'minus' : value > 0 ? 'subiu' : 'desceu'} size={variant === 'headline' ? 18 : 15} color={color} strokeWidth={2.2} />
+      <Icon name={flat ? 'minus' : value > 0 ? 'subiu' : 'desceu'} size={variant === 'headline' ? 18 : 15} color={color} />
       <Txt variant={variant} color={color} style={{ fontFamily: font.semibold }}>{text}</Txt>
       {suffix ? <Txt variant={variant === 'headline' ? 'sub' : variant} tone="secondary">{suffix}</Txt> : null}
     </View>
@@ -110,8 +110,8 @@ export function EmptyState({ icon, title, body, action, onAction, secondary, onS
   const { c } = useTheme();
   return (
     <View style={{ alignItems: 'center', paddingVertical: compact ? space.lg : space.huge, paddingHorizontal: space.lg, gap: space.sm }}>
-      <View style={{ width: 64, height: 64, borderRadius: 22, borderCurve: 'continuous', backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm }}>
-        <Icon name={icon} size={28} color={c.accent} strokeWidth={1.5} />
+      <View style={{ width: 64, height: 64, borderRadius: 22, borderCurve: 'continuous', backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm }}>
+        <ColorIcon name={icon} size={34} color={c.accent} />
       </View>
       <Txt variant="title2" align="center" accessibilityRole="header">{title}</Txt>
       <Txt variant="callout" tone="secondary" align="center" style={{ maxWidth: 320 }}>{body}</Txt>
@@ -130,7 +130,7 @@ export function InlineError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: c.negativeSoft, alignItems: 'flex-start' }}>
-      <View style={{ marginTop: 1 }}><Icon name="circle-alert" size={18} color={c.negative} strokeWidth={1.9} /></View>
+      <View style={{ marginTop: 1 }}><Icon name="circle-alert" size={18} color={c.negative} /></View>
       <Txt variant="callout" tone="negative" style={{ flex: 1 }}>{message}</Txt>
     </View>
   );
@@ -141,7 +141,7 @@ export function Notice({ icon = 'info', children, tone = 'secondary' }: { icon?:
   const fg = { warning: c.warning, accent: c.accent }[tone as 'warning'] ?? c.textSecondary;
   return (
     <View style={{ flexDirection: 'row', gap: space.sm + 2, padding: space.md + 2, borderRadius: radius.lg, backgroundColor: softOf(tone, c), alignItems: 'flex-start' }}>
-      <View style={{ marginTop: 1 }}><Icon name={icon} size={18} color={fg} strokeWidth={1.8} /></View>
+      <View style={{ marginTop: 1 }}><Icon name={icon} size={18} color={fg} /></View>
       <Txt variant="sub" color={tone === 'secondary' ? c.textSecondary : c.text} style={{ flex: 1 }}>{children}</Txt>
     </View>
   );

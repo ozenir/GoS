@@ -8,7 +8,7 @@ import { EmptyState, InlineError, Toggle } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, Group } from '@/ui/components/Card';
 import { errorMessage, toast } from '@/ui/components/Feedback';
-import { CategoryTile, Icon } from '@/ui/components/Icon';
+import { CategoryTile, ColorIcon } from '@/ui/components/Icon';
 import { Row } from '@/ui/components/Rows';
 import { Screen } from '@/ui/components/Screen';
 import { Sheet } from '@/ui/components/Sheet';
@@ -38,7 +38,7 @@ export default function Categorias() {
       {waiting && !viewOnly ? (
         <Card style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-            <Icon name="faisca" size={24} color={c.accent} />
+            <ColorIcon name="faisca" size={28} color={c.accent} />
             <Txt variant="headline" style={{ flex: 1 }}>{plural(waiting)} {waiting === 1 ? 'cabe' : 'cabem'} em uma categoria mais precisa</Txt>
           </View>
           <Txt variant="callout" tone="secondary">O app ganhou categorias novas. Veja a sugestão e escolha o que muda.</Txt>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { router, type Href } from 'expo-router';
 
-import { space, useLayout, useTheme } from '../theme';
+import { font, space, useLayout, useTheme } from '../theme';
 import { Divider } from './Card';
 import { Icon, Tile, type IconName } from './Icon';
 import { Press } from './Press';
@@ -16,6 +16,8 @@ interface RowProps {
   leading?: ReactNode;
   /** Texto ou nó à direita. */
   value?: string;
+  /** Cor do valor, vinda de `tint`, quando ele é um número com significado. */
+  valueColor?: string;
   trailing?: ReactNode;
   tone?: Tone;
   href?: Href;
@@ -29,25 +31,27 @@ interface RowProps {
 }
 
 /** Linha padrão de lista: 44pt no mínimo, divisória alinhada ao texto. */
-export function Row({ title, sub, icon, iconColor, leading, value, trailing, tone, href, onPress, chevron, first, a11y, selected, gutter = space.lg }: RowProps) {
+export function Row({ title, sub, icon, iconColor, leading, value, valueColor, trailing, tone, href, onPress, chevron, first, a11y, selected, gutter = space.lg }: RowProps) {
   const { c } = useTheme();
-  const { bigText } = useLayout();
+  const { bigText, width } = useLayout();
+  // Em tela muito estreita, um valor comprido desce para não espremer o título.
+  const stack = !!value && (bigText || (width < 360 && value.length > 8));
   const press = onPress ?? (href ? () => router.push(href) : undefined);
   const lead = leading ?? (icon ? <Tile icon={icon} color={iconColor ?? (tone === 'negative' ? c.negative : c.accent)} size={36} /> : null);
   const showChevron = chevron ?? !!href;
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: gutter, paddingVertical: 11, minHeight: 54 }}>
       {lead}
-      <View style={{ flex: 1, flexDirection: bigText && value ? 'column' : 'row', alignItems: bigText && value ? 'flex-start' : 'center', gap: bigText ? 2 : space.md }}>
+      <View style={{ flex: 1, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : space.md }}>
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', maxWidth: '100%' }}>
           <Txt variant="body" tone={tone ?? 'primary'}>{title}</Txt>
           {sub ? <Txt variant="caption" tone="secondary" style={{ marginTop: 1 }}>{sub}</Txt> : null}
         </View>
-        {value ? <Txt variant="body" tone="secondary" tabular style={{ flexShrink: 0, maxWidth: '100%' }}>{value}</Txt> : null}
+        {value ? <Txt variant="body" tone="secondary" color={valueColor} tabular style={{ fontFamily: valueColor ? font.semibold : font.regular, flexShrink: 0, maxWidth: '100%' }}>{value}</Txt> : null}
       </View>
       {trailing}
-      {selected ? <Icon name="check" size={20} color={c.accent} strokeWidth={2.2} /> : null}
-      {showChevron ? <Icon name="chevron-right" size={18} color={c.textTertiary} strokeWidth={1.8} /> : null}
+      {selected ? <Icon name="check" size={20} color={c.accent} /> : null}
+      {showChevron ? <Icon name="chevron-right" size={18} color={c.textTertiary} /> : null}
     </View>
   );
   return (

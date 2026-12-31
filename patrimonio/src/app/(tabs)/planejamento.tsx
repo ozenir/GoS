@@ -6,7 +6,7 @@ import { formatPct, useBudget, useCalendar, useFinance, useGoals, useHealthScore
 import { Gauge } from '@/ui/charts';
 import { DemoNotice, EmptyState, ProgressBar, Tag } from '@/ui/components/Bits';
 import { Card, Group, MoreLink, SectionHeader } from '@/ui/components/Card';
-import { Icon } from '@/ui/components/Icon';
+import { ColorIcon, Icon } from '@/ui/components/Icon';
 import { Press } from '@/ui/components/Press';
 import { Row } from '@/ui/components/Rows';
 import { TabScreen } from '@/ui/components/Screen';
@@ -42,7 +42,7 @@ function BudgetCard() {
   const shared = useOpenSpace();
   const today = useToday();
   const b = useBudget(today.slice(0, 7));
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   const pct = b.budget ? b.spent / b.budget : 0;
   const left = b.budget - b.spent;
   if (!b.lines.length) {
@@ -55,7 +55,7 @@ function BudgetCard() {
         <SectionHeader title="Orçamento do mês" right={<Icon name="chevron-right" size={20} color={c.textTertiary} />} />
         <View>
           <Txt variant="sub" tone="secondary">{left >= 0 ? 'Ainda pode gastar' : 'Acima do limite'}</Txt>
-          <Money value={Math.abs(left)} variant="largeTitle" tone={left >= 0 ? 'primary' : 'negative'} />
+          <Money value={Math.abs(left)} variant="largeTitle" color={tint('uso', pct)} />
         </View>
         <ProgressBar value={pct} color={pct > 1 ? c.negative : c.accent} height={10} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }}>
@@ -94,7 +94,7 @@ function UpcomingCard() {
 function GoalsCard() {
   const goals = useGoals();
   const { cat } = useTheme();
-  const { money } = useMoney();
+  const { money, tint } = useMoney();
   if (!goals.length) {
     return <Card><EmptyState compact icon="flag" title="Suas metas" body="Uma reserva, uma viagem, um imóvel. Diga quanto e até quando." action="Criar meta" onAction={() => router.push('/nova/meta')} /></Card>;
   }
@@ -106,13 +106,13 @@ function GoalsCard() {
         return (
           <Press key={g.goal.id} accessibilityLabel={`${g.goal.name}, ${formatPct(g.pct, 0)} concluída`} to={0.985} onPress={() => router.push(`/metas/${g.goal.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
             <Gauge full value={g.pct} size={56} thickness={6} label="" color={cat(k.slot)}>
-              <Icon name={k.icon} size={21} color={cat(k.slot)} />
+              <ColorIcon name={k.icon} size={24} color={cat(k.slot)} />
             </Gauge>
             <View style={{ flex: 1 }}>
               <Txt variant="headline">{g.goal.name}</Txt>
               <Txt variant="sub" tone="secondary">{money(g.goal.saved, { compact: true })} de {money(g.goal.target, { compact: true })}</Txt>
             </View>
-            <Txt variant="headline" style={{ fontFamily: font.bold }}>{formatPct(g.pct, 0)}</Txt>
+            <Txt variant="headline" color={tint(g.pct >= 1 ? 'resultado' : 'investido', g.pct)} style={{ fontFamily: font.bold }}>{formatPct(g.pct, 0)}</Txt>
           </Press>
         );
       })}
@@ -122,12 +122,13 @@ function GoalsCard() {
 
 function HealthRow() {
   const h = useHealthScore();
+  const { tint } = useMoney();
   const { cat } = useTheme();
   const has = useFinance((s) => s.transactions.length > 0);
   if (!has) return null;
   return (
     <Group>
-      <Row first icon="medidor" iconColor={cat(7)} title="Saúde financeira" sub={h.label} value={`${h.score}/100`} href="/saude" />
+      <Row first icon="medidor" iconColor={cat(7)} title="Saúde financeira" sub={h.label} value={`${h.score}/100`} valueColor={tint('nota', h.score)} href="/saude" />
     </Group>
   );
 }
