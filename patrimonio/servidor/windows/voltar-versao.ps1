@@ -2,6 +2,7 @@
 # As contas, as finanças e a Central ficam. Os alertas e as medições de saúde ficam só no backup.
 param([switch]$Silencioso)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'parar.ps1')
 $Tarefa = 'Servidor do Patrimonio'
 $Raiz = Join-Path $env:ProgramData 'Patrimonio'
 $Programa = Join-Path $Raiz 'programa'
@@ -21,9 +22,9 @@ try {
   Disable-ScheduledTask -TaskName $Tarefa | Out-Null
   $parou = $true
   Stop-ScheduledTask -TaskName $Tarefa
-  Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  Stop-Program node $Node
   # O motor da IA, se estiver aberto. O servidor abre outro na próxima pergunta.
-  Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Programa\ia\") } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  Stop-Program llama-server "$Programa\ia\"
   & $Node --disable-warning=ExperimentalWarning (Join-Path $Programa 'src\desfazer.ts') (Join-Path $Raiz 'dados') | Out-Host
   if ($LASTEXITCODE -ne 0) { throw 'o banco não foi alterado' }
   $ts = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'

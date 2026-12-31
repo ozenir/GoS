@@ -14,7 +14,7 @@ const text = (f, bom) => Buffer.from((bom ? '\uFEFF' : '') + readFileSync(f, 'ut
 for (const f of ['instalar.bat', 'instalar-ia.bat', 'desinstalar.bat']) add(f, text(`servidor/windows/${f}`, false));
 add('LEIA-ME.txt', text('servidor/windows/LEIA-ME.txt', true));
 for (const f of ['voltar-versao.bat', 'remover-ia.bat']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, false));
-for (const f of ['instalar.ps1', 'instalar-ia.ps1', 'desinstalar.ps1', 'voltar-versao.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
+for (const f of ['instalar.ps1', 'instalar-ia.ps1', 'desinstalar.ps1', 'voltar-versao.ps1', 'parar.ps1']) add(`arquivos/windows/${f}`, text(`servidor/windows/${f}`, true));
 tree('servidor/src', 'arquivos/src');
 tree('dist', 'arquivos/web');
 tree('admin/dist', 'arquivos/central');

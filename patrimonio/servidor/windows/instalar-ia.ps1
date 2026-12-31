@@ -10,6 +10,7 @@ param(
   [switch]$Silencioso
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'parar.ps1')
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -51,9 +52,7 @@ function Get-Verified([string]$Url, [string]$Destino, [string]$Sha, [string[]]$E
   if (-not (Test-Sha $parcial $Sha)) { Remove-Item $parcial -Force; throw 'O arquivo baixado não confere com o original. Tente de novo.' }
   Move-Item $parcial $Destino -Force
 }
-function Stop-Engine {
-  Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Ia\") } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
-}
+function Stop-Engine { Stop-Program llama-server "$Ia\" }
 function Send-Panel([string]$Caminho, $Corpo) {
   $chave = ([IO.File]::ReadAllText((Join-Path $Dados 'painel.txt'))).Trim()
   try { return Invoke-RestMethod "http://localhost:8788$Caminho" -Method Post -ContentType 'application/json' -Headers @{ 'x-painel' = $chave } -Body (ConvertTo-Json $Corpo) -TimeoutSec 200 }
@@ -158,7 +157,7 @@ try {
   if ($Remover) {
     Stop-Engine
     Remove-Model
-    if (Test-Path $Ia) { Remove-Item $Ia -Recurse -Force }
+    Remove-Folder $Ia
     Write-Host 'A IA foi removida. O Patrick continua respondendo com o que já sabe.' -ForegroundColor Green
   } else {
     # ---------- Placa de vídeo ----------
@@ -197,7 +196,7 @@ try {
       try {
         if (Test-Path $Config) { Remove-Item $Config -Force }
         Stop-Engine
-        Remove-Item $PastaMotor -Recurse -Force
+        Remove-Folder $PastaMotor
         New-Item -ItemType Directory $PastaMotor | Out-Null
         foreach ($z in $Motores[$tipo]) {
           $zip = Join-Path $Ia $z.f

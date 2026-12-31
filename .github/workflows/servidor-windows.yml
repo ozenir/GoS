@@ -29,6 +29,41 @@ jobs:
           [IO.File]::WriteAllText("$PWD\admin\dist\index.html", '<!doctype html><html><head><title>central</title></head></html>')
           node scripts/servidor.mjs
           Expand-Archive patrimonio-servidor-windows.zip "$env:RUNNER_TEMP\pacote com espaço"
+      - name: Um programa que fecha sozinho na hora errada, ou um arquivo preso por instantes, não derruba a instalação
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\parar.ps1"
+          $pasta = "$env:RUNNER_TEMP\Parar"
+          New-Item -ItemType Directory "$pasta\sub" | Out-Null
+          Copy-Item "$env:SystemRoot\System32\ping.exe" "$pasta\alvo.exe"
+          Copy-Item "$env:SystemRoot\System32\ping.exe" "$pasta-vizinho.exe"
+          # O caso que falhava: o programa aparece na lista, mas já fechou quando chega a ordem.
+          $script:ordens = 0
+          function Stop-Process($Id, [switch]$Force, $ErrorAction) {
+            $script:ordens++
+            Microsoft.PowerShell.Management\Stop-Process -Id $Id -Force
+            Wait-Process -Id $Id -ErrorAction SilentlyContinue
+            Microsoft.PowerShell.Management\Stop-Process -Id $Id -Force -ErrorAction Stop
+          }
+          Start-Process "$pasta\alvo.exe" -ArgumentList '-n', '100', '127.0.0.1' -WindowStyle Hidden
+          Start-Sleep -Seconds 1
+          Stop-Program alvo "$pasta\alvo.exe"
+          if ($script:ordens -ne 1) { throw "Ordens de fechar: $script:ordens" }
+          Remove-Item function:Stop-Process
+          # De verdade, com dois abertos: fecha os dois e não toca no programa de outra pasta.
+          1..2 | ForEach-Object { Start-Process "$pasta\alvo.exe" -ArgumentList '-n', '100', '127.0.0.1' -WindowStyle Hidden }
+          $vizinho = Start-Process "$pasta-vizinho.exe" -ArgumentList '-n', '100', '127.0.0.1' -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 1
+          Stop-Program '*' "$pasta\"
+          if (Get-Process alvo -ErrorAction SilentlyContinue) { throw 'Sobrou um programa aberto' }
+          if ($vizinho.HasExited) { throw 'Fechou o programa de outra pasta' }
+          $vizinho.Kill()
+          # Um arquivo preso por três segundos.
+          [IO.File]::WriteAllText("$pasta\sub\preso.txt", 'x')
+          $preso = Start-Job { $f = [IO.File]::Open($args[0], 'Open', 'Read', 'None'); 'pronto'; Start-Sleep 3; $f.Close() } -ArgumentList "$pasta\sub\preso.txt"
+          while (-not (Receive-Job $preso -Keep)) { Start-Sleep -Milliseconds 100 }
+          Remove-Folder $pasta
+          if (Test-Path $pasta) { throw 'A pasta ficou' }
       - name: Instalar
         run: |
           & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet -PastaExtra "$env:RUNNER_TEMP\Outra Pasta"

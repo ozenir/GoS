@@ -1,6 +1,7 @@
 # Remove o servidor. Os dados e os backups ficam, a menos que a pessoa apague a pasta.
 param([switch]$Silencioso)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'parar.ps1')
 $Tarefa = 'Servidor do Patrimonio'
 $Raiz = Join-Path $env:ProgramData 'Patrimonio'
 $Programa = Join-Path $Raiz 'programa'
@@ -19,8 +20,8 @@ try {
     Stop-ScheduledTask -TaskName $Tarefa
     Unregister-ScheduledTask -TaskName $Tarefa -Confirm:$false
   }
-  Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
-  Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Programa\ia\") } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  Stop-Program node $Node
+  Stop-Program llama-server "$Programa\ia\"
   $config = Join-Path $Programa 'ia\ia.json'
   if (Test-Path $config) {
     # O modelo da IA é grande e pode estar em outro disco: sai o arquivo, e a pasta se ficar vazia.
@@ -36,7 +37,7 @@ try {
   if ((Test-Path $ts) -and (Test-Path (Join-Path $Raiz 'dados\endereco.txt'))) { & $ts funnel --https=443 off | Out-Host }
   $privado = Join-Path $Raiz 'dados\endereco-central.txt'
   if ((Test-Path $ts) -and (Test-Path $privado)) { & $ts serve --https=8443 off | Out-Host; Remove-Item $privado -Force }
-  if (Test-Path $Programa) { Remove-Item $Programa -Recurse -Force }
+  Remove-Folder $Programa
   $atalho = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Painel do Patrimonio.url'
   if (Test-Path $atalho) { Remove-Item $atalho -Force }
   Write-Host 'O servidor foi removido.' -ForegroundColor Green

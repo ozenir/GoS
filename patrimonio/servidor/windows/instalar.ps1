@@ -7,6 +7,7 @@ param(
   [string]$Dono = ''          # quem abriu o instalador: só essa pessoa e os administradores leem o atalho do painel
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'parar.ps1')
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -88,13 +89,13 @@ try {
     Stop-ScheduledTask -TaskName $Tarefa
   }
   # Só o processo deste servidor, pelo caminho completo do executável.
-  Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  Stop-Program node $Node
   # O motor da IA, se estiver aberto. O servidor abre outro na próxima pergunta.
-  Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Programa\ia\") } | ForEach-Object { Stop-Process -Id $_.Id -Force; $_.WaitForExit(10000) | Out-Null }
+  Stop-Program llama-server "$Programa\ia\"
   New-Item -ItemType Directory -Force $Programa, $Dados | Out-Null
   foreach ($d in 'src', 'web', 'central', 'node_modules') {
     $destino = Join-Path $Programa $d
-    if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
+    Remove-Folder $destino
     Copy-Item (Join-Path $Origem $d) $destino -Recurse
   }
   Copy-Item (Join-Path $Origem 'package.json') $Programa -Force
@@ -224,4 +225,6 @@ try {
   $saida = 1
 }
 Stop-Transcript | Out-Null
+# A próxima tentativa apaga o registro; o da falha fica guardado.
+if ($saida) { Copy-Item $Registro (Join-Path $Raiz 'instalacao-falhou.log') -Force }
 exit $saida
