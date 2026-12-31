@@ -1,7 +1,7 @@
 /**
  * Desenhos coloridos, em degradê, no quadro de 24. `fill` é a posição em `grads` ou uma cor.
  * Fluent UI System Icons, da Microsoft (https://github.com/microsoft/fluentui-system-icons), sob a licença MIT.
- * Copyright (c) 2020 Microsoft Corporation. O texto da licença está em public/licenca-icones.txt.
+ * Copyright (c) 2020 Microsoft Corporation. O texto da licença está em public/licenca-icones.html.
  */
 export type Stop = readonly [offset: number, color: string, opacity?: number];
 export type Grad = { line: readonly number[]; stops: readonly Stop[] } | { ball: readonly number[]; move?: readonly number[]; stops: readonly Stop[] };

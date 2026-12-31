@@ -1,7 +1,7 @@
 /**
  * Desenhos cheios, de uma cor só, no quadro de 24.
  * Fluent UI System Icons, da Microsoft (https://github.com/microsoft/fluentui-system-icons), sob a licença MIT.
- * Copyright (c) 2020 Microsoft Corporation. O texto da licença está em public/licenca-icones.txt.
+ * Copyright (c) 2020 Microsoft Corporation. O texto da licença está em public/licenca-icones.html.
  */
 export const FILLED = {
   'chevron-left': 'M15.707 4.293a1 1 0 0 1 0 1.414L9.414 12l6.293 6.293a1 1 0 0 1-1.414 1.414l-7-7a1 1 0 0 1 0-1.414l7-7a1 1 0 0 1 1.414 0',
