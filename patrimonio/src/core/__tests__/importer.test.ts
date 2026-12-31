@@ -163,6 +163,13 @@ describe('duplicatas, transferências e destino', () => {
     expect(r.data.transactions).toHaveLength(1);
     expect(r.data.transactions[0]).toMatchObject({ type: 'transferencia', accountId: 'z', toAccountId: 'b' });
   });
+  it('reconhece o extrato do Sofisa pelo código do banco e pelo nome do arquivo', () => {
+    const d = data();
+    d.accounts.push({ ...d.accounts[0], id: 's', institutionId: 'sofisa' });
+    const ofx = '<OFX><BANKID>0637</BANKID><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260105<TRNAMT>-50.00<FITID>S1<MEMO>PADARIA</STMTTRN></OFX>';
+    expect(parseStatement(ofx, 'extrato.ofx', d).rows[0].transaction.accountId).toBe('s');
+    expect(parseStatement('Data;Descrição;Valor\n05/01/2026;PADARIA;-50,00\n', 'extrato-sofisa.csv', d).rows[0].transaction.accountId).toBe('s');
+  });
   it('pagamento de fatura no extrato quita a fatura e não é despesa', () => {
     const d = data({ cards: [card()], transactions: [tx({ cardId: 'c', date: '2025-12-20', amount: 45_000 })] });
     const r = commit(d, pick(parseStatement('Data;Descrição;Valor\n10/01/2026;PAGAMENTO FATURA CARTAO;-450,00\n', 'itau.csv', d), 'a'));

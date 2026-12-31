@@ -132,6 +132,7 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'xp', name: 'XP', short: 'XP', color: '#111111' },
   { id: 'sicredi', name: 'Sicredi', short: 'Sic', color: '#3FA110' },
   { id: 'sicoob', name: 'Sicoob', short: 'Scb', color: '#003641' },
+  { id: 'sofisa', name: 'Sofisa', short: 'Sof', color: '#17B497' },
   { id: 'outra', name: 'Outra instituição', short: 'Out', color: '#6B7280' },
 ];
 const instById = new Map(INSTITUTIONS.map((i) => [i.id, i]));

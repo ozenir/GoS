@@ -6,6 +6,7 @@ import Animated, { FadeInLeft, FadeInRight, runOnJS } from 'react-native-reanima
 import { formatDate, formatMonth, useToday, type DateISO, type MonthISO } from '@/core';
 
 import { font, radius, space, useTheme } from '../theme';
+import { letsScroll } from '../charts/useScrub';
 import { haptic } from '../haptics';
 import { Chip } from './Bits';
 import { Button } from './Button';
@@ -139,8 +140,8 @@ export function MonthSwipe({ month, onChange, min, max, children }: MonthLimits 
     },
   });
   return (
-    <GestureDetector gesture={pan} touchAction="pan-y">
-      <View collapsable={false} style={{ overflow: 'hidden' }}>
+    <GestureDetector gesture={pan}>
+      <View {...letsScroll} collapsable={false} style={{ overflow: 'hidden' }}>
         <Animated.View key={month} entering={reduceMotion ? undefined : (shown.back ? FadeInLeft : FadeInRight).duration(190)}>{children}</Animated.View>
       </View>
     </GestureDetector>

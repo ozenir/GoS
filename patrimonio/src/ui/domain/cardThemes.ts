@@ -71,6 +71,11 @@ const THEMES: Record<string, CardTheme> = {
     { d: 'M148 214L184 -20H234L198 214z', color: '#00A091', opacity: 0.45 },
     { d: 'M206 214L242 -20H254L218 214z', color: '#C9D200', opacity: 0.85 },
   ] },
+  // Verde-água com um arco amarelo.
+  sofisa: { colors: ['#0B8570', '#05564A'], ink: W, chip: 'prata', art: [
+    ...arcs(300, 206, [70, 110], W, 0.1, 18),
+    ...arcs(300, 206, [150], '#FAB327', 0.8, 5),
+  ] },
 };
 
 const OTHER: CardTheme['colors'][] = [['#2A6BFF', '#0B1EC8'], ['#1E4BD8', '#04128C'], ['#2A3A9A', '#080D45'], ['#7A34CC', '#3E0A86']];

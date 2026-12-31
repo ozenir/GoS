@@ -194,7 +194,7 @@ const BANKS: [string, string[]][] = [
   ['nubank', ['nubank', 'nu pagamentos', 'nu', 'cod260']], ['bb', ['banco do brasil', 'bb', 'cod1']], ['caixa', ['caixa', 'cef', 'cod104']],
   ['itau', ['itau', 'cod341']], ['bradesco', ['bradesco', 'cod237']], ['santander', ['santander', 'cod33']], ['inter', ['inter', 'cod77']], ['c6', ['c6', 'cod336']],
   ['mercadopago', ['mercado pago', 'mercadopago', 'cod323']], ['picpay', ['picpay', 'cod380']], ['btg', ['btg', 'btg pactual', 'cod208']], ['xp', ['xp investimentos', 'banco xp', 'cod102', 'cod348']],
-  ['sicredi', ['sicredi', 'cod748']], ['sicoob', ['sicoob', 'cod756']],
+  ['sicredi', ['sicredi', 'cod748']], ['sicoob', ['sicoob', 'cod756']], ['sofisa', ['sofisa', 'cod637']],
 ];
 const guessBank = (hint: string) => {
   const h = normalizeText(hint);
