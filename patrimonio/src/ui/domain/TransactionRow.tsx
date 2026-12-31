@@ -9,6 +9,7 @@ import { CategoryTile, type IconName } from '../components/Icon';
 import { Press } from '../components/Press';
 import { Txt, type Tone } from '../components/Txt';
 import { Tag } from '../components/Bits';
+import { BankBadge, hasLogo } from './Bank';
 import { useAuthor } from './Spaces';
 import { MASK_A11Y, meansOf, useMoney } from '../money';
 import { font, space, useLayout, useTheme } from '../theme';
@@ -27,6 +28,7 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
   const { bigText } = useLayout();
   const { money, hidden, tint } = useMoney();
   const place = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId)?.name : accountName(s.accounts, t.accountId)));
+  const bank = useFinance((s) => (t.cardId ? s.cards.find((x) => x.id === t.cardId) : s.accounts.find((x) => x.id === t.accountId))?.institutionId);
   const author = useAuthor(t.id);
   const transfer = t.type === 'transferencia';
   const category = useCategory(t.categoryId).name;
@@ -34,13 +36,13 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
   const means = meansOf(t);
   const value = `${income ? '+' : transfer ? '' : '-'}${money(t.amount)}`;
   const title = t.merchant || t.description;
-  const meta = [
+  const about = [
     author,
     showDate ? formatDate(t.date, 'relativa') : null,
     transfer ? 'Transferência' : category,
     t.installment ? `${t.installment.number}/${t.installment.total}` : null,
-    place,
   ].filter(Boolean).join(' · ');
+  const meta = [about, place].filter(Boolean).join(' · ');
   const shown = (flags ?? []).filter((f) => f !== 'recorrente');
   return (
     <View>
@@ -59,7 +61,14 @@ export const TransactionRow = memo(function TransactionRow({ t, flags, first, sh
               <Txt variant="body" numberOfLines={bigText ? 2 : 1} style={{ flex: bigText ? undefined : 1 }}>{title}</Txt>
               <Txt variant="body" tabular tone={transfer ? 'secondary' : 'primary'} color={means && tint(means, t.amount)} style={{ fontFamily: font.semibold }}>{value}</Txt>
             </View>
-            <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1}>{meta}</Txt>
+            {place && hasLogo(bank) ? (
+              <View style={{ flexDirection: 'row', flexWrap: bigText ? 'wrap' : 'nowrap', alignItems: 'center' }}>
+                <Txt variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>{about}</Txt>
+                <Txt variant="caption" tone="secondary" style={{ marginHorizontal: 4 }}>·</Txt>
+                <BankBadge institutionId={bank} size={14} />
+                <Txt variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1, marginLeft: 5 }}>{place}</Txt>
+              </View>
+            ) : <Txt variant="caption" tone="secondary" numberOfLines={bigText ? 2 : 1}>{meta}</Txt>}
             {shown.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                 {shown.map((f) => <Tag key={f} label={FLAG[f].label} tone={FLAG[f].tone} />)}

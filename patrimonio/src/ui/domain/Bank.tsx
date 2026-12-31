@@ -28,6 +28,8 @@ const LOGOS: Record<string, number> = {
   sofisa: require('../../../assets/images/bancos/sofisa.webp'),
 };
 
+export const hasLogo = (institutionId: string | undefined): institutionId is string => !!institutionId && institutionId in LOGOS;
+
 export function BankBadge({ institutionId, size = 40 }: { institutionId: string; size?: number }) {
   const { c, isDark } = useTheme();
   const bank = institutionById(institutionId);
