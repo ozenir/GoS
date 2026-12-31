@@ -130,6 +130,7 @@ function Shell() {
                 {MODALS.map((m) => (
                   <Stack.Screen key={m} name={`nova/${m}`} options={{ headerShown: false, presentation: Platform.OS === 'web' ? 'transparentModal' : 'modal', animation: Platform.OS === 'android' ? 'slide_from_bottom' : 'default', contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : c.bg } }} />
                 ))}
+                <Stack.Screen name="plano" options={{ headerShown: false, title: 'Meu plano', gestureEnabled: false }} />
                 <Stack.Screen name="assistente" options={{ headerShown: true, headerLargeTitleEnabled: false, headerTitleStyle: { fontFamily: font.semibold, fontSize: 17, color: c.text } }} />
               </Stack>
             </View>

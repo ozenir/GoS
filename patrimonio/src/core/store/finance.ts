@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
-  Account, AppSettings, Category, Cents, CreditCard, DateISO, Debt, FinanceData, Goal, ID, ImportPreview, Investment, MonthISO, PhysicalAsset, ScheduledItem,
+  Account, AppSettings, Category, Cents, CreditCard, DateISO, Debt, FinanceData, Goal, ID, ImportPreview, Investment, MonthISO, PhysicalAsset, PlanState, PlanStyle, ScheduledItem,
   Transaction, UserProfile,
 } from '../types';
 import { migrate, parseBackup, pickData } from '../domain/backup';
@@ -22,6 +22,8 @@ import { correctInvestment, openInvestment, reviseInvestment } from '../domain/i
 import { contributionId, debtPaidIn, debtPaymentId, hasFixedCategory, isLinked, moveInvestment, settleDebt, splitDebtPayment, undoLinks, withdrawalId } from '../domain/links';
 import { splitInstallments } from '../domain/money';
 import { rollSnapshots } from '../domain/networth';
+import { emptyAnswers } from '../domain/plan/answers';
+import { type PlanGroup, planResult } from '../domain/plan/apply';
 import { liveGoal } from '../domain/goals';
 import { liveInvestments, stampValues, yieldOf } from '../domain/yield';
 import { connectionAccountId, createDemoProvider, type OpenFinanceProvider, syncStart } from '../domain/openfinance';
@@ -104,6 +106,10 @@ export interface FinanceActions {
   disconnect(id: ID): void;
   setProfile(patch: Partial<UserProfile>): void;
   setSettings(patch: Partial<AppSettings>): void;
+  /** Guarda as respostas do plano a cada passo, para continuar depois ou em outro aparelho. */
+  savePlan(patch: Partial<PlanState>): void;
+  /** Cria de uma vez o que o plano escolhido prevê. Ou entra tudo, ou nada. */
+  applyPlan(style: PlanStyle, groups: readonly PlanGroup[]): void;
   /** Devolve quantas linhas entraram; duplicadas ficam de fora. */
   importTransactions(preview: ImportPreview): number;
   startEmpty(name: string): void;
@@ -605,6 +611,22 @@ export const useFinance = create<FinanceStore>()(
 
         setProfile(patch) { set((s) => ({ profile: check.profile({ ...s.profile, ...patch }) })); },
         setSettings(patch) { set((s) => ({ settings: check.settings({ ...s.settings, ...patch }) })); },
+        savePlan(patch) {
+          personalOnly(get(), 'montar o seu plano');
+          set((s) => ({ profile: check.profile({ ...s.profile, plan: { status: 'andamento', step: 'casa', answers: emptyAnswers(), refs: {}, ...s.profile.plan, ...patch } }) }));
+        },
+        applyPlan(style, groups) {
+          const s = get();
+          personalOnly(s, 'usar o plano');
+          const plan = s.profile.plan ?? check.fail('Responda às perguntas antes de usar o plano.');
+          const today = systemToday();
+          const { patch, refs } = planResult(s, plan.answers, style, new Set(groups), plan.refs, today, newId);
+          set({
+            accounts: patch.accounts.map(check.account), investments: patch.investments.map(check.investment), debts: patch.debts.map(check.debt), goals: patch.goals.map(check.goal),
+            scheduled: patch.scheduled.map(check.scheduled), budgets: patch.budgets.map(check.budget),
+            profile: check.profile({ ...s.profile, plan: { ...plan, status: 'pronto', step: 'casa', style, doneAt: today, refs } }),
+          });
+        },
 
         importTransactions(preview) {
           const s = get();

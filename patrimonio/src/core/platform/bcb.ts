@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
-import type { DateISO, MarketRates } from '../types';
-import { buildRates, FOCUS_URL, parseFocus, parseSavings, parseSeries, type RateExtras, SERIES, type SeriesRows, windowStart } from '../domain/rates';
+import type { CreditKind, CreditRates, DateISO, MarketRates } from '../types';
+import { buildCredit, buildRates, CREDIT_SERIES, creditIsOld, FOCUS_URL, parseFocus, parseSavings, parseSeries, type RateExtras, SERIES, type SeriesRows, windowStart } from '../domain/rates';
 import { systemToday } from '../store/clock';
 import { useFinance } from '../store/finance';
 
@@ -28,17 +28,24 @@ async function read(url: string): Promise<unknown> {
 const series = async (id: number, today: DateISO, min: number, max: number): Promise<SeriesRows> =>
   parseSeries(await read(`${URL_BASE}/bcdata.sgs.${id}/dados?formato=json&dataInicial=${br(windowStart(today))}&dataFinal=${br(today)}`), min, max);
 
+async function fetchCredit(): Promise<CreditRates> {
+  const kinds = Object.keys(CREDIT_SERIES) as CreditKind[];
+  const rows = await Promise.all(kinds.map(async (k) => parseSeries(await read(`${URL_BASE}/bcdata.sgs.${CREDIT_SERIES[k]}/dados/ultimos/1?formato=json`), 0, 50)));
+  return buildCredit(Object.fromEntries(kinds.map((k, i) => [k, rows[i]])) as Record<CreditKind, (typeof rows)[number]>);
+}
+
 /** `complete` é falso quando CDI, IPCA e Selic vieram, mas alguma das outras não: nela seguem os números de `before`. */
 export async function fetchRates(today: DateISO, before: RateExtras): Promise<{ rates: MarketRates; complete: boolean }> {
   let complete = true;
   const or = <T>(p: Promise<T>, old: T): Promise<T> => p.catch(() => { complete = false; return old; });
-  const [cdi, ipca, selic, savings, target, focus] = await Promise.all([
+  const [cdi, ipca, selic, savings, target, focus, credit] = await Promise.all([
     series(SERIES.cdi, today, 0, 1), series(SERIES.ipca, today, -5, 10), series(SERIES.selic, today, 0, 100),
     or(series(SERIES.savings, today, 0, 5).then(parseSavings), before.savings),
     or(series(SERIES.target, today, 0, 20).then((r) => r.at(-1)!.value / 100), before.target),
     or(read(FOCUS_URL).then(parseFocus), before.focus),
+    creditIsOld(before.credit, today) ? or(fetchCredit(), before.credit) : before.credit,
   ]);
-  return { rates: buildRates(cdi, ipca, selic, today, { savings, target, focus }), complete };
+  return { rates: buildRates(cdi, ipca, selic, today, { savings, target, focus, credit }), complete };
 }
 
 let checked = 0;
@@ -54,7 +61,7 @@ async function refresh(): Promise<void> {
   let ok = false;
   try {
     const { rates, complete } = await fetchRates(systemToday(), useFinance.getState().rates);
-    if (rates.asOf >= useFinance.getState().rates.asOf) useFinance.setState({ rates: { ...rates, checkedAt: new Date(now).toISOString() } });
+    if (rates.asOf >= useFinance.getState().rates.asOf) useFinance.setState({ rates: { ...rates, treasury: useFinance.getState().rates.treasury, checkedAt: new Date(now).toISOString() } });
     ok = complete;
   } catch { /* tenta de novo abaixo */ }
   if (ok) { checked = now; failures = 0; return; }

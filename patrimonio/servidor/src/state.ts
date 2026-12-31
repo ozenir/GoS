@@ -15,6 +15,7 @@ import { fail } from './errors.ts';
 import { Meter } from './http.ts';
 import { pruneLimits } from './limits.ts';
 import { type Mail, openMail } from './mail.ts';
+import { type Market, openMarket } from './mercado.ts';
 import { pruneSessions } from './sessions.ts';
 import { keepMembership } from './spaces.ts';
 import { pruneHistory } from './sync.ts';
@@ -30,6 +31,8 @@ export interface State {
   readonly mail: Mail;
   /** A IA do Patrick, quando instalada neste PC. */
   readonly brain: Brain;
+  /** Taxas públicas do Tesouro, para o app comparar investimentos. */
+  readonly market: Market;
   /** O app, servido no mesmo endereço da API. Null quando o pacote veio sem ele. */
   readonly site: Site | null;
   readonly dir: string;
@@ -103,6 +106,7 @@ export function openState(dir: string, version: string, siteDir = '', brainFile 
     get central() { return central; },
     get vault() { return vault; },
     mail: openMail(() => db, () => vault, (m) => state.log(m)),
+    market: openMarket((m) => state.log(m)),
     brain: openBrain(brainFile, at('ia-desligada.txt'), (m) => state.log(m)),
     site: siteDir ? openSite(siteDir) : null,
     dir, version, meter: new Meter(), backupDir: at('backups'), lastProblem: null,

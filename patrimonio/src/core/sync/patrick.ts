@@ -5,6 +5,7 @@ import { converse, isOrder, orderAnswer, type Remote, wantsConversation } from '
 import { useFinance } from '../store/finance';
 import { ServerError } from './api';
 import { authed } from './client';
+import { refreshTreasury } from './market';
 
 /** Uma resposta da IA leva alguns segundos; a primeira ainda espera o modelo abrir. */
 const PATIENCE = 90_000;
@@ -13,6 +14,7 @@ let ready = false;
 /** Pergunta se o servidor tem IA e já a acorda. Sem conta, sem internet ou em um servidor antigo, o Patrick segue com as respostas prontas. */
 export async function wakePatrick(): Promise<boolean> {
   ready = false;
+  void refreshTreasury();
   if (useFinance.getState().link) {
     try { ready = (await authed<{ ia?: boolean }>('/v1/patrick/acordar', {})).ia === true; } catch { /* fica sem */ }
   }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { router } from 'expo-router';
 
 import { formatMonth, formatPct, useBudget, useCategories, useCategory, useFinance, useToday, type BudgetLine } from '@/core';
 import { EmptyState, InlineError, ProgressBar, Tag } from '@/ui/components/Bits';
@@ -15,12 +16,14 @@ import { afterSheet, Sheet } from '@/ui/components/Sheet';
 import { Txt } from '@/ui/components/Txt';
 import { CategorySheet } from '@/ui/domain/CategoryPicker';
 import { haptic } from '@/ui/haptics';
+import { useOpenSpace } from '@/ui/domain/Spaces';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
 
 export default function Orcamento() {
   const { c } = useTheme();
+  const shared = useOpenSpace();
   const today = useToday();
   const current = today.slice(0, 7);
   const [month, setMonth] = useState(current);
@@ -39,7 +42,7 @@ export default function Orcamento() {
       <MonthNav month={month} onChange={setMonth} max={current} min={shiftMonth(current, -14)} />
       {!b.lines.length ? (
         <Card>
-          <EmptyState compact icon="target" title="Defina limites para o mês" body="Comece por uma ou duas categorias, as que mais escapam do controle." action="Criar orçamento" onAction={() => setPicking(true)} />
+          <EmptyState compact icon="target" title="Defina limites para o mês" body="Comece por uma ou duas categorias, as que mais escapam do controle." action="Criar orçamento" onAction={() => setPicking(true)} {...(shared ? {} : { secondary: 'Montar com o Patrick', onSecondary: () => router.push('/plano') })} />
         </Card>
       ) : (
         <>

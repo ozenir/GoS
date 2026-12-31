@@ -9,5 +9,5 @@ export const TABS: NavItem[] = [
   { key: 'movimentacoes', label: 'Extrato', href: '/movimentacoes', icon: 'arrow-left-right', match: ['/movimentacoes', '/transacao', '/importar'] },
   { key: 'planejamento', label: 'Planejar', href: '/planejamento', icon: 'target', match: ['/planejamento', '/orcamento', '/metas', '/calendario', '/simuladores', '/saude'] },
   { key: 'patrimonio', label: 'Patrimônio', href: '/patrimonio', icon: 'landmark', match: ['/patrimonio', '/contas', '/cartoes', '/investimentos'] },
-  { key: 'mais', label: 'Mais', href: '/mais', icon: 'ellipsis', match: ['/mais', '/assistente', '/relatorios', '/relatorio-mensal', '/configuracoes', '/alertas', '/tutorial'] },
+  { key: 'mais', label: 'Mais', href: '/mais', icon: 'ellipsis', match: ['/mais', '/assistente', '/plano', '/relatorios', '/relatorio-mensal', '/configuracoes', '/alertas', '/tutorial'] },
 ];

@@ -25,7 +25,14 @@ export type { OpenFinanceProvider } from './domain/openfinance';
 
 // Catálogos
 export { ASSET_CLASS_LABELS, categoryById, categoryOf, chartSlots, COLOR_SLOTS, INSTITUTIONS, isCustomId, institutionById, TRANSFER_CATEGORY } from './domain/categories';
-export { comparePlaces, GOAL_PLACES, expectedNetYield, goalPlan, goalProgress, liveGoal, longCdi } from './domain/goals';
+export { comparePlaces, currentGoal, GOAL_PLACES, expectedNetYield, goalPlan, goalProgress, liveGoal, longCdi } from './domain/goals';
+export {
+  activeSpend, DEBT_NAMES, debtRate, emptyAnswers, ESSENTIAL, estimate, fillEstimates, HABITS, isOpenEnded, missing, monthsAhead, planIncome, type PlanStep, planSteps,
+  RESULT_STEPS, spendCategories, startAnswers, varies,
+} from './domain/plan/answers';
+export { type Diagnosis, diagnose, debtLines, goalNeed, hiddenSpending, installment, monthsToPay, PLAN_STYLES, type PlanGoalLine, type PlanLimit, type PlanNote, type PlanProposal, proposal, proposals, recommended, reserveMonths, spentNow, STYLE_NAMES, toFuture, yearlyShare } from './domain/plan/engine';
+export { PLAN_GROUPS, type PlanChange, type PlanGroup, planResult } from './domain/plan/apply';
+export { cdbToMatch, type InvestOption, investOptions, freshTreasury } from './domain/plan/invest';
 export { movementKind, type MovementKind } from './domain/movement';
 
 /** Categoria sugerida para a descrição, considerando as regras aprendidas. */
@@ -42,6 +49,7 @@ export const formatDate = (date: DateISO, style: 'curta' | 'longa' | 'relativa' 
 // Assistente
 export { ASSISTANT_SUGGESTIONS, similarQuestions } from './domain/assistant';
 export { askPatrick, wakePatrick } from './sync/patrick';
+export { refreshTreasury } from './sync/market';
 
 // Simuladores
 export const sim = {

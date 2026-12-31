@@ -15,6 +15,7 @@ import { EventRow } from '@/ui/domain/EventRow';
 import { useEvents } from '@/ui/domain/events';
 import { GOAL_KIND } from '@/ui/domain/format';
 import { SIMULATORS } from '@/ui/domain/simulators';
+import { useOpenSpace } from '@/ui/domain/Spaces';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
 import { Spot } from '@/ui/tour/Spot';
@@ -38,13 +39,14 @@ export default function Planejamento() {
 
 function BudgetCard() {
   const { c } = useTheme();
+  const shared = useOpenSpace();
   const today = useToday();
   const b = useBudget(today.slice(0, 7));
   const { money } = useMoney();
   const pct = b.budget ? b.spent / b.budget : 0;
   const left = b.budget - b.spent;
   if (!b.lines.length) {
-    return <Card><EmptyState compact icon="target" title="Orçamento do mês" body="Dê um limite para cada categoria e veja quanto ainda pode gastar." action="Criar orçamento" onAction={() => router.push('/orcamento')} /></Card>;
+    return <Card><EmptyState compact icon="target" title="Orçamento do mês" body="Dê um limite para cada categoria e veja quanto ainda pode gastar." {...(shared ? { action: 'Criar orçamento', onAction: () => router.push('/orcamento') } : { action: 'Montar com o Patrick', onAction: () => router.push('/plano'), secondary: 'Criar do meu jeito', onSecondary: () => router.push('/orcamento') })} /></Card>;
   }
   const over = b.lines.filter((l) => l.status === 'estourado').length;
   return (

@@ -150,11 +150,13 @@ describe('dois aparelhos', () => {
       const s = d.s();
       const t = s.transactions[rnd(Math.max(1, s.transactions.length))];
       const op = rnd(8);
-      if (op < 3 || !t) s.addTransaction(gasto(s.accounts[rnd(s.accounts.length)].id, `t${step}`));
+      // Conta removida continua guardada por causa do extrato, mas não recebe gasto novo.
+      const abertas = s.accounts.filter((x) => !x.archived);
+      if (op < 3 || !t) s.addTransaction(gasto(abertas[rnd(abertas.length)].id, `t${step}`));
       else if (op === 3) s.updateTransaction(t.id, { amount: 1 + rnd(9_999) });
       else if (op === 4) s.removeTransaction(t.id);
       else if (op === 5) conta(d, `c${step}`);
-      else if (op === 6 && s.accounts.length > 1) s.removeAccount(s.accounts.filter((x) => x.id !== id)[0].id);
+      else if (op === 6 && abertas.length > 1) s.removeAccount(abertas.filter((x) => x.id !== id)[0].id);
       else s.setBudget('lazer', 100 * (1 + rnd(50)));
       if (!rnd(3)) await d.sync.syncNow();
     }

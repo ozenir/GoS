@@ -33,6 +33,7 @@ export const OFFICIAL_RATES: MarketRates = {
     { month: '2026-10', cdi: 0.01071982, ipca: 0.0014 },
     { month: '2026-11', cdi: 0.00969396, ipca: 0.0036 },
   ],
+  credit: { month: '2026-11', monthly: { cartao: 0.1531, parcelado: 0.0928, cheque: 0.0752, pessoal: 0.0679, consignado: 0.0213, veiculo: 0.0203, imovel: 0.0113 } },
 };
 
 /** Do primeiro mês em diante, em % ao mês: CDI, IPCA e a poupança que aniversaria no dia 1º (SGS 195). Para aplicações mais antigas que a janela acima. */

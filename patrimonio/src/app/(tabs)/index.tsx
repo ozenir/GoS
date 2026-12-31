@@ -24,6 +24,7 @@ import { SpendingChart } from '@/ui/domain/SpendingChart';
 import { TransactionRow } from '@/ui/domain/TransactionRow';
 import { Money, useMoney } from '@/ui/money';
 import { font, radius, space, useLayout, useTheme } from '@/ui/theme';
+import { PlanCard } from '@/ui/plan/PlanCard';
 import { PatrickFace } from '@/ui/tour/Patrick';
 import { Spot } from '@/ui/tour/Spot';
 
@@ -356,6 +357,7 @@ function FirstSteps() {
         <Txt variant="largeTitle" accessibilityRole="header">{shared ? `Vamos montar: ${shared.name}` : 'Vamos montar seu patrimônio'}</Txt>
         <Txt variant="body" tone="secondary">{shared ? 'Comece pela conta que paga as despesas de todos. Quem participa vê o que for registrado aqui.' : 'Comece pela conta que você mais usa. O resto pode vir aos poucos.'}</Txt>
       </View>
+      {shared ? null : <PlanCard />}
       {steps.map((s, i) => (
         <Press key={s.title} accessibilityLabel={`${s.title}. ${s.body}`} onPress={() => router.push(s.href)} to={0.985}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>

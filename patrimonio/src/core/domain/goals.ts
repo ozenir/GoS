@@ -59,7 +59,7 @@ function growth(p: GoalPlan, rates: MarketRates, today: DateISO): (m: number) =>
 /** Para onde o CDI vai em dois anos, na conta desta meta. */
 export const longCdi = (p: Pick<GoalPlan, 'cdiLong'>, rates: MarketRates, today: DateISO): number => p.cdiLong ?? expectedCdi(rates, today, CDI_PATH);
 
-interface Start { saved: number; /** Quanto de `saved` foi aplicado, e há quantos meses. */ cost: number; age: number; monthly: number }
+interface Start { saved: number; /** Quanto de `saved` foi aplicado, e há quantos meses. */ cost: number; age: number; monthly: number; /** Novo aporte depois do mês `m`. */ later?: { m: number; monthly: number } }
 /** Anda mês a mês. `visit` recebe o valor bruto e o líquido de imposto, e para o passeio ao devolver verdadeiro. */
 function walk(p: GoalPlan, grow: (m: number) => number, o: Start, n: number, visit: (m: number, gross: number, net: number, paid: number) => boolean | void): void {
   const taxed = taxRates(p);
@@ -72,7 +72,7 @@ function walk(p: GoalPlan, grow: (m: number) => number, o: Start, n: number, vis
       const g = grow(m);
       old.value *= g;
       for (const l of young) l.value *= g;
-      const add = o.monthly * raiseFactor(p, m);
+      const add = (o.later && m > o.later.m ? o.later.monthly : o.monthly) * raiseFactor(p, m);
       paid += add;
       if (taxed) young.push({ value: add, cost: add, born: m });
       else { old.value += add; old.cost += add; }
@@ -107,14 +107,14 @@ function project(goal: Goal, plan: GoalPlan, grow: (m: number) => number, from: 
     cost: end.cost, inflation: inflated - goal.target, depreciation: end.cost - inflated,
     balance: end.balance, contributions: paid, earnings: end.balance + tax - goal.saved - paid,
     gap: end.balance - end.cost, balanceToday: roundCents(end.balance * buyingPower), buyingPower,
-    lastMonthly: roundCents(goal.monthlyContribution * raiseFactor(plan, n)),
+    lastMonthly: roundCents((from.later && n > from.later.m ? from.later.monthly : goal.monthlyContribution) * raiseFactor(plan, n)),
   };
 }
 
 /** Aporte inicial que alcança o preço em `n` meses. */
 function required(goal: Goal, plan: GoalPlan, grow: (m: number) => number, from: Start, n: number): Cents {
   if (n === 0) return Math.max(0, goal.target - goal.saved);
-  const missing = goal.target * priceFactor(plan, n) - endOf(plan, grow, { ...from, monthly: 0 }, n);
+  const missing = goal.target * priceFactor(plan, n) - endOf(plan, grow, { ...from, monthly: 0, later: undefined }, n);
   return Math.max(0, Math.ceil(missing / endOf(plan, grow, { saved: 0, cost: 0, age: 0, monthly: 1 }, n) - 1e-6));
 }
 
@@ -132,8 +132,12 @@ function reach(goal: Goal, plan: GoalPlan, grow: (m: number) => number, from: St
 type Market = Pick<FinanceData, 'investments' | 'rates'>;
 const placeOf = (i: Pick<Investment, 'assetClass' | 'rateLabel' | 'institutionId'>): GoalPlace => ({ assetClass: i.assetClass, institutionId: i.institutionId, ...(i.rateLabel ? { rateLabel: i.rateLabel } : {}) });
 
+/** Quando chega a data do próximo aporte, ele passa a ser o aporte. */
+export const currentGoal = (g: Goal, today: DateISO): Goal => (g.later && g.later.from <= today ? { ...g, monthlyContribution: g.later.monthly, later: undefined } : g);
+
 /** A meta com o valor de hoje do investimento que a guarda. */
-export function liveGoal(goal: Goal, today: DateISO, data?: Market): { goal: Goal; plan: GoalPlan; investment: Investment | null } {
+export function liveGoal(raw: Goal, today: DateISO, data?: Market): { goal: Goal; plan: GoalPlan; investment: Investment | null } {
+  const goal = currentGoal(raw, today);
   const plan = goalPlan(goal, today, data?.rates ?? OFFICIAL_RATES);
   const investment = (goal.investmentId && data && liveInvestments(data.investments, data.rates, today).find((i) => i.id === goal.investmentId)) || null;
   return investment ? { goal: { ...goal, saved: Math.max(0, investment.currentValue) }, plan: { ...plan, place: placeOf(investment) }, investment } : { goal, plan, investment };
@@ -144,7 +148,9 @@ export function goalProgress(raw: Goal, today: DateISO, data?: Market): GoalProg
   const grow = growth(plan, data?.rates ?? OFFICIAL_RATES, today);
   // O que uma LCI antiga já rendeu é isento.
   const taxedGain = investment && !(investment.assetClass === 'lci_lca' && investment.startDate < LETTER_TAX_FROM);
-  const from: Start = { saved: goal.saved, monthly: goal.monthlyContribution, cost: taxedGain ? investment.invested : goal.saved, age: investment ? Math.max(0, fullMonthsBetween(investment.startDate, today)) : 0 };
+  const from: Start = { saved: goal.saved, monthly: goal.monthlyContribution, cost: taxedGain ? investment.invested : goal.saved, age: investment ? Math.max(0, fullMonthsBetween(investment.startDate, today)) : 0,
+    ...(goal.later ? { later: { m: fullMonthsBetween(today, goal.later.from), monthly: goal.later.monthly } } : {}),
+  };
   const done = goal.saved >= goal.target;
   const monthsLeft = Math.min(HORIZON, Math.max(0, fullMonthsBetween(today, goal.deadline)));
   const n = done ? 0 : reach(goal, plan, grow, from);

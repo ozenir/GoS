@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { formatMoney, goalProgress, liveGoal, useFinance, useToday, type GoalKind, type GoalPrice } from '@/core';
+import { currentGoal, formatMoney, goalProgress, liveGoal, useFinance, useToday, type GoalKind, type GoalPrice } from '@/core';
 import { Chip, Notice, Segmented } from '@/ui/components/Bits';
 import { Button } from '@/ui/components/Button';
 import { Group } from '@/ui/components/Card';
@@ -22,7 +22,8 @@ import { space } from '@/ui/theme';
 export default function NovaMeta() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const today = useToday();
-  const existing = useFinance((s) => s.goals.find((a) => a.id === id));
+  const stored = useFinance((s) => s.goals.find((a) => a.id === id));
+  const existing = stored && currentGoal(stored, today);
   const add = useFinance((s) => s.addGoal);
   const update = useFinance((s) => s.updateGoal);
   const remove = useFinance((s) => s.removeGoal);
@@ -40,13 +41,15 @@ export default function NovaMeta() {
   const rates = useFinance((s) => s.rates);
   const plan = { ...existing?.plan, price: picked, place: choice.place, yieldRate: choice.yieldRate };
   const market = { investments, rates };
-  const draft = { id: existing?.id ?? 'rascunho', name, kind, target, saved, deadline, monthlyContribution: monthly, createdAt: today, plan, investmentId: choice.investmentId };
+  // Quem escolhe outro aporte está decidindo de novo: a mudança prevista pelo plano deixa de valer.
+  const later = monthly === existing?.monthlyContribution ? existing.later : undefined;
+  const draft = { id: existing?.id ?? 'rascunho', name, kind, target, saved, deadline, monthlyContribution: monthly, later, createdAt: today, plan, investmentId: choice.investmentId };
   const g = goalProgress(draft, today, market);
   const { price } = g.projection.plan;
 
   const save = () => {
     if (target <= 0) throw new Error('Informe o valor da meta.');
-    const data = { name: name.trim() || GOAL_KIND[kind].label, kind, target, saved, deadline, monthlyContribution: monthly, plan: Object.values(plan).some((v) => v !== undefined) ? plan : undefined, investmentId: choice.investmentId };
+    const data = { name: name.trim() || GOAL_KIND[kind].label, kind, target, saved, deadline, monthlyContribution: monthly, later, plan: Object.values(plan).some((v) => v !== undefined) ? plan : undefined, investmentId: choice.investmentId };
     if (existing) update(existing.id, data);
     else add(data);
     haptic.success();

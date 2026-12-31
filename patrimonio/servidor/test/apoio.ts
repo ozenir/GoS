@@ -42,6 +42,8 @@ export async function ambiente(site = '') {
   const st: State = openState(dir, 'teste', site, join(dir, 'ia.json'));
   const correio: Message[] = [];
   st.mail.transport = async (_, m) => { correio.push(m); };
+  // Nenhum teste sai para a internet.
+  st.market.read = async () => { throw new Error('sem internet'); };
   const api = createApi(st);
   const url = `http://127.0.0.1:${await listen(api)}`;
   // O painel confere o endereço pela porta: reserva uma livre antes de criar.

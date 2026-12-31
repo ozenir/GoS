@@ -5,6 +5,7 @@ import type {
 import { categoryById, COLOR_SLOTS, isCategoryId, isCustomId, TRANSFER_CATEGORY_ID } from './categories';
 import { isDateISO, isMonthISO } from './dates';
 import { MAX_CENTS } from './money';
+import { planState } from './plan/check';
 import { OFFICIAL_RATES } from './rates-table';
 
 /**
@@ -130,6 +131,7 @@ export function goal(v: unknown): Goal {
     kind: oneOf(o.kind, ['reserva', 'imovel', 'veiculo', 'viagem', 'independencia', 'patrimonio', 'outro'], 'tipo de meta'),
     target: cents(o.target, 'o valor desejado', { min: 1 }), saved: cents(o.saved, 'o valor acumulado'), deadline: date(o.deadline, 'o prazo'),
     monthlyContribution: cents(o.monthlyContribution, 'o aporte mensal'), createdAt: date(o.createdAt, 'a criação'),
+    later: opt(o.later, (x) => { const l = obj(x, 'Próximo aporte'); return { from: date(l.from, 'o início do próximo aporte'), monthly: cents(l.monthly, 'o próximo aporte') }; }),
     plan: opt(o.plan, goalPlan), investmentId: opt(o.investmentId, id),
   });
 }
@@ -235,7 +237,8 @@ export function settings(v: unknown): AppSettings {
 }
 export function profile(v: unknown): UserProfile {
   const o = obj(v, 'Perfil');
-  const base = { name: typeof o.name === 'string' ? o.name.trim().slice(0, 60) : '', onboarded: bool(o.onboarded, 'perfil') };
+  const plan = planState(o.plan);
+  const base = { name: typeof o.name === 'string' ? o.name.trim().slice(0, 60) : '', onboarded: bool(o.onboarded, 'perfil'), ...(plan ? { plan } : {}) };
   if (o.photo === undefined || o.photo === null) return base;
   // Só imagem embutida: um backup alterado não pode fazer o app buscar um endereço externo.
   if (typeof o.photo !== 'string' || o.photo.length > 400_000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(o.photo)) return fail('A foto do perfil é inválida.');

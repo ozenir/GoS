@@ -70,6 +70,8 @@ export const ROUTES: Record<string, Route> = {
     },
   },
 
+  'GET /v1/mercado': { need: 'dados:proprios', run: async ({ ctx, now }) => ({ tesouro: await ctx.market.treasury(now) }) },
+
   'POST /v1/patrick/acordar': { need: 'dados:proprios', run: wakeUp },
   'POST /v1/patrick/plano': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: plan },
   'POST /v1/patrick/resposta': { need: 'dados:proprios', limit: PATRICK_LIMIT, run: reply },

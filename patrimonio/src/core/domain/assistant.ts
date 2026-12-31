@@ -20,6 +20,7 @@ import {
 } from './ledger';
 import { formatDecimal, formatMoney, formatPct } from './money';
 import { netWorthAt, netWorthBreakdown } from './networth';
+import { freshTreasury, investOptions } from './plan/invest';
 import { portfolioSummary } from './portfolio';
 import { liveInvestments } from './yield';
 import { ipcaYear } from './rates';
@@ -576,12 +577,24 @@ const OWN: Record<string, (data: FinanceData, today: DateISO) => string | undefi
   },
 };
 
+const IN_YEARS = 3;
+/** As taxas consultadas na internet, já sem imposto, para um dinheiro que só será usado em três anos. */
+function bestToday(data: FinanceData, today: DateISO): Pick<AssistantAnswer, 'facts' | 'note'> {
+  const options = investOptions({ kind: 'outro', saved: 100_000, monthly: 0, months: IN_YEARS * 12 }, today, data);
+  const treasury = freshTreasury(data.rates, today);
+  return {
+    facts: options.map((o) => ({ label: `${o.name}${o.place.rateLabel ? `, ${o.place.rateLabel}` : ''}`, value: `${formatPct(o.net)} ao ano` })),
+    note: `Rendimento já sem imposto para ${IN_YEARS} anos, com as taxas do Banco Central de ${formatDateAt(data.rates.asOf, 'curta', today)}${treasury ? ` e do Tesouro Direto de ${formatDateAt(treasury.asOf, 'curta', today)}` : ''}. CDB, LCI e LCA usam uma taxa comum: compare com a do seu banco. Não é recomendação de investimento.`,
+  };
+}
+
 function explain(id: string, data: FinanceData, today: DateISO): AssistantAnswer {
   const t = topicById(id)!;
   return {
     text: t.text, steps: t.steps, general: true, href: t.href, own: OWN[id]?.(data, today),
     note: t.law ? 'Regras de dezembro de 2026. Elas mudam: confirme antes de decidir.' : undefined,
     suggestions: (t.see ?? []).map((x) => topicById(x)!.q).slice(0, 3),
+    ...(id === 'melhor-investimento' ? bestToday(data, today) : {}),
   };
 }
 

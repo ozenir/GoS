@@ -66,7 +66,7 @@ export const CHAPTERS: Chapter[] = [
         path: '/', pose: 'aceno',
         title: 'Olá, {nome}!',
         body: 'Eu sou o **Patrick** e vou ser seu guia por aqui. Em cada parada eu ilumino uma parte do app e explico **o que é**, **para que serve** e **como usar**.',
-        tip: 'Avance e volte no seu ritmo. Toque no X para parar quando quiser: o tutorial fica guardado em Mais.',
+        tip: 'Avance e volte no seu ritmo. Toque no X para parar quando quiser: o tutorial fica guardado comigo, em Mais.',
       },
       {
         path: '/', target: 'inicio.primeiros', when: sem(contas), pose: 'moeda',
@@ -400,7 +400,7 @@ export const CHAPTERS: Chapter[] = [
         path: '/assistente', target: 'assistente.sugestoes', pose: 'feliz',
         title: 'Pergunte para mim',
         body: 'Eu respondo sobre os **seus números**, sobre **como usar o app** e sobre **economizar e investir**. Toque em uma sugestão ou escreva do seu jeito no campo de baixo.',
-        tip: 'As respostas são calculadas no seu aparelho. Nenhum dado seu é enviado.',
+        tip: 'As contas são feitas no seu aparelho. Se o seu servidor tiver a IA, a conversa vai só até ele.',
       },
       {
         path: '/saude', target: 'saude.nota', when: (s) => mov(s) || invest(s), pose: 'legal',
@@ -515,9 +515,9 @@ export const CHAPTERS: Chapter[] = [
         tip: 'O arquivo não tem senha. Guarde em um lugar só seu.',
       },
       {
-        path: '/mais', target: 'mais.tutorial', pose: 'aceno',
+        path: '/mais', target: 'mais.patrick', pose: 'aceno',
         title: 'Me chame quando precisar',
-        body: 'Estou sempre aqui. Você pode rever um capítulo só ou o tutorial inteiro, quantas vezes quiser.',
+        body: 'Estou sempre aqui. Toque em mim para tirar **dúvidas**, montar ou rever o seu **plano** e repetir qualquer parte do **tutorial**.',
       },
     ],
     done: { title: 'Você chegou ao fim!', body: 'Agora é com você. Registre um gasto por dia e, em um mês, seu dinheiro já vai ter uma história para contar.' },

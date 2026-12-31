@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { formatDate, formatPct, useFinance, useGoals } from '@/core';
+import { formatDate, formatMonth, formatPct, useFinance, useGoals } from '@/core';
 import { Gauge } from '@/ui/charts';
 import { EmptyState, InlineError, Notice, Tag } from '@/ui/components/Bits';
 import { Button, IconButton } from '@/ui/components/Button';
@@ -56,7 +56,7 @@ export default function Meta() {
         {done ? null : (
           <>
             <Row title="Aporte necessário" value={`${money(g.requiredMonthly)}/mês`} />
-            <Row title="Seu aporte" value={`${money(g.goal.monthlyContribution)}/mês`} />
+            <Row title="Seu aporte" value={`${money(g.goal.monthlyContribution)}/mês`} sub={g.goal.later ? `Pelo seu plano, ${money(g.goal.later.monthly)} a partir de ${formatMonth(g.goal.later.from.slice(0, 7))}` : undefined} />
             <Row title="Previsão" value={g.projectedDate ? formatDate(g.projectedDate, 'curta').slice(3) : 'Sem previsão'} sub={g.projectedDate ? 'Quando seu dinheiro alcança o preço da meta' : g.goal.monthlyContribution > 0 ? 'Neste ritmo, o dinheiro não alcança o preço' : 'Defina um aporte mensal para calcular'} />
           </>
         )}

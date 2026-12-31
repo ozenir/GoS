@@ -20,6 +20,7 @@ import { TABS } from '../navigation';
 import { font, motion, radius, space, useLayout, useTheme } from '../theme';
 import { pathOf, type Pose, type Step } from './chapters';
 import { ART, Mascot } from './Mascot';
+import { Hint } from './Hint';
 import { gapFor, MARGIN, PAD, place, type Placement, type Rect } from './place';
 import { findSpot, measure, type Node } from './Spot';
 import { atStart, moveTour, nextChapter, startTour, stopTour, useTour, type Run } from './store';
@@ -47,12 +48,14 @@ function go(to: string, now: string) {
 export function TourHost() {
   const run = useTour((s) => s.run);
   const fresh = useFinance((s) => s.settings.tutorial === undefined);
+  // Conta nova e vazia: antes de mostrar as telas, o Patrick conhece a pessoa e monta o plano dela.
+  const meet = useFinance((s) => !s.profile.plan && !s.demo && !s.link?.space && !s.accounts.length && !s.transactions.length);
   const path = usePathname();
   useEffect(() => {
     if (!fresh || run || path !== '/') return;
-    const t = setTimeout(() => startTour('inicio'), 700);
+    const t = setTimeout(() => { if (meet) router.push('/plano'); else startTour('inicio'); }, meet ? 250 : 700);
     return () => clearTimeout(t);
-  }, [fresh, run, path]);
+  }, [fresh, run, path, meet]);
   // Apagar os dados tira esta tela do ar no meio do passeio.
   useEffect(() => () => useTour.setState({ run: null }), []);
   return run ? <Overlay run={run} path={path} /> : null;
@@ -212,7 +215,7 @@ function Overlay({ run, path }: { run: Run; path: string }) {
 
   const close = () => {
     stopTour();
-    toast('O tutorial continua em Mais');
+    toast('O tutorial continua com o Patrick, em Mais');
   };
 
   useEffect(() => {
@@ -384,16 +387,6 @@ function Bubble({ view, scale, peek, maxHeight, onClose }: { view: Shown; scale:
           )}
         </View>
       </View>
-    </View>
-  );
-}
-
-function Hint({ icon, label, text, strong }: { icon: 'lightbulb' | 'pointer'; label: string; text: string; strong?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 10, padding: space.md, borderRadius: radius.md, backgroundColor: strong ? c.glassBand[0] : c.glassFill }}>
-      <View style={{ marginTop: 1 }}><Icon name={icon} size={18} color={strong ? c.accent : c.warning} strokeWidth={2} /></View>
-      <Txt variant="sub" style={{ flex: 1 }}><Txt variant="sub" tone={strong ? 'accent' : 'primary'} style={{ fontFamily: font.bold }}>{label}: </Txt><Rich text={text} variant="sub" /></Txt>
     </View>
   );
 }

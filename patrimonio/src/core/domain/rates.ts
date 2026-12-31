@@ -1,4 +1,4 @@
-import type { DateISO, MarketRates, MonthISO } from '../types';
+import type { CreditKind, CreditRates, DateISO, MarketRates, MonthISO } from '../types';
 import { addMonthsToMonth, isDateISO, monthOf } from './dates';
 import { OFFICIAL_RATES } from './rates-table';
 
@@ -6,7 +6,16 @@ import { OFFICIAL_RATES } from './rates-table';
 export const SERIES = { cdi: 12, ipca: 433, selic: 432, savings: 195, target: 13521 } as const;
 /** Mediana do Boletim Focus para os próximos anos. Os dados de um dia cabem em 20 linhas. */
 export const FOCUS_URL = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?%24top=20&%24format=json&%24filter=(Indicador%20eq%20'Selic'%20or%20Indicador%20eq%20'IPCA')%20and%20baseCalculo%20eq%200&%24orderby=Data%20desc&%24select=Indicador,Data,DataReferencia,Mediana";
-export type RateExtras = Pick<MarketRates, 'savings' | 'target' | 'focus'>;
+export type RateExtras = Pick<MarketRates, 'savings' | 'target' | 'focus' | 'credit'>;
+/** Juros médios das operações com pessoas físicas, em % ao mês: rotativo e parcelado do cartão, cheque especial, pessoal sem consignação, consignado, veículos e imóveis. */
+export const CREDIT_SERIES: Record<CreditKind, number> = { cartao: 25477, parcelado: 25478, cheque: 25463, pessoal: 25464, consignado: 25469, veiculo: 25471, imovel: 25497 };
+/** O Banco Central publica no fim do mês seguinte: antes disso não há o que buscar. */
+export const creditIsOld = (known: CreditRates | undefined, today: DateISO): boolean => !known || known.month < addMonthsToMonth(monthOf(today), -1);
+export function buildCredit(rows: Record<CreditKind, SeriesRows>): CreditRates {
+  const kinds = Object.keys(CREDIT_SERIES) as CreditKind[];
+  const last = kinds.map((k) => rows[k][rows[k].length - 1]);
+  return { month: last.map((r) => monthOf(r.date)).sort()[0], monthly: Object.fromEntries(kinds.map((k, i) => [k, last[i].value / 100])) as Record<CreditKind, number> };
+}
 export type SeriesRows = { date: DateISO; value: number }[];
 
 /** Primeiro dia da janela que o app guarda: 24 meses inteiros antes do atual. */
@@ -40,7 +49,7 @@ export function buildRates(cdi: SeriesRows, ipca: SeriesRows, selic: SeriesRows,
     selic: selic.filter((r) => r.date <= today).at(-1)!.value / 100,
     // O IPCA sai por volta do dia 10 do mês seguinte: até lá, vale o último.
     monthly: [...factor].filter(([m]) => m < now).map(([month, f]) => ({ month, cdi: f - 1, ipca: prices.get(month) ?? last })),
-    savings: extras.savings, target: extras.target, focus: extras.focus,
+    savings: extras.savings, target: extras.target, focus: extras.focus, ...(extras.credit ? { credit: extras.credit } : {}),
     ...(factor.has(now) ? { current: { month: now, cdi: factor.get(now)! - 1 } } : {}),
   };
 }

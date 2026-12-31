@@ -129,6 +129,8 @@ export interface Goal {
   deadline: DateISO;
   /** Aporte mensal que o usuário de fato pretende fazer. */
   monthlyContribution: Cents;
+  /** Quando o aporte já tem data para mudar, como depois de uma dívida quitada. */
+  later?: { from: DateISO; monthly: Cents };
   createdAt: DateISO;
   /** Ausente: valem as hipóteses padrão do tipo de meta. */
   /** Só o que a pessoa mudou: o resto acompanha as taxas do dia. */
@@ -229,8 +231,83 @@ export interface MarketRates {
   target: number;
   /** Boletim Focus: a mediana do mercado para a Selic no fim do ano e o IPCA do ano. */
   focus: { asOf: DateISO; selic: Record<string, number>; ipca: Record<string, number> };
+  /** Juros médios que os bancos cobram das pessoas, ao mês, no último mês publicado. */
+  credit?: CreditRates;
+  /** Títulos do Tesouro Direto à venda, quando o servidor da pessoa conseguiu consultar. */
+  treasury?: TreasuryRates;
   /** Última consulta que deu certo, neste aparelho. */
   checkedAt?: string;
+}
+export type CreditKind = 'cartao' | 'parcelado' | 'cheque' | 'pessoal' | 'consignado' | 'veiculo' | 'imovel';
+export interface CreditRates { month: MonthISO; monthly: Record<CreditKind, number> }
+/** `rate` ao ano: o que se soma à Selic ou ao IPCA, ou a taxa inteira no prefixado. */
+export interface TreasuryTitle { kind: 'selic' | 'ipca' | 'prefixado'; due: DateISO; rate: number }
+export interface TreasuryRates { asOf: DateISO; titles: TreasuryTitle[] }
+
+// ───────────── Plano montado com o Patrick ─────────────
+
+export type PlanHome = 'aluguel' | 'financiada' | 'propria' | 'cedida';
+export type PlanJob = 'clt' | 'publico' | 'autonomo' | 'empresario' | 'aposentado' | 'estudante' | 'sem_renda';
+export type PlanMove = 'carro' | 'moto' | 'publico' | 'app' | 'bike';
+export type PlanDebtKind = CreditKind | 'outro';
+export type PlanStyle = 'leve' | 'equilibrado' | 'firme';
+export type PlanPlace = 'conta' | 'poupanca' | 'cdb' | 'tesouro' | 'especie';
+export interface PlanDebt {
+  id: ID;
+  kind: PlanDebtKind;
+  balance: Cents;
+  /** O que a pessoa paga por mês. */
+  payment: Cents;
+  /** Parcelas que faltam. No cartão e no cheque especial não existe. */
+  left?: number;
+  /** Ao mês, em fração. Ausente: calculada pelas parcelas ou pela média do Banco Central. */
+  rate?: number;
+  dueDay?: number;
+  late?: boolean;
+}
+export interface PlanGoal { id: ID; kind: GoalKind; name: string; target: Cents; saved: Cents; months: number; place?: GoalPlace }
+export interface PlanAnswers {
+  adults: number;
+  kids: number;
+  pets: number;
+  home?: PlanHome;
+  moves: PlanMove[];
+  job?: PlanJob;
+  /** Renda do mês, já com os descontos. Quando varia, a de um mês fraco. */
+  income: Cents;
+  /** A de um mês bom, para quem tem renda que varia. */
+  incomeHigh: Cents;
+  payDay: number;
+  extraKind?: 'nao' | 'certa' | 'incerta';
+  extra: Cents;
+  bank?: string;
+  balance: Cents;
+  saved: Cents;
+  savedAt?: PlanPlace;
+  /** Gasto de um mês comum, por categoria. */
+  spend: Record<string, Cents>;
+  /** Categorias em que a pessoa aceitou a estimativa em vez de informar. */
+  guessed: string[];
+  /** IPVA, IPTU, material escolar: o total de um ano. */
+  yearly: Cents;
+  debts: PlanDebt[];
+  goals: PlanGoal[];
+  monthEnd?: 'sobra' | 'zero' | 'falta' | 'nao_sei';
+  leaks: string[];
+  keep: string[];
+  pace?: PlanStyle;
+  /** Limites que a pessoa mudou na proposta. */
+  edits: Record<string, Cents>;
+}
+export interface PlanState {
+  /** 'depois': a pessoa preferiu começar sozinha. */
+  status: 'andamento' | 'depois' | 'pronto';
+  step: string;
+  answers: PlanAnswers;
+  style?: PlanStyle;
+  doneAt?: DateISO;
+  /** O que o plano criou no app, para refazê-lo sem duplicar nada. */
+  refs: Record<string, ID>;
 }
 
 export interface UserProfile {
@@ -238,6 +315,7 @@ export interface UserProfile {
   onboarded: boolean;
   /** JPEG pequeno em data URI; vai junto no backup. */
   photo?: string;
+  plan?: PlanState;
 }
 export interface AppSettings {
   hideValues: boolean;

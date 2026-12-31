@@ -14,8 +14,10 @@ import { STACK_HEADER } from '@/ui/components/Screen';
 import { Press } from '@/ui/components/Press';
 import { Rich } from '@/ui/components/Rich';
 import { Txt } from '@/ui/components/Txt';
+import { useOpenSpace } from '@/ui/domain/Spaces';
 import { useKeyboardHeight } from '@/ui/keyboard';
 import { useMoney } from '@/ui/money';
+import { PatrickMenu } from '@/ui/plan/PlanCard';
 import { CONTENT_MAX, font, GUTTER, radius, space, useLayout, useTheme } from '@/ui/theme';
 import { ART, Mascot } from '@/ui/tour/Mascot';
 import { PatrickSays, Thinking } from '@/ui/tour/Patrick';
@@ -31,6 +33,7 @@ export default function Assistente() {
   const insets = useSafeAreaInsets();
   const wave = useLayout().width < 360 ? 0.25 : 0.32;
   const today = useToday();
+  const shared = useOpenSpace();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   /** O servidor da pessoa tem IA: dá para conversar, e não só perguntar. */
@@ -105,6 +108,8 @@ export default function Assistente() {
                   </View>
                   <View pointerEvents="none" style={{ marginBottom: -ART.aceno.drop * wave }}><Mascot pose="aceno" scale={wave} /></View>
                 </View>
+                <PatrickMenu />
+                <Txt variant="sub" tone="secondary" style={{ paddingLeft: space.lg, marginTop: space.xl, marginBottom: space.sm }}>Ou me pergunte</Txt>
                 <Spot id="assistente.sugestoes" style={{ gap: space.sm }}>
                   {ASSISTANT_SUGGESTIONS.slice(0, 6).map((s) => (
                     <Press key={s} accessibilityLabel={s} onPress={() => ask(s, true)} to={0.985} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: c.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 50 }}>
@@ -133,6 +138,9 @@ export default function Assistente() {
         </ScrollView>
         {chips.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: space.sm, paddingVertical: space.sm }}>
+            {typed.length ? null : ([['Meu plano', '/plano'], ['Tutorial', '/tutorial']] as const).filter(([, to]) => to !== '/plano' || !shared).map(([label, to]) => (
+              <Press key={to} accessibilityRole="link" accessibilityLabel={label} onPress={() => router.push(to)} style={{ backgroundColor: c.accentSoft, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' }}><Txt variant="sub" tone="accent" maxFontSizeMultiplier={1.3} style={{ fontFamily: font.semibold }}>{label}</Txt></Press>
+            ))}
             {chips.map((s) => (
               <Press key={s} accessibilityLabel={s} onPress={() => ask(s, true)} style={{ backgroundColor: c.surface, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' }}><Txt variant="sub" tone="secondary" maxFontSizeMultiplier={1.3}>{s}</Txt></Press>
             ))}

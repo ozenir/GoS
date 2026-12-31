@@ -209,7 +209,7 @@ function KeyboardKeys({ width, side, children }: { width: number; side: 'left' |
   );
 }
 
-function FieldArrows() {
+export function FieldArrows() {
   const nav = useFieldNav();
   if (!nav || nav.count < 2) return null;
   return (
@@ -220,7 +220,7 @@ function FieldArrows() {
   );
 }
 
-function KeyboardClose() {
+export function KeyboardClose() {
   if (!useFieldNav()) return null;
   return (
     <KeyboardKeys side="right" width={56}>
