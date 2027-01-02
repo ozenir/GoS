@@ -20,6 +20,7 @@ const BODY: Record<SimulatorId, () => ReactNode> = {
   'juros-compostos': Compound,
   reserva: Reserve,
   independencia: Independence,
+  'viver-de-renda': Drawdown,
   'renda-passiva': Passive,
   financiamento: Loan,
   dividas: Payoff,
@@ -217,6 +218,7 @@ function Independence() {
       <Group>
         <Row first title="Caminho percorrido" value={formatPct(r.pct, 0)} />
         <Row title="Renda que você já teria" value={`${money(r.currentMonthlyIncome)}/mês`} valueColor={tint('receita', r.currentMonthlyIncome)} />
+        <Row title="Quanto tempo o dinheiro dura" href="/simuladores/viver-de-renda" />
       </Group>
       <Controls>
         <Slider label="Gasto mensal desejado" value={expense} onChange={setExpense} min={50_000} max={5_000_000} step={10_000} format={(v) => money(v)} />
@@ -224,7 +226,75 @@ function Independence() {
         <Slider label="Aporte mensal" value={monthly} onChange={setMonthly} min={0} max={3_000_000} step={10_000} format={(v) => money(v)} />
         <Slider label="Rentabilidade acima da inflação" value={rate} onChange={setRate} min={0.01} max={0.1} step={0.005} format={pctYear} />
       </Controls>
-      <Txt variant="caption" tone="tertiary">Valores em dinheiro de hoje, com retirada de 4% ao ano.</Txt>
+      <Txt variant="caption" tone="tertiary">Valores em dinheiro de hoje, com retirada de 4% ao ano. Essa regra nasceu de dados dos Estados Unidos: use como ponto de partida.</Txt>
+    </>
+  );
+}
+
+/** O gráfico vai até pouco depois de o dinheiro acabar, com este limite em meses. */
+const CHART_MAX = 720;
+
+function Drawdown() {
+  const { cat } = useTheme();
+  const { money, axis, say, tint } = useMoney();
+  const d = useDefaults();
+  const [monthly, setMonthly] = useState(() => snap(d.expense || 500_000, 10_000, 50_000, 5_000_000));
+  const [rate, setRate] = useState(0.04);
+  const [horizon, setHorizon] = useState(30);
+  const annualInflation = useExpectedInflation(horizon);
+  const rates = { annualRealRate: rate, annualInflation };
+  // Abre no alvo, não em um valor qualquer: quanto juntar para os gastos de hoje durarem o prazo.
+  const [principal, setPrincipal] = useState(() => snap((sim.capitalFor(monthly, horizon * 12, rates) ?? 0) + 500_000, 1_000_000, 1_000_000, 1_000_000_000));
+  const weak = { ...rates, annualRealRate: Math.max(0, rate - 0.01) };
+  const wanted = horizon * 12;
+  const { months } = sim.drawdown({ principal, monthly, ...rates });
+  const length = Math.min(CHART_MAX, months === null ? wanted : Math.max(24, Math.ceil((months * 1.1) / 12) * 12));
+  const good = sim.drawdown({ principal, monthly, ...rates }, length);
+  const bad = sim.drawdown({ principal, monthly, ...weak }, length);
+  const idx = thin(good.series.map((_, i) => i));
+  const lasts = (n: number | null) => (n === null ? 'Mais de 100 anos' : n === 0 ? 'Menos de 1 mês' : monthsText(n));
+  const tens = (v: number) => Math.floor(v / 1_000) * 1_000; // é estimativa: sem centavos
+  const enough = months === null || months >= wanted;
+  const need = sim.capitalFor(monthly, wanted, rates) ?? 0;
+  const forever = sim.capitalFor(monthly, null, rates);
+  return (
+    <>
+      <Result
+        label="Seu dinheiro dura"
+        value={lasts(months)}
+        color={tint('resultado', enough ? 1 : -1)}
+        sub={enough ? `Cobre os ${years(horizon)} que você quer` : `Faltam ${money(Math.max(0, need - principal), { compact: true })} para durar ${years(horizon)}`}
+      />
+      <Card>
+        <MultiLine
+          series={[{ key: 'base', label: 'No rendimento escolhido', color: cat(0), values: idx.map((i) => good.series[i].balance) }, { key: 'menos', label: '1 ponto a menos', color: cat(1), values: idx.map((i) => bad.series[i].balance), dashed: true }]}
+          ticks={idx.map(ticker(length))}
+          formatAxis={axis}
+          summary={`Começando com ${say(principal)} e tirando ${say(monthly)} por mês, o dinheiro dura: ${lasts(months)}. Rendendo 1 ponto a menos: ${lasts(bad.months)}.`}
+          readout={(i, scrubbing) => (
+            <View style={{ gap: 6 }}>
+              <Txt variant="caption" tone="secondary">{scrubbing ? `Saldo em ${monthsText(idx[i])}` : 'Quanto dura, pelo ganho acima da inflação'}</Txt>
+              <LegendItem line color={cat(0)} label={`Rendendo ${pctYear(rate)}`} value={scrubbing ? money(good.series[idx[i]].balance) : lasts(months)} />
+              <LegendItem line color={cat(1)} label={`Rendendo ${pctYear(weak.annualRealRate)}`} value={scrubbing ? money(bad.series[idx[i]].balance) : lasts(bad.months)} />
+            </View>
+          )}
+        />
+      </Card>
+      <Group title={`Para tirar ${money(monthly)} por mês`}>
+        <Row first title={`Por ${years(horizon)}`} sub="Usando o principal até o fim" value={money(need, { compact: true })} />
+        <Row title="Sem gastar o principal" sub="A renda não acaba" value={forever === null ? 'Não alcança' : money(forever, { compact: true })} />
+      </Group>
+      <Group title={`Com ${money(principal, { compact: true })} guardados`}>
+        <Row first title={`Dá para tirar por ${years(horizon)}`} value={`${money(tens(sim.withdrawalFor(principal, wanted, rates)))}/mês`} />
+        <Row title="Sem gastar o principal" value={`${money(tens(sim.withdrawalFor(principal, null, rates)))}/mês`} />
+      </Group>
+      <Controls>
+        <Slider label="Quanto você terá guardado" value={principal} onChange={setPrincipal} min={1_000_000} max={1_000_000_000} step={1_000_000} format={(v) => money(v, { compact: true })} />
+        <Slider label="Retirada por mês" value={monthly} onChange={setMonthly} min={50_000} max={5_000_000} step={10_000} format={(v) => money(v)} />
+        <Slider label="Rentabilidade acima da inflação" value={rate} onChange={setRate} min={0.01} max={0.1} step={0.005} format={pctYear} />
+        <Slider label="Por quanto tempo" value={horizon} onChange={setHorizon} min={5} max={60} step={1} format={years} />
+      </Controls>
+      <Txt variant="caption" tone="tertiary">{`Valores em dinheiro de hoje, já sem 15% de imposto sobre o ganho. A retirada sobe com a inflação, prevista em ${pctYear(annualInflation)} pelo mercado. Sem taxas de corretora.`}</Txt>
     </>
   );
 }

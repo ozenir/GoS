@@ -31,6 +31,7 @@ export const DATA_QUESTIONS: { q: string; also: string[] }[] = [
   { q: 'Quanto rende R$ 10 mil em 2 anos?', also: ['quanto rende um valor', 'simular rendimento', 'quanto vira meu dinheiro', 'calcular rendimento', 'quanto rende mil reais'] },
   { q: 'Quanto rende guardar R$ 500 por mês em 10 anos?', also: ['aporte mensal rende quanto', 'guardar todo mes quanto vira', 'investir todo mes'] },
   { q: 'Quanto preciso para viver de renda com R$ 5 mil por mês?', also: ['quanto juntar para viver de renda', 'patrimonio para renda mensal'] },
+  { q: 'Quanto tempo dura R$ 800 mil tirando R$ 5 mil por mês?', also: ['quanto tempo meu dinheiro dura', 'quando meu dinheiro acaba na aposentadoria', 'quanto posso sacar por mes'] },
   { q: 'Quanto R$ 1.000 vão valer daqui a 10 anos?', also: ['valor do dinheiro no futuro', 'quanto vai valer meu dinheiro', 'perda para a inflacao'] },
   { q: 'Quanto fica financiar R$ 200 mil em 30 anos a 0,9% ao mês?', also: ['calcular parcela', 'valor da parcela do financiamento', 'simular emprestimo'] },
 ];

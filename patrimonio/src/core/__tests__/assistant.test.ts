@@ -97,3 +97,14 @@ it('gasto sem descrição não faz o nome da categoria virar estabelecimento', (
   // 6 × 600,00 + 45,90
   expect(answerLocally('Quanto gastei com alimentação nos últimos seis meses?', extra, T).text).toContain('3.645,90');
 });
+
+it('viver de renda avisa quando a conta depende de juros altos por décadas', () => {
+  const d = demoData('2026-12-30');
+  const ask = (q: string) => answerLocally(q, d, '2026-12-30');
+  expect(ask('quanto tempo dura 800 mil tirando 5 mil por mês').note).not.toMatch(/Cuidado/);
+  expect(ask('quanto tempo dura 800 mil tirando 5 mil por mês a 100% do CDI').note).toMatch(/Cuidado/);
+  expect(ask('viver de renda com 5 mil por mês com IPCA + 6').note).toMatch(/6,0% ao ano acima da inflação/);
+  // "em 20 anos" é quando parar; "por 20 anos" é quanto precisa durar.
+  expect(ask('quero me aposentar em 20 anos com 8 mil por mês').text).toMatch(/por 30 anos/);
+  expect(ask('viver de renda com 5 mil por 20 anos').text).toMatch(/por 20 anos/);
+});

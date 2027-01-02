@@ -1,5 +1,6 @@
 import type { Cents } from '../types';
 import { annualToMonthly, roundCents } from './money';
+import { incomeTaxByMonths } from './tax';
 
 /**
  * Simuladores. Dinheiro em centavos, taxas em fração. `annualRate` é efetiva ao ano; `monthlyRate`, ao mês.
@@ -85,6 +86,79 @@ export function financialIndependence(input: FinancialIndependenceInput): Financ
     currentMonthlyIncome: roundCents((current * w) / 12),
     series: compoundInterest({ principal: current, monthly: input.monthly, annualRate: input.annualRealRate, months: n ?? 360 }).series,
   };
+}
+
+export interface DrawdownInput {
+  /** Quanto há guardado e quanto se tira por mês, já livre de imposto, em dinheiro de hoje. */
+  principal: Cents; monthly: Cents;
+  /** Rentabilidade REAL (acima da inflação). */
+  annualRealRate: number;
+  /** O imposto incide também sobre a parte do ganho que só repõe a inflação. */
+  annualInflation: number;
+}
+export interface DrawdownResult {
+  /** Meses de retirada completa; null quando passa de 100 anos. */
+  months: number | null;
+  /** Saldo em dinheiro de hoje, mês a mês, pelo tamanho pedido do gráfico. */
+  series: { month: number; balance: Cents }[];
+}
+type DrawdownRates = Pick<DrawdownInput, 'annualRealRate' | 'annualInflation'>;
+
+/** Quem vive do que guardou costuma ter passado de dois anos: vale a menor alíquota da renda fixa. */
+const DRAWDOWN_TAX = incomeTaxByMonths(24);
+
+/** Tira `monthly` no fim de cada mês e chama `each` com o saldo. Devolve quantos meses completos aguentou. */
+function drain(principal: number, monthly: number, rates: DrawdownRates, limit: number, each?: (month: number, balance: number) => void): number {
+  const r = annualToMonthly(Math.max(0, rate(rates.annualRealRate)));
+  const i = annualToMonthly(Math.max(0, rate(rates.annualInflation)));
+  let balance = principal;
+  let cost = principal; // o que foi aplicado, que perde valor com a inflação
+  for (let m = 1; m <= limit; m++) {
+    balance *= 1 + r;
+    cost /= 1 + i;
+    const gross = monthly / (1 - DRAWDOWN_TAX * (balance > 0 ? Math.max(0, 1 - cost / balance) : 0));
+    if (gross > balance + monthly * 1e-6) return m - 1; // a folga é só de arredondamento
+    cost *= 1 - gross / balance;
+    balance = Math.max(0, balance - gross);
+    each?.(m, balance);
+  }
+  return limit;
+}
+
+/** Quanto tempo o dinheiro dura com uma retirada mensal corrigida pela inflação. */
+export function drawdown(input: DrawdownInput, chart = 0): DrawdownResult {
+  const principal = cents(input.principal);
+  const monthly = cents(input.monthly);
+  const series = Array.from({ length: months(chart) + 1 }, (_, month) => ({ month, balance: month === 0 ? principal : 0 }));
+  const lasted = monthly > 0 ? drain(principal, monthly, input, HORIZON, (m, b) => { if (m < series.length) series[m].balance = roundCents(b); }) : HORIZON;
+  if (monthly <= 0) for (const p of series) p.balance = roundCents(principal * Math.pow(1 + Math.max(0, rate(input.annualRealRate)), p.month / 12));
+  return { months: lasted >= HORIZON ? null : lasted, series };
+}
+
+/** Quanto guardar para cada R$ 1 de retirada mensal durar `n` meses, ou para sempre com `n` nulo; null se nunca basta. */
+function capitalPerUnit(n: number | null, rates: DrawdownRates): number | null {
+  if (n === null) {
+    // No longo prazo, quase todo o saldo vira ganho, e a retirada paga a alíquota cheia.
+    const r = annualToMonthly(Math.max(0, rate(rates.annualRealRate)));
+    return r > 0 ? 1 / (r * (1 - DRAWDOWN_TAX)) : null;
+  }
+  const limit = months(n);
+  let low = 0;
+  let high = limit / (1 - DRAWDOWN_TAX);
+  for (let k = 0; k < 48; k++) {
+    const mid = (low + high) / 2;
+    if (drain(mid, 1, rates, limit) >= limit) high = mid; else low = mid;
+  }
+  return high;
+}
+export function capitalFor(monthly: Cents, n: number | null, rates: DrawdownRates): Cents | null {
+  const k = capitalPerUnit(n, rates);
+  return k === null ? null : Math.ceil(cents(monthly) * k - 1e-4);
+}
+/** A maior retirada mensal que dura `n` meses, ou para sempre com `n` nulo. */
+export function withdrawalFor(principal: Cents, n: number | null, rates: DrawdownRates): Cents {
+  const k = capitalPerUnit(n, rates);
+  return k ? Math.floor(cents(principal) / k + 1e-4) : 0;
 }
 
 export interface LoanInput { principal: Cents; monthlyRate: number; months: number }

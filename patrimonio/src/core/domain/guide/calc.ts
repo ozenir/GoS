@@ -1,10 +1,10 @@
 import type { AssistantAnswer, Cents, DateISO, FinanceData } from '../../types';
 import { formatDateAt } from '../format';
 import { formatMoney, formatPct, roundCents } from '../money';
-import { compoundInterest, financialIndependence, inflation, loan } from '../simulators';
-import { ipcaYear, savingsYear } from '../rates';
+import { capitalFor, compoundInterest, drawdown, financialIndependence, inflation, loan, withdrawalFor } from '../simulators';
+import { expectedInflation, ipcaYear, savingsYear } from '../rates';
 import { incomeTaxByMonths, LETTER_TAX, LETTER_TAX_FROM } from '../tax';
-import { parseAmounts, parseMonths, parseRate, plain } from './parse';
+import { NUM, parseAmounts, parseMonths, parseRate, plain, toNumber } from './parse';
 
 /** Contas pedidas em uma frase: "quanto rende 10 mil em 2 anos". */
 
@@ -61,17 +61,92 @@ function yields(q: string, raw: string, data: FinanceData, today: DateISO): Assi
   };
 }
 
-function incomeForLife(raw: string, data: FinanceData, invested: Cents, pace: Cents): AssistantAnswer | null {
+/** Prudente de propósito: o rendimento real de uma carteira segura muda muito de uma década para outra. */
+const SAFE_REAL_RATE = 0.04;
+/** Acima disto, a taxa de hoje não serve de base para décadas. */
+const HIGH_REAL_RATE = 0.07;
+const RETIREMENT = 360;
+/** Estimativa de décadas: centavos dariam uma precisão que ela não tem. */
+const about = (c: Cents, step = 100_000) => money(Math.round(c / step) * step);
+
+/** Rendimento acima da inflação: o que a pessoa disse ("IPCA + 6", "5% acima da inflação", "12% ao ano") ou o padrão. */
+function realRate(raw: string, data: FinanceData, today: DateISO, months: number) {
+  const q = plain(raw);
+  const annualInflation = expectedInflation(data.rates, today, months);
+  const real = /\bipca\s*(?:\+|mais)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:%|por cento)(?: ao ano)?(?: de)? (?:acima da inflacao|mais (?:a )?inflacao|(?:juros? |ganho )?rea(?:l|is)\b)/.exec(q);
+  const nominal = real ? null : parseRate(raw, data.rates.cdiYear);
+  const annualRealRate = real ? Number((real[1] ?? real[2]).replace(',', '.')) / 100 : nominal ? (1 + nominal.year) / (1 + annualInflation) - 1 : SAFE_REAL_RATE;
+  return { annualRealRate: Math.min(0.2, Math.max(0, annualRealRate)), annualInflation };
+}
+const drawdownNote = (r: { annualRealRate: number; annualInflation: number }) =>
+  `Supõe rendimento de ${formatPct(r.annualRealRate)} ao ano acima da inflação e 15% de imposto sobre o ganho, em dinheiro de hoje.${r.annualRealRate > HIGH_REAL_RATE ? ' Cuidado: juros tão altos raramente duram décadas. Refaça com "4% acima da inflação" para comparar.' : ''} É uma estimativa, não uma garantia.`;
+const DRAWDOWN = '/simuladores/viver-de-renda';
+
+function incomeForLife(raw: string, data: FinanceData, today: DateISO, invested: Cents, pace: Cents): AssistantAnswer | null {
   const want = parseAmounts(raw)[0]?.value;
   if (!want) return null;
-  const f = financialIndependence({ monthlyExpense: want, current: invested, monthly: Math.max(0, pace), annualRealRate: 0.05 });
+  // "em 20 anos" é quando a pessoa quer parar; "por 20 anos" é quanto o dinheiro precisa durar.
+  const said = new RegExp(`\\b(?:por|durante|ao longo de|durar|durando) (?:uns |mais )?(${NUM}) anos\\b`).exec(plain(raw));
+  const months = said ? Math.min(1200, toNumber(said[1]) * 12) : RETIREMENT;
+  const rates = realRate(raw, data, today, months);
+  const spend = capitalFor(want, months, rates)!;
+  const keep = capitalFor(want, null, rates);
+  const target = keep ?? spend;
+  const f = financialIndependence({ monthlyExpense: want, current: invested, monthly: Math.max(0, pace), annualRealRate: rates.annualRealRate, withdrawalRate: (want * 12) / target });
+  const rule = want * 300;
   return {
     general: true,
-    text: `Para receber **${money(want)} por mês** sem gastar o principal, a referência é juntar **${money(f.target)}**. É a regra dos 4%: 25 vezes a despesa de um ano.`,
-    own: invested > 0 || pace > 0 ? `Você tem ${money(invested)} investidos, ${formatPct(f.pct, f.pct < 0.1 ? 1 : 0)} do caminho.${f.months ? ` Guardando ${money(Math.max(0, pace))} por mês, chegaria em ${span(f.months)}.` : ''}` : undefined,
-    facts: [{ label: 'Renda por mês', value: money(want) }, { label: 'Renda por ano', value: money(want * 12) }, { label: 'Patrimônio necessário', value: money(f.target) }],
-    note: 'Supõe rendimento de 5% ao ano acima da inflação. É uma estimativa, não uma garantia.',
-    href: '/simuladores/independencia', suggestions: ['O que é independência financeira?', 'Como ter uma renda passiva?', 'Onde investir para o longo prazo?'],
+    text: `Para receber **${money(want)} por mês**, depende do que você quer fazer com o principal:\n${keep === null ? '' : `• **Nunca gastar o principal**: cerca de **${about(keep)}**.\n`}• **Usar o principal por ${span(months)}**: cerca de **${about(spend)}**.\nA conhecida regra dos 4% daria ${money(rule)}, mas ela nasceu de dados dos Estados Unidos: use só como ponto de partida.`,
+    own: invested > 0 || pace > 0 ? `Você tem ${money(invested)} investidos, ${formatPct(f.pct, f.pct < 0.1 ? 1 : 0)} do caminho para ${keep === null ? 'essa renda' : 'não gastar o principal'}.${f.months ? ` Guardando ${money(Math.max(0, pace))} por mês, chegaria em ${span(f.months)}.` : ''}` : undefined,
+    facts: [{ label: 'Renda por mês', value: money(want) }, ...(keep === null ? [] : [{ label: 'Sem gastar o principal', value: about(keep) }]), { label: `Para durar ${span(months)}`, value: about(spend) }],
+    note: drawdownNote(rates),
+    href: DRAWDOWN, suggestions: [`Quanto tempo dura ${money(Math.round(spend / 1.5 / 1e6) * 1e6 || spend)} tirando ${money(want)} por mês?`, 'O que é a regra dos 4%?', 'Onde investir para o longo prazo?'],
+  };
+}
+
+/** "Quanto tempo dura 800 mil tirando 5 mil por mês". */
+function lasting(q: string, raw: string, data: FinanceData, today: DateISO, invested: Cents): AssistantAnswer | null {
+  const amounts = parseAmounts(raw);
+  const mine = amounts.length === 1 && /\b(meus?|minhas?|o que (eu )?(tenho|guardei|juntei))\b/.test(q);
+  const suggestions = ['Quanto preciso para viver de renda com R$ 5 mil por mês?', 'O que é a regra dos 4%?', 'O que é independência financeira?'];
+  const monthly = amounts.find((a) => a.monthly)?.value ?? (amounts.length > 1 ? Math.min(...amounts.map((a) => a.value)) : mine ? amounts[0].value : undefined);
+  const principal = amounts.length > 1 ? Math.max(...(amounts.some((a) => !a.monthly) ? amounts.filter((a) => !a.monthly) : amounts).map((a) => a.value)) : mine ? invested : amounts[0]?.monthly ? undefined : amounts[0]?.value;
+  if (!monthly || !principal) {
+    if (!monthly && !principal) return null;
+    return { general: true, text: `Consigo calcular. Falta ${principal ? 'quanto você tiraria por mês' : 'quanto você teria guardado'}. Escreva, por exemplo: "quanto tempo dura ${money(principal ?? 80_000_000)} tirando ${money(monthly ?? 500_000)} por mês".`, href: DRAWDOWN, suggestions };
+  }
+  const rates = realRate(raw, data, today, RETIREMENT);
+  const at = (annualRealRate: number) => drawdown({ principal, monthly, ...rates, annualRealRate }).months;
+  const text = (n: number | null) => (n === null ? 'mais de 100 anos' : n === 0 ? 'menos de 1 mês' : span(n));
+  const n = at(rates.annualRealRate);
+  const worse = at(Math.max(0, rates.annualRealRate - 0.01));
+  const keep = withdrawalFor(principal, null, rates);
+  return {
+    general: true,
+    text: `Tirando **${money(monthly)} por mês**, ${money(principal)} duram **${text(n)}**.${n === null && worse === null ? ' Nesse ritmo, o rendimento cobre a retirada.' : worse === n ? '' : ` Se render 1 ponto a menos por ano, duram ${text(worse)}.`}`,
+    facts: [
+      { label: 'Duração', value: text(n) }, { label: 'Rendendo 1 ponto a menos', value: text(worse) },
+      { label: 'Retirada que dura 30 anos', value: `${about(withdrawalFor(principal, RETIREMENT, rates), 1_000)} por mês` },
+      ...(keep > 0 ? [{ label: 'Retirada sem gastar o principal', value: `${about(keep, 1_000)} por mês` }] : []),
+    ],
+    note: drawdownNote(rates), href: DRAWDOWN, suggestions,
+  };
+}
+
+/** "Quanto posso tirar por mês de 800 mil por 30 anos". */
+function monthlyFrom(raw: string, data: FinanceData, today: DateISO): AssistantAnswer | null {
+  const principal = parseAmounts(raw).find((a) => !a.monthly)?.value;
+  if (!principal) return null;
+  const months = parseMonths(raw) ?? RETIREMENT;
+  const rates = realRate(raw, data, today, months);
+  const spend = withdrawalFor(principal, months, rates);
+  const keep = withdrawalFor(principal, null, rates);
+  return {
+    general: true,
+    text: `De ${money(principal)}, dá para tirar cerca de **${about(spend, 1_000)} por mês** durante ${span(months)}, até o dinheiro acabar.${keep > 0 ? ` Para não gastar o principal, a retirada cai para **${about(keep, 1_000)} por mês**.` : ''}`,
+    facts: [{ label: `Por ${span(months)}`, value: `${about(spend, 1_000)} por mês` }, ...(keep > 0 ? [{ label: 'Sem gastar o principal', value: `${about(keep, 1_000)} por mês` }] : [])],
+    note: drawdownNote(rates), href: DRAWDOWN,
+    suggestions: ['O que é a regra dos 4%?', 'O que é independência financeira?', 'Onde investir para o longo prazo?'],
   };
 }
 
@@ -121,9 +196,19 @@ export function calculate(q: string, raw: string, data: FinanceData, today: Date
     return { general: true, text: `${pct[1].replace('.', ',')}% de ${money(base)} são **${money(part)}**. Com desconto, ficam ${money(base - part)}. Com acréscimo, ${money(base + part)}.` };
   }
   const advice = /\b(onde|como|melhor|vale a pena|devo|posso)\b/.test(q);
+  const draws = /\b(tir(o|ar|ando|asse|aria)|sac(o|ar|ando|asse|aria)|retir\w*|gast(o|ar|ando|asse|aria)|us(ar|ando)|viv(er|endo)|receb(er|endo))\b/.test(q);
+  const loanTalk = /\b(financi\w*|emprestimos?|parcelas?|dividas?)\b/.test(q);
+  if (!loanTalk && (/\b(dur(a|am|ar|aria|ariam|aram)|acab(a|am|ar|aria))\b/.test(q) || (draws && /\bquanto tempo\b/.test(q) && !/\b(juntar|ter|chegar|alcancar|guard\w*)\b/.test(q)))) {
+    const a = lasting(q, raw, data, today, mine().invested);
+    if (a) return a;
+  }
+  if (!loanTalk && /\bquanto\b.*\b(tirar|sacar|retirar|tiro|saco|retiro)\b.*\b(por mes|ao mes|todo mes|mensal\w*)\b/.test(q)) {
+    const a = monthlyFrom(raw, data, today);
+    if (a) return a;
+  }
   if (/\bviver (de|so de|com) (renda|juros|dividendos|investimentos?)\b|\brenda passiva\b|\brenda (mensal )?de\b|\b(para|me) aposentar\b/.test(q)) {
     const { invested, pace } = mine();
-    return incomeForLife(raw, data, invested, pace);
+    return incomeForLife(raw, data, today, invested, pace);
   }
   if (/\b(financi\w*|emprestimos?|parcelas?|parcelar|parcelado|prestac\w*)\b/.test(q) && !/\bposso\b|\bminhas?\b|\bmeus?\b/.test(q)) return financing(q, raw);
   if (/\b(val(e|em|er|era|erao|eria|endo)|poder de compra)\b/.test(q) && !/\bvale a pena\b/.test(q)) return worth(raw, data, today);

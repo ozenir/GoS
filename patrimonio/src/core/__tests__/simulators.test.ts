@@ -15,6 +15,39 @@ describe('simuladores', () => {
     expect(s.emergencyFund({ monthlyExpense: 300_000, months: 6 }).monthsToReach).toBeNull();
     expect(s.emergencyFund({ monthlyExpense: 0, months: 6 })).toMatchObject({ target: 0, pct: 1, monthsToReach: 0 });
   });
+  it('viver de renda: quanto dura, quanto juntar e quanto dá para tirar', () => {
+    const still = { annualRealRate: 0, annualInflation: 0 };
+    // Sem rendimento nem inflação é só dividir: não há ganho, então não há imposto.
+    expect(s.drawdown({ principal: 1_200_000, monthly: 100_000, ...still }, 14)).toMatchObject({ months: 12 });
+    expect(s.drawdown({ principal: 1_200_000, monthly: 100_000, ...still }, 14).series.map((p) => p.balance).slice(10)).toEqual([200_000, 100_000, 0, 0, 0]);
+    expect(s.capitalFor(100_000, 12, still)).toBeGreaterThanOrEqual(1_200_000);
+    expect(s.capitalFor(100_000, 12, still)! - 1_200_000).toBeLessThan(5);
+    expect(s.capitalFor(100_000, null, still)).toBeNull();
+    expect(s.withdrawalFor(1_200_000, null, still)).toBe(0);
+    // Um mês: 1.000 a 1% reais, sem inflação. Ganho de 10, e 15% dele é imposto: sobram 1.008,50.
+    expect(s.withdrawalFor(100_000, 1, { annualRealRate: 1.01 ** 12 - 1, annualInflation: 0 })).toBe(100_850);
+    // A inflação também é tributada: 1% ao mês sem ganho real deixa 1.010 − 1,50 em valor do mês, ou 998,51 de hoje.
+    expect(s.withdrawalFor(100_000, 1, { annualRealRate: 0, annualInflation: 1.01 ** 12 - 1 })).toBe(99_851);
+    const rates = { annualRealRate: 0.04, annualInflation: 0.04 };
+    const forever = s.capitalFor(500_000, null, rates)!;
+    const thirty = s.capitalFor(500_000, 360, rates)!;
+    expect(forever).toBe(Math.ceil(500_000 / ((1.04 ** (1 / 12) - 1) * 0.85)));
+    expect(thirty).toBeLessThan(forever);
+    expect(s.drawdown({ principal: thirty, monthly: 500_000, ...rates }).months).toBe(360);
+    expect(s.drawdown({ principal: thirty - 1_000, monthly: 500_000, ...rates }).months).toBe(359);
+    expect(s.drawdown({ principal: forever, monthly: 500_000, ...rates }).months).toBeNull();
+    // Para sempre é preservar o poder de compra: depois de 100 anos ainda há pelo menos o que havia.
+    expect(s.drawdown({ principal: forever, monthly: 500_000, ...rates }, 1200).series[1200].balance).toBeGreaterThanOrEqual(forever);
+    expect(Math.abs(s.withdrawalFor(thirty, 360, rates) - 500_000)).toBeLessThanOrEqual(1);
+    // Render mais, tirar menos ou não pagar imposto sobre a inflação só pode ajudar.
+    const lasts = (x: object) => s.drawdown({ principal: 80_000_000, monthly: 500_000, ...rates, ...x }).months ?? Infinity;
+    expect(lasts({ annualRealRate: 0.05 })).toBeGreaterThan(lasts({}));
+    expect(lasts({ monthly: 400_000 })).toBeGreaterThan(lasts({}));
+    expect(lasts({ annualInflation: 0.1 })).toBeLessThan(lasts({}));
+    expect(s.drawdown({ principal: 0, monthly: 500_000, ...rates }).months).toBe(0);
+    expect(s.drawdown({ principal: 100_000, monthly: 0, ...rates }).months).toBeNull();
+    expect(s.drawdown({ principal: NaN, monthly: NaN, annualRealRate: NaN, annualInflation: NaN }).series).toEqual([{ month: 0, balance: 0 }]);
+  });
   it('independência financeira pela regra dos 4%', () => {
     const r = s.financialIndependence({ monthlyExpense: 500_000, current: 30_000_000, monthly: 1_000_000, annualRealRate: 0 });
     expect(r).toMatchObject({ target: 150_000_000, pct: 0.2, months: 120, years: 10, currentMonthlyIncome: 100_000 });
