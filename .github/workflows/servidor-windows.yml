@@ -1,0 +1,191 @@
+# Instala o servidor em um Windows limpo, usa, atualiza por cima e remove.
+name: Servidor no Windows
+on:
+  pull_request:
+    paths: ['patrimonio/servidor/**', 'patrimonio/scripts/servidor.mjs', 'patrimonio/admin/**', '.github/workflows/servidor-windows.yml']
+permissions:
+  contents: read
+jobs:
+  instalar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+        working-directory: patrimonio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Gerar o pacote
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --prefix "$env:RUNNER_TEMP\dep" fflate@0.8.3 qrcode-generator@2.0.4 nodemailer@11.4.1
+          New-Item -ItemType Directory node_modules | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\dep\node_modules\*" node_modules -Recurse
+          # Uma página mínima no lugar do app: aqui se testa a instalação.
+          New-Item -ItemType Directory dist | Out-Null
+          [IO.File]::WriteAllText("$PWD\dist\index.html", '<!doctype html><html><head><title>app</title></head></html>')
+          New-Item -ItemType Directory admin\dist | Out-Null
+          [IO.File]::WriteAllText("$PWD\admin\dist\index.html", '<!doctype html><html><head><title>central</title></head></html>')
+          node scripts/servidor.mjs
+          Expand-Archive patrimonio-servidor-windows.zip "$env:RUNNER_TEMP\pacote com espaço"
+      - name: Um programa que fecha sozinho na hora errada, ou um arquivo preso por instantes, não derruba a instalação
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\parar.ps1"
+          $pasta = "$env:RUNNER_TEMP\Parar"
+          New-Item -ItemType Directory "$pasta\sub" | Out-Null
+          Copy-Item "$env:SystemRoot\System32\ping.exe" "$pasta\alvo.exe"
+          Copy-Item "$env:SystemRoot\System32\ping.exe" "$pasta-vizinho.exe"
+          # O caso que falhava: o programa aparece na lista, mas já fechou quando chega a ordem.
+          $script:ordens = 0
+          function Stop-Process($Id, [switch]$Force, $ErrorAction) {
+            $script:ordens++
+            Microsoft.PowerShell.Management\Stop-Process -Id $Id -Force
+            Wait-Process -Id $Id -ErrorAction SilentlyContinue
+            Microsoft.PowerShell.Management\Stop-Process -Id $Id -Force -ErrorAction Stop
+          }
+          Start-Process "$pasta\alvo.exe" -ArgumentList '-n', '100', '127.0.0.1' -WindowStyle Hidden
+          Start-Sleep -Seconds 1
+          Stop-Program alvo "$pasta\alvo.exe"
+          if ($script:ordens -ne 1) { throw "Ordens de fechar: $script:ordens" }
+          Remove-Item function:Stop-Process
+          # De verdade, com dois abertos: fecha os dois e não toca no programa de outra pasta.
+          1..2 | ForEach-Object { Start-Process "$pasta\alvo.exe" -ArgumentList '-n', '100', '127.0.0.1' -WindowStyle Hidden }
+          $vizinho = Start-Process "$pasta-vizinho.exe" -ArgumentList '-n', '100', '127.0.0.1' -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 1
+          Stop-Program '*' "$pasta\"
+          if (Get-Process alvo -ErrorAction SilentlyContinue) { throw 'Sobrou um programa aberto' }
+          if ($vizinho.HasExited) { throw 'Fechou o programa de outra pasta' }
+          $vizinho.Kill()
+          # Um arquivo preso por três segundos.
+          [IO.File]::WriteAllText("$pasta\sub\preso.txt", 'x')
+          $preso = Start-Job { $f = [IO.File]::Open($args[0], 'Open', 'Read', 'None'); 'pronto'; Start-Sleep 3; $f.Close() } -ArgumentList "$pasta\sub\preso.txt"
+          while (-not (Receive-Job $preso -Keep)) { Start-Sleep -Milliseconds 100 }
+          Remove-Folder $pasta
+          if (Test-Path $pasta) { throw 'A pasta ficou' }
+      - name: Instalar
+        run: |
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet -PastaExtra "$env:RUNNER_TEMP\Outra Pasta"
+          if ($LASTEXITCODE -ne 0) { Get-Content C:\ProgramData\Patrimonio\dados\servidor.log -ErrorAction SilentlyContinue; exit 1 }
+      - name: Usar
+        run: node servidor/test/instalado.mjs usar
+      - name: Conferir a conta e as permissões
+        run: |
+          $dono = (Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -like 'C:\ProgramData\Patrimonio\*' } | Invoke-CimMethod -MethodName GetOwnerSid).Sid
+          if ($dono -ne 'S-1-5-19') { throw "Rodando como $dono" }
+          $acl = (Get-Acl C:\ProgramData\Patrimonio\dados).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+          if (Compare-Object $acl @('S-1-5-18', 'S-1-5-19', 'S-1-5-32-544')) { throw "Acesso inesperado: $acl" }
+          $dono = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $atalho = "$env:PUBLIC\Desktop\Painel do Patrimonio.url"
+          $acl = (Get-Acl $atalho).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+          if (Compare-Object $acl (@('S-1-5-18', 'S-1-5-32-544', $dono) | Sort-Object -Unique)) { throw "Atalho aberto a: $acl" }
+          if ((Get-Content $atalho -Raw) -notmatch 'URL=http://localhost:8788/#[\w-]{32}') { throw 'Atalho sem a chave do painel' }
+          if (-not (Get-ChildItem "$env:RUNNER_TEMP\Outra Pasta" -Filter *.backup)) { throw 'Sem cópia na segunda pasta' }
+      - name: Atualizar por cima mantém os dados, mesmo com um disco que recusa a pasta dos backups, e troca a chave do painel
+        run: |
+          $chave = Get-Content C:\ProgramData\Patrimonio\dados\painel.txt
+          $trancada = "$env:RUNNER_TEMP\Disco trancado"
+          New-Item -ItemType Directory $trancada | Out-Null
+          icacls $trancada /deny '*S-1-1-0:(OI)(CI)(WD,AD)' | Out-Null
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet -PastaExtra "$trancada\Backups"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path "$trancada\Backups") { throw 'A pasta deveria ter sido recusada' }
+          if ((Get-Content C:\ProgramData\Patrimonio\dados\segunda-pasta.txt) -ne "$env:RUNNER_TEMP\Outra Pasta") { throw 'Perdeu a segunda pasta que funcionava' }
+          $nova = Get-Content C:\ProgramData\Patrimonio\dados\painel.txt
+          if ($nova -eq $chave) { throw 'A chave do painel não mudou' }
+          if ((Get-Content "$env:PUBLIC\Desktop\Painel do Patrimonio.url" -Raw) -notmatch [regex]::Escape("/#$nova")) { throw 'O atalho não tem a chave nova' }
+          node servidor/test/instalado.mjs conferir
+      - name: Voltar uma versão do banco e instalar de novo mantém os dados
+        run: |
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\voltar-versao.ps1" -Silencioso
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $versao = node --disable-warning=ExperimentalWarning -p "new (require('node:sqlite').DatabaseSync)('C:/ProgramData/Patrimonio/dados/patrimonio.db', { readOnly: true }).prepare('PRAGMA user_version').get().user_version"
+          if ($versao -ne '4') { throw "Banco na versão $versao" }
+          if (-not (Get-ChildItem C:\ProgramData\Patrimonio\dados\backups -Filter *-versao5*.backup)) { throw 'Voltou sem backup' }
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          node servidor/test/instalado.mjs conferir
+      - name: A IA reconhece a placa de vídeo, sem instalar nada
+        run: |
+          $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
+          $falsa = New-Item -ItemType Directory "$env:RUNNER_TEMP\placa"
+          $antes = $env:PATH
+          $env:PATH = "$falsa;$antes"
+          function Test-Card([string[]]$Linhas, [int]$Codigo, [string]$Espera) {
+            [IO.File]::WriteAllLines("$falsa\nvidia-smi.cmd", @('@echo off') + ($Linhas | ForEach-Object { "echo $_" }) + "exit /b $Codigo")
+            $texto = (powershell -NoProfile -ExecutionPolicy Bypass -File $ia -SoConferir) -join ' '
+            if ($texto -notmatch $Espera) { throw "Esperava '$Espera' e veio '$texto'" }
+            $texto
+          }
+          Test-Card 'NVIDIA GeForce RTX 3060 Ti, 8192, 621.47' 0 '3060 Ti, 8 GB, driver 621\.47 .*9B com cuda ou vulkan'
+          Test-Card 'NVIDIA GeForce GTX 1050, 2048, 621.47', 'NVIDIA GeForce RTX 2060, 6144, 535.98' 0 'RTX 2060, 6 GB, driver 535\.98 .*4B com vulkan'
+          Test-Card 'NVIDIA GeForce GTX 1050, 2048, 621.47' 0 'GTX 1050 tem pouca'
+          # O nvidia-smi falhou: vale o que o Windows sabe, e nesta máquina não há placa que sirva.
+          Test-Card 'NVIDIA-SMI has failed' 9 'nenhuma placa|pouca mem'
+          $env:PATH = $antes
+          exit 0
+      - name: Instalar a IA do Patrick, com o motor de verdade e um modelo pequeno, e conversar
+        run: |
+          $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
+          # Dentro de uma pasta em que só administradores entram: o servidor precisa chegar ao modelo mesmo assim.
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\Restrita" | Out-Null
+          icacls "$env:RUNNER_TEMP\Restrita" /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+          & $ia -Silencioso -Motor cpu -Modelo teste -Pasta "$env:RUNNER_TEMP\Restrita\Pasta da IA"
+          if ($LASTEXITCODE -ne 0) { Get-Content C:\ProgramData\Patrimonio\dados\servidor.log -Tail 20; exit 1 }
+          $motor = Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'"
+          if (@($motor).Count -ne 1) { throw 'O motor não está aberto' }
+          $dono = ($motor | Invoke-CimMethod -MethodName GetOwnerSid).Sid
+          if ($dono -ne 'S-1-5-19') { throw "Motor rodando como $dono" }
+          if (Get-NetTCPConnection -OwningProcess $motor.ProcessId -State Listen | Where-Object { $_.LocalAddress -ne '127.0.0.1' }) { throw 'O motor escuta fora deste PC' }
+          $acl = (Get-Acl "$env:RUNNER_TEMP\Restrita\Pasta da IA").Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+          if (Compare-Object $acl @('S-1-5-18', 'S-1-5-19', 'S-1-5-32-544')) { throw "Acesso inesperado ao modelo: $acl" }
+          node servidor/test/instalado.mjs conversar
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Atualizar o servidor mantém a IA, e remover a IA mantém o servidor
+        run: |
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar.ps1" -Silencioso -SemInternet
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Get-Process llama-server -ErrorAction SilentlyContinue) { throw 'Sobrou um motor aberto' }
+          node servidor/test/instalado.mjs conversar
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1" -Silencioso -Remover
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ((Test-Path "$env:RUNNER_TEMP\Restrita\Pasta da IA") -or (Test-Path C:\ProgramData\Patrimonio\programa\ia)) { throw 'A IA ficou no PC' }
+          node servidor/test/instalado.mjs conferir
+      - name: Se o disco com mais espaço recusa a pasta, a IA vai para outro
+        run: |
+          $ia = "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\instalar-ia.ps1"
+          # Um disco enorme e vazio, com a permissão que apareceu em um PC de verdade: S-1-5-32 no lugar de Administradores.
+          $vhd = "$env:RUNNER_TEMP\trancado.vhdx"
+          [IO.File]::WriteAllLines("$env:RUNNER_TEMP\disco.txt", @("create vdisk file=`"$vhd`" maximum=2000000 type=expandable", "select vdisk file=`"$vhd`"", 'attach vdisk', 'convert gpt', 'create partition primary', 'format fs=ntfs quick', 'assign letter=V'))
+          diskpart /s "$env:RUNNER_TEMP\disco.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'O disco de teste não abriu' }
+          $acl = New-Object Security.AccessControl.DirectorySecurity
+          $acl.SetSecurityDescriptorSddlForm('D:P(A;OICI;0x1200a9;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;S-1-5-32)', 'Access')
+          [IO.Directory]::SetAccessControl('V:\', $acl)
+          $maior = Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'NTFS' } | Sort-Object SizeRemaining -Descending | Select-Object -First 1
+          if ($maior.DriveLetter -ne 'V') { throw "O maior disco é $($maior.DriveLetter)" }
+          # Pasta escolhida pela pessoa: diz o motivo e não troca de lugar sozinho.
+          $texto = (powershell -NoProfile -ExecutionPolicy Bypass -File $ia -Silencioso -Motor cpu -Modelo teste -Pasta 'V:\Escolhida') -join ' '
+          if ($LASTEXITCODE -eq 0 -or $texto -notmatch 'usar V:\\Escolhida.*nem um administrador' -or $texto -match 'Baixando') { throw "Deveria recusar: $texto" }
+          $texto = (powershell -NoProfile -ExecutionPolicy Bypass -File $ia -Silencioso -Motor cpu -Modelo teste) -join "`n"
+          $falhou = $LASTEXITCODE
+          $texto
+          if ($falhou -ne 0 -or $texto -notmatch 'usar V:\\IA do Patrimonio.*nem um administrador') { throw 'Não passou para outro disco' }
+          $modelo = (Get-Content C:\ProgramData\Patrimonio\programa\ia\ia.json -Raw | ConvertFrom-Json).modelo
+          if ($modelo -like 'V:*' -or -not (Test-Path $modelo)) { throw "Modelo em $modelo" }
+          node servidor/test/instalado.mjs conversar
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $ia -Silencioso -Remover
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path (Split-Path $modelo -Parent)) { throw 'A pasta do modelo ficou no PC' }
+          [IO.File]::WriteAllLines("$env:RUNNER_TEMP\disco.txt", @("select vdisk file=`"$vhd`"", 'detach vdisk'))
+          diskpart /s "$env:RUNNER_TEMP\disco.txt" | Out-Null
+          exit 0
+      - name: Remover mantém os dados
+        run: |
+          & "$env:RUNNER_TEMP\pacote com espaço\Servidor do Patrimonio\arquivos\windows\desinstalar.ps1" -Silencioso
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path C:\ProgramData\Patrimonio\programa) { throw 'O programa ficou' }
+          if (-not (Test-Path C:\ProgramData\Patrimonio\dados\patrimonio.db)) { throw 'Os dados sumiram' }

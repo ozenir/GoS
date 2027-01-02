@@ -1,0 +1,106 @@
+SERVIDOR DO PATRIMÔNIO
+
+Guarda seus dados neste PC, faz backup todo dia e mantém celular e
+computador iguais. O app abre no endereço do próprio servidor, com
+usuário e senha.
+
+INSTALAR
+1. Descompacte esta pasta inteira.
+2. Dê dois cliques em "instalar.bat". Se o Windows mostrar um aviso
+   azul, clique em "Mais informações" e em "Executar assim mesmo".
+3. Escolha Sim quando ele pedir permissão de administrador.
+4. Se ele avisar que não conseguiu usar uma pasta para a segunda cópia
+   dos backups, cole o caminho de outra ou aperte Enter para seguir.
+5. Entre no Tailscale na página que abrir. Ele é gratuito para uso
+   pessoal e cria o endereço seguro do servidor.
+6. No fim, abre o painel. Ele também fica na área de trabalho.
+
+CRIAR SUA CONTA
+1. No painel, clique em "Gerar código para criar conta".
+2. No celular, aponte a câmera para o código QR do painel.
+3. No app: Tenho um código de convite. A primeira conta administra o
+   servidor e pode convidar outras pessoas pelo próprio app.
+4. Android: toque em Instalar na tela de entrada. iPhone: antes de
+   entrar, Compartilhar > Adicionar à Tela de Início.
+5. Nos outros aparelhos, abra o mesmo endereço e entre.
+
+COMPARTILHAR COM A FAMÍLIA
+1. No app: Configurações > Espaços compartilhados > Criar espaço.
+2. Cadastre nele a conta que paga as despesas de todos.
+3. Convidar pessoa, escolha o que ela pode fazer e envie o código.
+4. Ela cria a própria conta com esse código. Se já tem conta, usa
+   Espaços compartilhados > Entrar com um código.
+O Pessoal de cada um continua só com a pessoa.
+
+TRAZER OS DADOS QUE JÁ ESTÃO NO CELULAR
+No app antigo: Configurações > Exportar backup. No app novo:
+Configurações > Restaurar backup.
+
+CENTRAL DE ADMINISTRAÇÃO
+Cuida de usuários, famílias, sessões e segurança. Não mostra finanças
+e não fica na internet: abre neste PC e em aparelhos com o Tailscale
+ligado na sua conta.
+1. No celular, tenha um aplicativo autenticador (Google Authenticator,
+   Microsoft Authenticator ou o app Senhas do iPhone).
+2. No painel, clique em "Criar o primeiro Super Admin" e abra o link.
+3. Escolha usuário e senha, leia o código com o autenticador e guarde
+   os dez códigos de recuperação fora deste PC.
+4. Para abrir em outro aparelho, instale o Tailscale nele, entre com a
+   mesma conta e use o endereço que o painel mostra.
+Perdeu o celular e os códigos? No painel: "Refazer senha e
+autenticador".
+
+RECEBER ALERTAS
+Na Central, em Minha conta, cadastre um e-mail e digite o código que
+chega nele. Você passa a saber de backup com falha, disco cheio,
+endereço fora do ar e tentativas de invasão. Com o PC desligado,
+nenhum aviso sai: a queda aparece quando ele volta.
+
+PATRICK COM IA (OPCIONAL)
+O Patrick passa a conversar, com uma IA que roda neste PC. Nenhuma
+pergunta sai daqui. Precisa de uma placa de vídeo com 6 GB ou mais,
+de preferência NVIDIA; com
+8 GB, ele usa um modelo melhor. Ocupa até 7 GB em disco.
+1. Instale ou atualize o servidor primeiro.
+2. Dê dois cliques em "instalar-ia.bat" e espere o download.
+Os números continuam vindo do app: a IA só conversa sobre eles, e pode
+errar. Ela usa a placa de vídeo quando alguém pergunta e a devolve
+depois de 10 minutos parada. Vai jogar? Desligue no painel, em IA do
+Patrick. Para tirar do PC: arquivos\windows\remover-ia.bat.
+
+CONFIRMAR CONTAS E RECUPERAR A SENHA POR E-MAIL
+1. No painel, abra Envio de e-mail e depois Configurar o envio.
+2. Siga os passos para criar uma senha de app na conta Google.
+3. Preencha o e-mail e a senha de app e clique em "Testar e ligar".
+Daí em diante, conta nova pede e-mail e recebe um link para confirmar.
+Quem já tem conta cadastra o e-mail em Conta e segurança, no app.
+Com o envio desligado, a senha é trocada com um código do painel.
+
+GUARDE A CHAVE DE RECUPERAÇÃO
+No painel, clique em "Mostrar chave de recuperação" e anote em um
+papel. Sem ela, os backups não abrem em outro computador.
+Alguém viu a chave? Clique em "Trocar a chave" e anote a nova. Cópias
+de backup que você guardou em outro lugar continuam com a antiga.
+
+NÃO COMPARTILHE O ATALHO DO PAINEL
+Quem abre o painel administra o servidor. Se alguém copiou o atalho,
+rode o "instalar.bat" de novo: a chave dele muda e o antigo não abre.
+
+PARA NÃO PARAR DE FUNCIONAR
+- Deixe o PC ligado e sem suspensão automática.
+- A autorização do PC no Tailscale vence de tempos em tempos (180 dias,
+  por padrão). Para não vencer: login.tailscale.com > Machines > menu
+  deste PC > Disable key expiry.
+
+TROCAR DE PC
+1. Instale o servidor no PC novo.
+2. Copie um arquivo ".backup" para C:\ProgramData\Patrimonio\dados\backups.
+3. No painel, clique em Restaurar e informe a chave do PC antigo.
+4. Abra o app pelo endereço novo e entre.
+
+ATUALIZAR: rode o "instalar.bat" da versão nova. Nada se perde, e os
+celulares pegam a versão nova sozinhos quando o app é aberto.
+VOLTAR À VERSÃO ANTERIOR: abra arquivos\windows\voltar-versao.bat e,
+depois, o "instalar.bat" da versão antiga.
+REMOVER: rode o "desinstalar.bat". Os dados ficam até você apagar
+C:\ProgramData\Patrimonio.
